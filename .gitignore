@@ -14,3 +14,9 @@ local-settings.json
 tmp/
 
 demo-assignment-*/
+
+# Claude suite docs — local working memory, not part of the deliverable
+/CLAUDE.md
+/PROGRESS.md
+/TASKS.md
+/docs/DESIGN.md

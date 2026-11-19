@@ -152,7 +152,7 @@ deletion. Retention remains manual.
 
 The recorder uses standard-library Python, separate from inference dependencies.
 For the lower-level two-role commands, see `device.py --help`, `laptop.py --help`
-and `docs/architecture.md`. Physical Pi capture is not hardware-tested.
+and `docs/ARCHITECTURE.md`. Physical Pi capture is not hardware-tested.
 
 ## Privacy and security boundaries
 
@@ -189,3 +189,13 @@ alone does not make this a certified confidential-environment deployment.
 Technical setup references: [faster-whisper](https://github.com/SYSTRAN/faster-whisper)
 (CUDA libraries and Linux loader paths), [PyTorch version installation](https://pytorch.org/get-started/previous-versions/)
 (CPU 2.8.0), and [FLAN-T5-small](https://huggingface.co/google/flan-t5-small).
+
+## Project docs
+
+Working notes for the people developing this (not needed to run it):
+`docs/ARCHITECTURE.md` (stage-interface schemas),
+`docs/TWO_ROLE_DEPLOYMENT.md` (transfer contract),
+`docs/SECURITY_AND_GAPS.md` (implemented vs emulated vs missing),
+`docs/USER_GUIDE.md` (standalone CLI/desktop guide),
+`docs/Project_Assignment_2.md` (the class report), and the release notes /
+validation records in `docs/`.
