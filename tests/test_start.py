@@ -40,9 +40,12 @@ class LauncherTests(unittest.TestCase):
 
     def test_commands_are_argument_lists_with_fixed_working_directory(self):
         with patch.object(start.subprocess, "run") as execute:
-            start.run([Path("/path with spaces/python"), "review.py"])
+            interpreter = Path("/path with spaces/python")
+            start.run([interpreter, "review.py"])
+            # Compare against str(Path(...)), which is platform-normalized;
+            # a forward-slash literal only matches on POSIX.
             execute.assert_called_once_with(
-                ["/path with spaces/python", "review.py"],
+                [str(interpreter), "review.py"],
                 cwd=start.ROOT,
                 env=None,
                 check=True,

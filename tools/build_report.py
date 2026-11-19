@@ -226,7 +226,7 @@ def architecture():
     )
     story.extend([drawing, Spacer(1, 8)])
     markdown.extend(
-        [(ROOT / "docs/architecture.md").read_text().split("## Boundary 1")[0], ""]
+        [(ROOT / "docs/ARCHITECTURE.md").read_text().split("## Boundary 1")[0], ""]
     )
 
 
