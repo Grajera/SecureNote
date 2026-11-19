@@ -1,7 +1,10 @@
 """Recorder role: queue, retain, transfer and acknowledge. No AI dependencies.
 
-File replay emulates capture now. The optional ALSA capture adapter uses
-arecord on Linux/Pi later. This program never imports the inference pipeline.
+Capture adapters: file replay (enqueue), Windows dshow via FFmpeg (record
+--backend dshow), Linux ALSA via arecord (record --backend alsa). FFmpeg is
+the only added requirement on a Windows recorder; this machine already has
+it for the processor side. This program never imports the inference
+pipeline.
 """
 
 import argparse
@@ -9,6 +12,7 @@ import base64
 import http.client
 import json
 import os
+import platform
 import shutil
 import ssl
 import subprocess
@@ -77,6 +81,80 @@ def enqueue(source, spool="device-spool", device_id="pi-emulator-01"):
         shutil.rmtree(staging, ignore_errors=True)
         raise
     return final
+
+
+DSHOW_LIST = [
+    "ffmpeg",
+    "-hide_banner",
+    "-list_devices",
+    "true",
+    "-f",
+    "dshow",
+    "-i",
+    "dummy",
+]
+
+
+def dshow_audio_devices(listing_text):
+    """Audio input names from `ffmpeg -list_devices` dshow output (stderr).
+
+    Two observed layouts: FFmpeg <=8 prints a 'DirectShow audio devices'
+    section (names quoted, ends at the next DirectShow marker); FFmpeg 9
+    prints one line per device ending in '(audio)' or '(video)'.
+    Alternative-name lines are skipped in both.
+    """
+    names = []
+    inside_audio_section = False
+    for line in listing_text.splitlines():
+        if "DirectShow" in line:
+            inside_audio_section = "DirectShow audio devices" in line
+            continue
+        if "Alternative name" in line or '"' not in line:
+            continue
+        if line.rstrip().endswith("(audio)"):
+            names.append(line.split('"')[1])
+        elif inside_audio_section:
+            names.append(line.split('"')[1])
+    return names
+
+
+def dshow_listing():
+    """Audio input names via `ffmpeg -list_devices` (UTF-8 stderr, not ANSI).
+
+    Device names can carry non-ASCII (e.g. 'Intel®'); the default locale
+    decode mangles them and ffmpeg then refuses to match the device.
+    """
+    listing = subprocess.run(
+        DSHOW_LIST,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=15,
+    )
+    return dshow_audio_devices(listing.stderr)
+
+
+def dshow_command(device, path, seconds):
+    """Mono 16 kHz PCM wav, the exact layout the pipeline decoder expects."""
+    return [
+        "ffmpeg",
+        "-hide_banner",
+        "-f",
+        "dshow",
+        "-i",
+        f"audio={device}",
+        "-t",
+        str(seconds),
+        "-ar",
+        "16000",
+        "-ac",
+        "1",
+        "-c:a",
+        "pcm_s16le",
+        "-y",
+        str(path),
+    ]
 
 
 def connection(endpoint, ca_file=None):
@@ -193,12 +271,31 @@ def main():
     capture.add_argument("--spool", default="device-spool")
     capture.add_argument("--device-id", default="pi-emulator-01")
     record = subcommands.add_parser(
-        "record", help="Optional Linux/Pi ALSA capture adapter; needs arecord"
+        "record", help="Live microphone capture (dshow on Windows, ALSA elsewhere)"
     )
     record.add_argument("--seconds", type=int, default=30)
-    record.add_argument("--alsa-device", default="default")
+    record.add_argument(
+        "--backend",
+        choices=("auto", "dshow", "alsa"),
+        default="auto",
+        help="auto picks dshow on Windows, alsa elsewhere",
+    )
+    record.add_argument(
+        "--audio-device",
+        help="Capture device name (dshow name, or ALSA device); default: first dshow audio input / 'default'",
+    )
+    record.add_argument(
+        "--alsa-device",
+        default=None,
+        help="Deprecated alias for --audio-device on the ALSA backend",
+    )
+    record.add_argument(
+        "--list-audio",
+        action="store_true",
+        help="List capture devices for the selected backend and exit",
+    )
     record.add_argument("--spool", default="device-spool")
-    record.add_argument("--device-id", default="pi-recorder-01")
+    record.add_argument("--device-id", default=None)
     send = subcommands.add_parser(
         "send", help="Send queued recordings; failures remain queued"
     )
@@ -215,31 +312,65 @@ def main():
     elif args.command == "record":
         if not 1 <= args.seconds <= 7200:
             raise ValueError("Capture must last 1-7200 seconds")
+        backend = args.backend
+        if backend == "auto":
+            backend = "dshow" if platform.system() == "Windows" else "alsa"
+        device_name = args.audio_device or args.alsa_device
+        if args.list_audio:
+            if backend == "dshow":
+                names = dshow_listing()
+                if not names:
+                    print("No dshow audio inputs found (is FFmpeg installed?)")
+                for name in names:
+                    print(name)
+            else:
+                subprocess.run(["arecord", "-L"], check=False, timeout=15)
+            return 0
+        device_id = args.device_id or (
+            "pc-recorder-01" if backend == "dshow" else "pi-recorder-01"
+        )
         Path(args.spool).mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(
             prefix="capture-", dir=args.spool
         ) as temporary:
             path = Path(temporary) / "recording.wav"
-            subprocess.run(
-                [
-                    "arecord",
-                    "-q",
-                    "-D",
-                    args.alsa_device,
-                    "-f",
-                    "S16_LE",
-                    "-r",
-                    "16000",
-                    "-c",
-                    "1",
-                    "-d",
-                    str(args.seconds),
-                    str(path),
-                ],
-                check=True,
-                timeout=args.seconds + 15,
-            )
-            print(enqueue(path, args.spool, args.device_id))
+            if backend == "dshow":
+                if not device_name:
+                    names = dshow_listing()
+                    if not names:
+                        raise ValueError(
+                            "No dshow audio input found; pass --audio-device "
+                            "or check --list-audio"
+                        )
+                    device_name = names[0]
+                print(f"Recording {args.seconds}s from: {device_name}")
+                subprocess.run(
+                    dshow_command(device_name, path, args.seconds),
+                    check=True,
+                    capture_output=True,
+                    timeout=args.seconds + 15,
+                )
+            else:
+                subprocess.run(
+                    [
+                        "arecord",
+                        "-q",
+                        "-D",
+                        device_name or "default",
+                        "-f",
+                        "S16_LE",
+                        "-r",
+                        "16000",
+                        "-c",
+                        "1",
+                        "-d",
+                        str(args.seconds),
+                        str(path),
+                    ],
+                    check=True,
+                    timeout=args.seconds + 15,
+                )
+            print(enqueue(path, args.spool, device_id))
     elif args.command == "send":
         failures = 0
         for path in sorted(Path(args.spool).glob("*/manifest.json")):
