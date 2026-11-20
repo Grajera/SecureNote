@@ -6,12 +6,14 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import shutil
 import socket
 import ssl
 import threading
 import time
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -53,6 +55,10 @@ class Processor:
         self.queries = queries
         self.log_content = log_content
         self.lock = threading.RLock()
+        # Live-capture amplitude envelopes (M7 increment b) live in memory only:
+        # they expire on their own, never touch disk, and carry no audio content.
+        self.captures_lock = threading.Lock()
+        self.captures = {}
         self.stop = threading.Event()
         self.wakeup = threading.Event()
         self.thread = None
@@ -97,9 +103,57 @@ class Processor:
         )
         self.thread.start()
 
+    # Live levels: capped so an idle receiver cannot accumulate capture state.
+    LEVEL_SAMPLES_MAX = 96  # ~10 seconds at ~10 samples/second
+    LEVEL_RETENTION_SECONDS = 15.0
+    LEVEL_CAPTURE_MAX = 16
+
+    def record_levels(self, capture_id, started_at, samples):
+        """Hold recent amplitude envelopes for one capture, in memory only.
+
+        The recorder pre-declares its capture id, so levels can arrive long
+        before the finished recording does. The first batch fixes the capture
+        start time; later batches only extend the recent-sample window.
+        """
+        with self.captures_lock:
+            entry = self.captures.get(capture_id)
+            if entry is None:
+                while len(self.captures) >= self.LEVEL_CAPTURE_MAX:
+                    oldest = min(
+                        self.captures,
+                        key=lambda key: self.captures[key]["last_seen"],
+                    )
+                    del self.captures[oldest]
+                entry = self.captures[capture_id] = {
+                    "started_at": started_at,
+                    "samples": [],
+                }
+            entry["samples"].extend(samples)
+            del entry["samples"][: -self.LEVEL_SAMPLES_MAX]
+            entry["last_seen"] = time.monotonic()
+            expired = [
+                key
+                for key, value in self.captures.items()
+                if value["last_seen"] < entry["last_seen"] - self.LEVEL_RETENTION_SECONDS
+            ]
+            for key in expired:
+                del self.captures[key]
+
     def worker(self):
         """Process queued recordings serially to bound simultaneous model memory."""
         from prototype.pipeline import run_recording
+
+        if not self.stop.is_set():
+            # Pay the model load at startup, not inside the first live capture:
+            # a cold load blocked the first chunk of a page-launched rolling
+            # capture for 22.3 s (SEEN late night 2026-11-18). Silent on failure — the
+            # first real job surfaces model problems through the normal path.
+            try:
+                from prototype.pipeline import warm_model
+
+                warm_model(self.model_directory, self.device, self.compute_type)
+            except Exception:
+                pass
 
         while not self.stop.is_set():
             next_job = None
@@ -250,11 +304,72 @@ class Handler(BaseHTTPRequestHandler):
             },
         )
 
+    def handle_levels(self, capture_id):
+        """Accept one batch of live-capture amplitude samples (M7 increment b).
+
+        Same device token as an upload; the body is small JSON of numbers in
+        0..1 only — an amplitude envelope, never intelligible audio. Samples
+        stay in memory and nothing about their values is ever logged.
+        """
+        started = time.perf_counter()
+        processor = self.server.processor
+        if not re.fullmatch(r"[a-f0-9]{32}", capture_id):
+            return self.reply(404, {"error": "not_found"})
+        try:
+            if (
+                self.headers.get("Transfer-Encoding")
+                or len(self.headers.get_all("Content-Length", [])) != 1
+            ):
+                raise ValueError("One explicit Content-Length is required")
+            length = int(self.headers["Content-Length"])
+            if not 0 < length <= 4096:
+                raise ValueError("Invalid levels body size")
+            payload = json.loads(self.rfile.read(length))
+            if not isinstance(payload, dict) or payload.get("schema_version") != "1.0":
+                raise ValueError("Unsupported levels message version")
+            started_at = payload.get("started_at")
+            if not isinstance(started_at, str) or len(started_at) > 64:
+                raise ValueError("Invalid capture timestamp")
+            datetime.fromisoformat(started_at)
+            raw_samples = payload.get("samples")
+            if not isinstance(raw_samples, list) or not 1 <= len(raw_samples) <= 64:
+                raise ValueError("Expected 1-64 samples")
+            samples = []
+            for value in raw_samples:
+                if isinstance(value, bool) or not isinstance(value, (int, float)):
+                    raise ValueError("Samples must be numbers")
+                number = float(value)
+                if not 0.0 <= number <= 1.0:
+                    raise ValueError("Samples must be between 0 and 1")
+                samples.append(number)
+        except (ValueError, OSError, KeyError, TypeError) as error:
+            event(
+                processor.state / "receiver.jsonl",
+                "levels_validation",
+                "rejected",
+                capture_id=capture_id,
+                error_type=type(error).__name__,
+                latency_ms=round((time.perf_counter() - started) * 1000, 2),
+            )
+            return self.reply(400, {"error": "levels_rejected"})
+        processor.record_levels(capture_id, started_at, samples)
+        event(
+            processor.state / "receiver.jsonl",
+            "levels_validation",
+            "accepted",
+            capture_id=capture_id,
+            samples=len(samples),
+            latency_ms=round((time.perf_counter() - started) * 1000, 2),
+        )
+        return self.reply(200, {"status": "stored"})
+
     def do_POST(self):
         started = time.perf_counter()
         processor = self.server.processor
         if not self.authorized():
             return
+        if self.path.startswith("/v1/levels/"):
+            return self.handle_levels(self.path[len("/v1/levels/") :])
         if self.path != "/v1/recordings":
             return self.reply(404, {"error": "not_found"})
         staging = None

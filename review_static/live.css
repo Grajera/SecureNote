@@ -1,0 +1,183 @@
+/* SecureNote live capture view — sleek dark surface (docs/DESIGN.md M7).
+   No frameworks, no inline styles (CSP: style-src 'self'). */
+:root {
+  --bg: #0b0e14;
+  --ink: #e8ecf5;
+  --dim: #93a0b8;
+  --faint: #5b6577;
+  --panel: rgba(148, 163, 184, 0.07);
+  --edge: rgba(148, 163, 184, 0.16);
+  --indigo: #6366f1;
+  --cyan: #22d3ee;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --bad: #f87171;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: radial-gradient(1200px 800px at 50% 28%, #121828 0%, var(--bg) 62%);
+  color: var(--ink);
+  font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  overflow: hidden;
+}
+a { color: var(--cyan); text-decoration: none; }
+[hidden] { display: none !important; }
+
+/* top bar */
+.topbar {
+  display: flex; align-items: center; gap: 18px;
+  padding: 16px 26px 10px;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.mark {
+  width: 12px; height: 12px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--indigo), var(--cyan));
+}
+.brand-text { font-weight: 600; letter-spacing: 0.04em; }
+.brand-text small { display: block; font-weight: 400; font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--faint); }
+.pill {
+  margin: 0 auto; display: flex; align-items: center; gap: 8px;
+  padding: 7px 16px; border: 1px solid var(--edge); border-radius: 999px;
+  background: var(--panel); font-size: 12.5px; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--dim);
+}
+.pill-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+.pill.idle .pill-dot { background: var(--faint); }
+.pill.queued .pill-dot { background: var(--warn); }
+.pill.processing .pill-dot { background: var(--cyan); animation: pulse 1.1s ease-in-out infinite; }
+.pill.offline .pill-dot { background: var(--bad); }
+.links a { font-size: 13px; color: var(--dim); }
+.links a:hover { color: var(--ink); }
+
+/* stage: orb center, real job chips top-right */
+.stage { position: relative; min-height: 0; }
+#orb { position: absolute; inset: 0; width: 100%; height: 100%; }
+.orb-state {
+  position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%);
+  font-size: 12px; letter-spacing: 0.34em; text-transform: uppercase;
+  color: var(--dim);
+}
+.stage-side {
+  position: absolute; top: 10px; right: 26px; width: min(330px, 38vw);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.jobs { display: flex; flex-direction: column; gap: 8px; }
+
+/* live capture chip: visible only while the recorder posts levels */
+.rec {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 13px; border: 1px solid rgba(248, 113, 113, 0.35);
+  border-radius: 11px; background: var(--panel);
+  font-size: 12.5px; animation: card-in 0.35s ease-out;
+}
+.rec-dot {
+  flex: none; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--bad); animation: pulse 1.1s ease-in-out infinite;
+}
+.rec-label { color: var(--bad); font-weight: 600; letter-spacing: 0.2em; font-size: 11px; }
+.rec-time { color: var(--ink); font-variant-numeric: tabular-nums; }
+.rec-meter { display: inline-flex; gap: 3px; margin-left: auto; }
+.rec-meter i { width: 4px; height: 14px; border-radius: 2px; background: var(--edge); }
+.rec-meter i.on { background: var(--cyan); }
+.pill.capturing .pill-dot { background: var(--bad); animation: pulse 1.1s ease-in-out infinite; }
+.chip {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 13px; border: 1px solid var(--edge); border-radius: 11px;
+  background: var(--panel); font-size: 12.5px;
+  animation: card-in 0.35s ease-out;
+}
+.chip .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+.chip.queued .dot { background: var(--warn); }
+.chip.processing .dot { background: var(--cyan); animation: pulse 1.1s ease-in-out infinite; }
+.chip.completed .dot { background: var(--ok); }
+.chip.failed .dot { background: var(--bad); }
+.chip.trashed { opacity: 0.45; }
+.chip-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.chip-meta { flex: none; color: var(--faint); font-variant-numeric: tabular-nums; }
+
+/* highlights strip: small cards, newest first, just above the crawl */
+.highlights { padding: 4px 26px 12px; }
+.strip-label { font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--faint); margin-bottom: 8px; }
+.cards { display: flex; gap: 12px; height: 92px; overflow: hidden; }
+.cards:empty::before { content: "Highlights roll in as recordings finish."; color: var(--faint); font-size: 13px; }
+.card {
+  flex: 0 0 auto; min-width: 230px; max-width: 340px;
+  border: 1px solid var(--edge); border-radius: 13px; padding: 10px 15px;
+  background: linear-gradient(165deg, rgba(99, 102, 241, 0.12), rgba(34, 211, 238, 0.05));
+  animation: card-in 0.4s ease-out;
+}
+.card.static { animation: none; }
+.card .cat { display: inline-block; font-size: 9.5px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--cyan); }
+.card .stamp { float: right; color: var(--faint); font-size: 11px; font-variant-numeric: tabular-nums; }
+.card p {
+  margin: 5px 0 4px; font-size: 13.5px; line-height: 1.45; color: var(--ink);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+}
+.card .from { font-size: 10.5px; color: var(--faint); }
+
+/* transcript crawl: newest at the very bottom, older lines recede */
+.crawl-wrap {
+  border-top: 1px solid var(--edge); background: rgba(6, 9, 15, 0.5);
+  padding: 14px 26px 18px;
+}
+.crawl {
+  display: flex; flex-direction: column-reverse; gap: 6px;
+  height: clamp(96px, 18vh, 190px); overflow: hidden;
+}
+.crawl:empty::before { content: "Transcript appears as each recording finishes."; color: var(--faint); font-size: 13px; }
+.line { font-size: clamp(14px, 1.5vw, 18px); line-height: 1.5; animation: line-in 0.4s ease-out; }
+.line.static { animation: none; }
+.line .stamp { color: var(--dim); font-size: 0.75em; font-variant-numeric: tabular-nums; margin-right: 0.6em; }
+.seednote {
+  font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--faint); border-top: 1px dashed var(--edge); padding-top: 7px;
+}
+.line:nth-child(2) { opacity: 0.72; }
+.line:nth-child(3) { opacity: 0.55; }
+.line:nth-child(4) { opacity: 0.42; }
+.line:nth-child(n+5) { opacity: 0.26; }
+
+/* record controls: start/stop a capture from the page (M7e) */
+.capture {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 9px 11px; border: 1px solid var(--edge); border-radius: 11px;
+  background: var(--panel);
+}
+.cap-seconds {
+  background: transparent; color: var(--ink); border: 1px solid var(--edge);
+  border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 12.5px;
+}
+.cap-btn {
+  border: 1px solid rgba(99, 102, 241, 0.5); background: rgba(99, 102, 241, 0.18);
+  color: var(--ink); border-radius: 8px; padding: 6px 14px; font: inherit;
+  font-size: 12.5px; cursor: pointer;
+}
+.cap-btn:hover { background: rgba(99, 102, 241, 0.3); }
+.cap-btn.stop {
+  border-color: rgba(248, 113, 113, 0.5); background: rgba(248, 113, 113, 0.14);
+  color: var(--bad);
+}
+.cap-btn.stop:hover { background: rgba(248, 113, 113, 0.26); }
+.cap-note { flex-basis: 100%; color: var(--bad); font-size: 11.5px; }
+.cap-note:empty { display: none; }
+
+/* gate shown when there is no local review session */
+.gate { position: fixed; inset: 0; background: var(--bg); z-index: 10; display: grid; place-items: center; }
+.gate-card { max-width: 430px; text-align: center; padding: 0 24px; }
+.gate-card h1 { font-size: 22px; margin-bottom: 10px; }
+.gate-card p { color: var(--dim); font-size: 14px; line-height: 1.6; }
+body.gated .stage, body.gated .highlights, body.gated .crawl-wrap { display: none; }
+.noscript { position: fixed; bottom: 12px; left: 26px; color: var(--warn); font-size: 13px; }
+
+@keyframes pulse { 50% { opacity: 0.35; } }
+@keyframes card-in { from { opacity: 0; transform: translateY(14px) scale(0.97); } }
+@keyframes line-in { from { opacity: 0; transform: translateY(10px); } }
+
+@media (max-width: 760px) { .stage-side { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

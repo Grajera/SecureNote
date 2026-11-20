@@ -21,6 +21,14 @@ requires only Python standard-library code; the processor owns FFmpeg and AI
 dependencies. Remote HTTP clients and non-loopback plaintext listeners are
 refused. HTTPS supports certificate loading/verification and custom trust CAs.
 Tokens are read from files, not put directly in command-line arguments.
+The workspace live view can start and stop the local microphone
+recording (`POST /api/live/start|stop`): request body validated before
+any process launches, session + CSRF + Origin gated like every
+workspace mutation, one page-started capture at a time (a second is
+refused), workspace shutdown terminates the capture process tree, and
+the recorder's fixed argv carries the token's file **path** only — its
+contents never cross the browser boundary. Level traffic stays a
+content-free amplitude envelope.
 
 ## Emulated, simplified and missing
 

@@ -259,6 +259,8 @@ def create_run(root):
 
 from functools import lru_cache
 
+DEFAULT_THREADS = 4  # shared by warm_model and run_recording so the cache hits
+
 
 @lru_cache(maxsize=1)
 def load_model(model_path, device, compute_type, threads):
@@ -276,6 +278,45 @@ def load_model(model_path, device, compute_type, threads):
         num_workers=1,
         local_files_only=True,
     )
+
+
+def warm_model(model_path, device="cpu", compute_type="int8"):
+    """Load inference weights ahead of the first recording.
+
+    The single worker loads the model inside its first job; on a freshly
+    started workspace that load blocks the first chunk end-to-end (SEEN
+    late night 2026-11-18: a page-launched rolling capture spent 22.3 s on
+    chunk 1
+    while later clips took ~3.5 s). Callers run this on the worker thread
+    at startup so the cost lands before live audio, not during it. The
+    path is normalized exactly as run_recording does, or the lru_cache key
+    misses and the model loads twice."""
+    model_path = Path(model_path).expanduser().absolute()
+    load_model(str(model_path), device, compute_type, DEFAULT_THREADS)
+
+
+def bound_segments(segments, duration):
+    """Constrain model output to the real waveform before validation.
+
+    Whisper hallucinates repeating text past a short clip's end when a chunk
+    boundary cuts mid-word (SEEN 2026-11-18: a 2.0 s rolling segment produced
+    six segments running to t=6.0 s, so validate_segments rejected the whole
+    clip and that chunk got no caption). Segments that start past the audio
+    are fiction and are dropped; segments that merely end past it are
+    clamped. The ASR->postprocessing contract stays strict — this fixes the
+    model adapter, not the gate."""
+    bounded = []
+    for segment in segments:
+        end = min(float(segment["end"]), float(duration))
+        if float(segment["start"]) < end:
+            bounded.append(
+                {
+                    "start": float(segment["start"]),
+                    "end": end,
+                    "text": segment["text"],
+                }
+            )
+    return bounded
 
 
 def transcribe(audio_path, model_path, language, device, compute_type, threads):
@@ -318,7 +359,9 @@ def transcribe(audio_path, model_path, language, device, compute_type, threads):
         for segment in segments
         if segment.text.strip()
     ]
-    return result, {
+    # PCM at 16 kHz: the waveform's real length bounds what the adapter may
+    # report (see bound_segments).
+    return bound_segments(result, len(samples) / 16000.0), {
         "language": info.language,
         "language_probability": info.language_probability,
     }
@@ -332,7 +375,7 @@ def run_recording(
     language="en",
     device="cpu",
     compute_type="int8",
-    threads=4,
+    threads=DEFAULT_THREADS,
     log_content=False,
     inject_invalid_segment=False,
 ):

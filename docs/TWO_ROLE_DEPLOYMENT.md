@@ -74,6 +74,26 @@ remain retryable on the recorder.
 size, recording ID and result directory ID if one exists; no private transcript
 or absolute filesystem paths are sent to the device.
 
+`POST /v1/levels/<capture_id>` (contract addendum, 2026-11-18) lets the device
+stream an **amplitude envelope** while it captures, so the workspace live page
+can show the recording in progress. The device **pre-declares** the capture id:
+lowercase 32 hex, same shape as `recording_id`, and reuses it for the later
+upload, so receiver idempotence is unchanged. Body is JSON
+`{"schema_version":"1.0","started_at":"<UTC ISO-8601>","samples":[1..64 numbers in 0..1]}`,
+at most 4096 bytes with a single explicit Content-Length. Responses: 200
+`{"status":"stored"}`; 400 `{"error":"levels_rejected"}` for a malformed body;
+401 without the device token; 404 if the capture id is not 32-hex. Samples are
+RMS values of PCM windows — an envelope, never audio. They are held in receiver
+memory only (96 samples per capture, 15 s retention, 16 captures) and are never
+written to disk or logged with values. The recording itself still follows the
+normal upload path above exactly as before.
+
+For rolling live captions, `device.py record --live --chunk SECONDS`
+additionally uploads each closed wav segment through `POST /v1/recordings`
+the moment FFmpeg closes it. Each segment is an ordinary recording with its
+own `recording_id`; the contract above applies to every segment unchanged
+(schema 1.0 is unchanged — no new fields, endpoints or modes).
+
 ## Move the recorder to a Pi later
 
 Copy **device.py**, **prototype/__init__.py**, and **prototype/transfer.py** to

@@ -9,11 +9,17 @@ import argparse
 import hmac
 import json
 import os
+import re
 import secrets
 import shutil
+import signal
+import subprocess
+import sys
 import tempfile
 import threading
+import time
 import webbrowser
+from datetime import datetime, timezone
 from http.cookies import SimpleCookie
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -26,6 +32,164 @@ from prototype.review import ReviewStore, parse_range, validate_identifier
 from prototype.transfer import MAX_BYTES, read_token
 
 ROOT = Path(__file__).resolve().parent
+
+LIVE_KEYS = (
+    "recording_id",
+    "status",
+    "pipeline_status",
+    "device_id",
+    "captured_at",
+    "received_at",
+    "started_at",
+    "finished_at",
+    "result_directory",
+    "input_bytes",
+)
+
+PAGE_CAPTURE_MIN_SECONDS = 5
+PAGE_CAPTURE_MAX_SECONDS = 600
+PAGE_CAPTURE_CHUNK_SECONDS = 4  # rolling 4 s segments, as in Record-Live.cmd;
+# 2 s segments starve real-speech Whisper on this CPU (~3 s fixed cost per
+# clip regardless of length; RTF ~1.6 measured late night 2026-11-18 — the queue grew
+# faster than it drained and captions never caught up)
+
+
+def page_capture_command(seconds, token_file, origin, python=None, root=ROOT):
+    """Fixed argv for a browser-started capture; the body is one validated int.
+
+    The token stays a server-local file path (Rule 5): the browser can
+    neither read it nor slip it into a URL or an argument. Every other
+    element is a literal here, mirroring the proven Record-Live.cmd line,
+    so nothing but the seconds count reaches the command line."""
+    return [
+        python or sys.executable,
+        str(Path(root) / "device.py"),
+        "record",
+        "--seconds",
+        str(seconds),
+        "--live",
+        "--chunk",
+        str(PAGE_CAPTURE_CHUNK_SECONDS),
+        "--endpoint",
+        origin,
+        "--token-file",
+        str(token_file),
+    ]
+
+
+def launch_page_capture(command):
+    """Start a capture detached from the review terminal's console.
+
+    New process group (Windows) / new session (POSIX): Ctrl+C in the
+    review window stops the workspace, not a mid-flight recording;
+    terminate_page_capture() is the deliberate stop path. stdio goes to
+    DEVNULL because device.py progress lines would otherwise pile up in
+    the workspace terminal."""
+    if os.name == "nt":
+        return subprocess.Popen(
+            command,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
+        )
+    return subprocess.Popen(
+        command,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+
+
+def terminate_page_capture(process):
+    """Stop a page capture *and the ffmpeg child it spawned*.
+
+    device.py runs ffmpeg with DEVNULL stdio, so there is no graceful
+    'q'-on-stdin stop; the whole tree must go. `taskkill /T /F` walks the
+    tree on Windows; on POSIX the capture leads its own session, so the
+    signal reaches ffmpeg through the process group."""
+    if process.poll() is not None:
+        return
+    if os.name == "nt":
+        subprocess.call(
+            ["taskkill", "/T", "/F", "/PID", str(process.pid)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    else:
+        try:
+            os.killpg(os.getpgid(process.pid), signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        if os.name != "nt":
+            try:
+                os.killpg(os.getpgid(process.pid), signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        process.kill()
+        process.wait()
+
+
+def live_snapshot(processor, store, limit=20, capture_age=3.0, page_capture=None):
+    """Compact live-view state: pipeline job statuses and titles only.
+
+    Transcript text is never part of this feed; the page fetches segments
+    once per completed recording through the existing /api/jobs/<id> route.
+
+    `capturing` reports in-progress microphone captures (M7 increment b):
+    capture id, start time, and the recent amplitude envelope — numbers
+    only, no audio. Entries older than capture_age seconds (the recorder
+    stopped posting) are dropped, so the view can never show stale "live".
+
+    `page_capture` echoes the page-started capture (M7 increment e) so the
+    Record/Stop buttons can mirror their own server-side state; it is
+    separate from `capturing`, which reflects level freshness from any
+    recorder, CLI or page-started.
+    """
+    jobs = []
+    for path in (processor.state / "inbox").glob("*/job.json"):
+        try:
+            job = json.loads(path.read_text(encoding="utf-8"))
+            identifier = job["recording_id"]
+            if not re.fullmatch(r"[a-f0-9]{32}", str(identifier)):
+                continue
+            jobs.append({key: job.get(key, "") for key in LIVE_KEYS})
+        except (OSError, ValueError, KeyError, TypeError):
+            continue  # A broken job never blanks the live feed.
+    jobs.sort(
+        key=lambda job: job["received_at"] or job["captured_at"] or "", reverse=True
+    )
+    titles = {row["id"]: row["title"] for row in store.catalog(False)}
+    trashed = {row["id"] for row in store.catalog(True)}
+    for job in jobs:
+        job["title"] = titles.get(job["recording_id"], "")
+        job["trashed"] = job["recording_id"] in trashed
+    statuses = [job["status"] for job in jobs if job["status"] in ("queued", "processing")]
+    capturing = []
+    current = time.monotonic()
+    with processor.captures_lock:
+        for capture_id, entry in processor.captures.items():
+            if current - entry["last_seen"] > capture_age:
+                continue  # recorder stopped posting; never show stale "live"
+            capturing.append(
+                {
+                    "recording_id": capture_id,
+                    "started_at": entry["started_at"],
+                    "samples": entry["samples"][-24:],  # ~2.4 s envelope tail
+                }
+            )
+    capturing.sort(key=lambda item: item["started_at"] or "", reverse=True)
+    return {
+        "jobs": jobs[:limit],
+        "counts": {"queued": statuses.count("queued"), "processing": statuses.count("processing")},
+        "completed_total": sum(1 for job in jobs if job["status"] == "completed"),
+        "capturing": capturing[:4],
+        "page_capture": page_capture,
+    }
 
 
 class WorkspaceServer(ThreadingHTTPServer):
@@ -42,9 +206,37 @@ class WorkspaceServer(ThreadingHTTPServer):
         self.launch_key = secrets.token_hex(32)
         self.session = secrets.token_hex(32)
         self.csrf = secrets.token_hex(32)
+        self.capture_lock = threading.Lock()
+        self.page_capture = None  # Popen of device.py record, started from /live
+        self.page_capture_info = None  # {"seconds", "started_at"} while alive
         super().__init__(address, WorkspaceHandler)
         self.origin = f"http://127.0.0.1:{self.server_port}"
         self.cookie_name = "securenote_" + str(self.server_port)
+
+    def capture_view(self):
+        """Page-started capture state for the live feed; None once it exits.
+
+        A capture whose process died — finished on its seconds budget,
+        crashed, or found the microphone busy — clears itself here, so the
+        Stop button can never aim at a corpse."""
+        with self.capture_lock:
+            if self.page_capture is not None and self.page_capture.poll() is not None:
+                self.page_capture = None
+                self.page_capture_info = None
+            if self.page_capture_info:
+                return dict(self.page_capture_info)
+            return None
+
+    def capture_stop(self):
+        """Terminate a running page capture. True if one was stopped."""
+        with self.capture_lock:
+            process = self.page_capture
+            stopped = process is not None and process.poll() is None
+            if stopped:
+                terminate_page_capture(process)
+            self.page_capture = None
+            self.page_capture_info = None
+            return stopped
 
     def ingest(self, source, title):
         capture = enqueue(
@@ -145,6 +337,9 @@ class WorkspaceHandler(Handler):
             "/": ("index.html", "text/html; charset=utf-8"),
             "/app.js": ("app.js", "text/javascript; charset=utf-8"),
             "/style.css": ("style.css", "text/css; charset=utf-8"),
+            "/live": ("live.html", "text/html; charset=utf-8"),
+            "/live.js": ("live.js", "text/javascript; charset=utf-8"),
+            "/live.css": ("live.css", "text/css; charset=utf-8"),
         }
         if parsed.path in assets:
             if not self.host_ok():
@@ -164,6 +359,15 @@ class WorkspaceHandler(Handler):
                 return self.reply(
                     200,
                     self.server.store.search(parse_qs(parsed.query).get("q", [""])[0]),
+                )
+            if parsed.path == "/api/live":
+                return self.reply(
+                    200,
+                    live_snapshot(
+                        self.server.processor,
+                        self.server.store,
+                        page_capture=self.server.capture_view(),
+                    ),
                 )
             if parsed.path == "/api/engine":
                 return self.reply(
@@ -305,6 +509,49 @@ class WorkspaceHandler(Handler):
                     "Project sync · sample meeting",
                 )
                 return self.reply(201, {"id": identifier})
+            if self.path == "/api/live/start":
+                payload = self.read_json()
+                if set(payload) != {"seconds"}:
+                    raise ValueError("Expected exactly one field: seconds")
+                seconds = payload["seconds"]
+                # `type(...) is int` rejects bools; range keeps the capture
+                # inside the documented page budget (5 s..10 min).
+                if (
+                    type(seconds) is not int
+                    or not PAGE_CAPTURE_MIN_SECONDS <= seconds <= PAGE_CAPTURE_MAX_SECONDS
+                ):
+                    raise ValueError(
+                        f"seconds must be an integer from "
+                        f"{PAGE_CAPTURE_MIN_SECONDS} to {PAGE_CAPTURE_MAX_SECONDS}"
+                    )
+                command = page_capture_command(
+                    seconds,
+                    self.server.processor.state / "device.token",
+                    self.server.origin,
+                )
+                with self.server.capture_lock:
+                    if (
+                        self.server.page_capture is not None
+                        and self.server.page_capture.poll() is None
+                    ):
+                        return self.reply(
+                            409,
+                            {"error": "A recording started from this page is already running"},
+                        )
+                    self.server.page_capture = launch_page_capture(command)
+                    self.server.page_capture_info = {
+                        "seconds": seconds,
+                        "started_at": datetime.now(timezone.utc).isoformat(
+                            timespec="seconds"
+                        ),
+                    }
+                return self.reply(202, {"status": "recording", "seconds": seconds})
+            if self.path == "/api/live/stop":
+                if not self.server.capture_stop():
+                    return self.reply(
+                        409, {"error": "No recording started from this page is running"}
+                    )
+                return self.reply(200, {"status": "stopped"})
             parts = self.path.strip("/").split("/")
             if len(parts) != 4 or parts[:2] != ["api", "jobs"]:
                 return self.reply(404, {"error": "Not found"})
@@ -415,6 +662,8 @@ def main():
     except KeyboardInterrupt:
         print("Stopping after any active transcription finishes.")
     finally:
+        # Ctrl+C must not leave the microphone held by an orphaned capture.
+        server.capture_stop()
         server.server_close()
         processor.close()
 

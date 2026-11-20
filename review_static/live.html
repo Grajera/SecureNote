@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecureNote · Live capture</title>
+<link rel="stylesheet" href="/live.css">
+<script src="/live.js" defer></script>
+</head>
+<body>
+<div id="gate" class="gate" hidden>
+  <div class="gate-card">
+    <h1>SecureNote Live</h1>
+    <p>This view rides the local review session. Open the launch link printed by the review window first, then reload this page.</p>
+    <a class="quiet" href="/">Open the review workspace</a>
+  </div>
+</div>
+<header class="topbar">
+  <div class="brand"><span class="mark" aria-hidden="true"></span><span class="brand-text">SecureNote<small>Live capture</small></span></div>
+  <div id="pill" class="pill idle" role="status" aria-live="polite"><span class="pill-dot"></span><span id="pill-text">connecting…</span></div>
+  <nav class="links"><a href="/">Workspace</a></nav>
+</header>
+<main class="stage">
+  <canvas id="orb" role="img" aria-label="Pipeline status animation"></canvas>
+  <div id="state" class="orb-state">idle</div>
+  <div class="stage-side">
+    <div id="capture" class="capture">
+      <select id="cap-seconds" class="cap-seconds" aria-label="Recording length">
+        <option value="15">0:15</option>
+        <option value="30" selected>0:30</option>
+        <option value="60">1:00</option>
+        <option value="120">2:00</option>
+      </select>
+      <button id="btn-record" class="cap-btn" type="button">Record</button>
+      <button id="btn-stop" class="cap-btn stop" type="button" hidden>Stop</button>
+      <span id="cap-note" class="cap-note" role="status" aria-live="polite"></span>
+    </div>
+    <div id="rec" class="rec" hidden aria-label="Microphone capture in progress">
+      <span class="rec-dot" aria-hidden="true"></span>
+      <span class="rec-label">REC</span>
+      <span id="rec-time" class="rec-time">0:00</span>
+      <span id="rec-meter" class="rec-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    </div>
+    <aside id="jobs" class="jobs" aria-label="Pipeline jobs"></aside>
+  </div>
+</main>
+<section class="highlights" aria-label="Highlights">
+  <div class="strip-label">Highlights</div>
+  <div id="cards" class="cards"></div>
+</section>
+<footer class="crawl-wrap">
+  <div id="crawl" class="crawl" aria-live="polite" aria-label="Transcript"></div>
+</footer>
+<noscript><p class="noscript">The live view needs JavaScript enabled.</p></noscript>
+</body>
+</html>

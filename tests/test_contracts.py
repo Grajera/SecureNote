@@ -13,7 +13,13 @@ from prototype.analysis import (
     sentence_passages,
     validate_segments,
 )
-from prototype.pipeline import RunLog, call_tool, inspect_media, run_recording
+from prototype.pipeline import (
+    RunLog,
+    bound_segments,
+    call_tool,
+    inspect_media,
+    run_recording,
+)
 
 
 class ContractTests(unittest.TestCase):
@@ -35,6 +41,40 @@ class ContractTests(unittest.TestCase):
         ]:
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 validate_segments(bad, 20)
+
+    def test_segments_past_the_waveform_are_bounded_not_rejected(self):
+        # SEEN 2026-11-18: a 2.0 s rolling segment cut mid-word made Whisper
+        # emit a "Bye." loop running to t=6.0 s; the strict validator then
+        # rejected the whole clip. The adapter bounds model output first.
+        hallucinated = [
+            {"start": 0.0, "end": 1.1, "text": " so we can just"},
+            {"start": 1.1, "end": 2.3, "text": "Bye."},
+            {"start": 2.3, "end": 3.5, "text": "Bye."},
+            {"start": 3.5, "end": 4.7, "text": "Bye."},
+            {"start": 4.7, "end": 5.4, "text": "Bye."},
+            {"start": 5.4, "end": 6.0, "text": "Bye."},
+        ]
+        bounded = bound_segments(hallucinated, 2.0)
+        self.assertEqual(
+            bounded,
+            [
+                {"start": 0.0, "end": 1.1, "text": " so we can just"},
+                {"start": 1.1, "end": 2.0, "text": "Bye."},
+            ],
+        )
+        # Bounded output passes the strict validator unchanged.
+        self.assertEqual(validate_segments(bounded, 2.0), bounded)
+
+    def test_bound_segments_drops_only_fiction_and_keeps_the_gate_strict(self):
+        self.assertEqual(
+            bound_segments([{"start": 3.0, "end": 4.0, "text": "ghost"}], 2.0), []
+        )
+        # A segment starting exactly at the audio end is empty, not clamped up.
+        self.assertEqual(
+            bound_segments([{"start": 2.0, "end": 2.5, "text": "ghost"}], 2.0), []
+        )
+        with self.assertRaises(ValueError):
+            validate_segments([{"start": 0.0, "end": 6.0, "text": "unbounded"}], 2.0)
 
     def test_notes_keep_source_evidence_and_do_not_invent_owners(self):
         passages = sentence_passages(validate_segments(self.segments, 20))
