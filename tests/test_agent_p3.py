@@ -1399,3 +1399,35 @@ class ToolContractVisibilityTests(OrchestratorTestCase):
         registry, archivist, _ = self.dispatcher()
         self.assertEqual(registry.allowed_for("verifier"), [])
         self.assertEqual(registry.signatures_for("verifier"), [])
+
+
+class BreakerWiringTests(unittest.TestCase):
+    """A supplied RetryPolicy that was not itself wired to a breaker used to
+    leave the adapter's breaker permanently CLOSED: failures got retried but
+    never counted, so the breaker could only ever be open by construction.
+    Found 2026-11-29 while building the external-knowledge fixture, where six
+    real DNS failures against a reserved host left the breaker closed and the
+    "suppression" evidence was vacuous."""
+
+    def failing(self):
+        return ek.ExternalRetrievalError("connection_reset", "connection refused")
+
+    def test_a_bare_retry_policy_is_wired_to_the_adapter_breaker(self):
+        clock = FakeClock()
+        transport = FakeTransport(self.failing(), self.failing(), self.failing())
+        breaker = ek.CircuitBreaker(clock=clock)
+        adapter = ek.WikipediaKnowledge(transport=transport, breaker=breaker,
+                                        retry=ek.RetryPolicy(clock=clock,
+                                                             sleep=lambda seconds: None))
+        with self.assertRaises(ek.ExternalRetrievalError) as caught:
+            adapter.lookup("differential privacy", "en.wikipedia.org")
+        self.assertEqual(caught.exception.code, "attempts_exhausted")
+        self.assertEqual(breaker.status()["state"], "open")
+        self.assertEqual(breaker.status()["consecutive_failures"], 3)
+        # the open breaker must actually stop network execution, not just look open
+        attempts_before = len(transport.calls)
+        with self.assertRaises(ek.ExternalRetrievalError) as refused:
+            adapter.lookup("differential privacy", "en.wikipedia.org")
+        self.assertEqual(refused.exception.code, "circuit_open")
+        self.assertEqual(len(transport.calls), attempts_before)
+        self.assertEqual(breaker.status()["suppressed_calls"], 1)

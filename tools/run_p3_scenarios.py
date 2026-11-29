@@ -468,6 +468,9 @@ def build_scenarios():
             "intent": "a question the recordings cannot answer: the model must SELECT "
                       "fetch_web itself, the fixture policy must approve that synthetic "
                       "term, real HTTP must succeed, and the answer must use external evidence",
+            "note": "Real HTTP through the shipped adapter. This is the only scenario "
+                    "with approver rule (b) enabled, because the question itself is the "
+                    "external question and carries no recording content.",
             "checks": [
                 ("real socket attempts to en.wikipedia.org",
                  lambda r, c: any(a["host"] == WIKI_HOST for a in c["transport"].attempts)),
@@ -487,6 +490,9 @@ def build_scenarios():
             "external": "wiki", "injected": False,
             "approver_rule": "explicit-list-only",
             "intent": "one answer resting on BOTH the recordings and outside references",
+            "note": "Explicit-list-only approver here: 'discount factor' is a term that "
+                    "comes out of the recordings, so it may leave the machine only "
+                    "because a human wrote it into the fixture list - never by rule.",
             "checks": [
                 ("local evidence on the board", lambda r, c: len(_ids_for(c, "recording")) >= 1),
                 ("external evidence on the board", lambda r, c: len(_ids_for(c, "external")) >= 1),
@@ -596,18 +602,21 @@ def make_external(kind, holder, question, rule_b=False):
     if kind == "denier":
         policy = OutboundPolicy(enabled=True, hosts=(WIKI_HOST,), approver=deny_everything)
         adapter = WikipediaKnowledge(hosts=(WIKI_HOST,), transport=transport,
-                                     breaker=CircuitBreaker(), retry=RetryPolicy())
+                                     breaker=(breaker := CircuitBreaker()),
+                                     retry=RetryPolicy(breaker=breaker))
     elif kind in ("dead", "dead-reuse"):
         # Fixture-local allow-list only; nothing here can reach a real party.
         policy = OutboundPolicy(enabled=True, hosts=(INJECTED_DEAD_HOST,),
                                 approver=lambda host, query: host == INJECTED_DEAD_HOST)
         adapter = WikipediaKnowledge(hosts=(INJECTED_DEAD_HOST,), transport=transport,
-                                     breaker=CircuitBreaker(), retry=RetryPolicy())
+                                     breaker=(breaker := CircuitBreaker()),
+                                     retry=RetryPolicy(breaker=breaker))
     else:
         policy = OutboundPolicy(enabled=True, hosts=(WIKI_HOST,),
                                 approver=make_fixture_approver(question, rule_b))
         adapter = WikipediaKnowledge(hosts=(WIKI_HOST,), transport=transport,
-                                     breaker=CircuitBreaker(), retry=RetryPolicy())
+                                     breaker=(breaker := CircuitBreaker()),
+                                     retry=RetryPolicy(breaker=breaker))
     holder.update(policy=policy, adapter=adapter, transport=transport)
     return policy, adapter
 
@@ -719,14 +728,15 @@ def main():
                 "retry_log": (list(holder["adapter"].retry.attempt_log) if holder["adapter"] else []),
                 "real_inference": result["model"]["real_inference"],
                 "model_ids_seen": totals["models"], "totals": totals, "wall_ms": wall_ms,
-                "note": scenario["note"],
+                "note": scenario.get("note", ""),
                 "checks": {label: ok for label, ok in checks},
                 "all_checks_passed": all(ok for _, ok in checks),
                 "artifacts": str(output / scenario["id"]),
             }
             rows.append(row)
             print("    status=%s conf=%s rounds=%d wall=%.1fs sockets=%d breaker=%s"
-                  % (result["status"], result["confidence"], result["rounds_used"], wall_ms,
+                  % (result["status"], result["confidence"], result["rounds_used"],
+                     wall_ms / 1000.0,
                      len(row["socket_attempts"]), row["breaker"]), flush=True)
             print("    answer: %s" % result["answer"], flush=True)
             for label, ok in checks:

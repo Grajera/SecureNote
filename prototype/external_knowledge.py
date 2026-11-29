@@ -341,6 +341,16 @@ class WikipediaKnowledge:
         self.transport = transport or UrllibTransport()
         self.breaker = breaker or CircuitBreaker(clock=clock)
         self.retry = retry or RetryPolicy(breaker=self.breaker, clock=clock)
+        if getattr(self.retry, "breaker", None) is None:
+            # A supplied RetryPolicy that was not wired to a breaker used to
+            # leave this adapter's breaker permanently CLOSED: failures were
+            # retried but never counted, so the breaker could only ever be
+            # open by hand. Observed 2026-11-29 while building the ext
+            # fixture (the probe ran 6 real failures and the breaker stayed
+            # closed). Sharing is the only sensible reading of "here is my
+            # breaker and here is my retry policy", so it is done explicitly
+            # rather than left as a silent no-op.
+            self.retry.breaker = self.breaker
         self.max_results = max(1, min(int(max_results), MAX_RESULTS))
         self.clock = clock
         self.last_diagnostics = {}
