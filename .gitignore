@@ -14,6 +14,7 @@ local-settings.json
 tmp/
 
 demo-assignment-*/
+demo-agents-*/
 
 # Claude suite docs — local working memory, not part of the deliverable
 /CLAUDE.md
