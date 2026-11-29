@@ -670,7 +670,7 @@ class ControllerTests(unittest.TestCase):
         result = call_model(provider, "s", "plain user prompt", self.SCHEMA, stage="routing",
                            model_budget={"max_repairs": 1})
         self.assertEqual(result["meta"]["repairs"], 1)
-        self.assertIn("rejected (schema)", Flaky.seen[1])
+        self.assertIn("rejected (schema: response is missing route)", Flaky.seen[1])
         self.assertNotIn("bad", Flaky.seen[1])  # repair note never echoes content
 
     def test_final_failure_carries_full_attempt_meta(self):

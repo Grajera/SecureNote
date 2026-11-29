@@ -15,6 +15,7 @@ agents): budgets, ACLs, schemas, provenance materialization, the feedback
 round limit, and final publication.
 """
 
+import re
 import time
 
 from .agent_llm import ProviderError
@@ -177,6 +178,33 @@ VERIFIER_SYSTEM = (
 )
 
 
+def repair_reason(error):
+    """The field-level reason a reply was rejected, phrased safely for a retry.
+
+    A rejection that says only "schema" is not correctable: the model has no
+    way to know which field it got wrong. That is what made the revised
+    Verdict contract go unmet on the real model
+    (demo-agents-p3-s3-20261129T224308) — the Verifier kept returning
+    `sufficient=false` with no `request`, and each retry got the same
+    content-free feedback. Validator messages name schema paths and generic
+    words; the single place they interpolate model-authored text is the
+    unknown-keys list, which is replaced here because a key name can carry
+    user text. The reason goes into the next prompt to the same model, never
+    into the trace.
+    """
+    message = str(error)
+    kind = getattr(error, "kind", "")
+    if kind and message.startswith(kind + ":"):
+        message = message[len(kind) + 1:]
+    if "unknown keys" in message:
+        message = message.split("unknown keys", 1)[0].strip() + "has unrecognized keys"
+    # schemas.validate labels a conditional branch ("response[then] is missing
+    # request"); the label helps a schema author, but a model correcting itself
+    # only needs the path, and the bracket is noise it may start imitating
+    message = re.sub(r"\[(?:then|else)\]", "", message)
+    return message.strip()[:200]
+
+
 def _attempt_meta(kinds, escalations, repairs, tokens, totals, usage_seen):
     return {
         "attempts": list(kinds),
@@ -262,8 +290,10 @@ def call_model(provider, system, user, schema, *, stage, trace=None, model_budge
                 continue
             if error.kind in ("parse", "schema") and repairs < int(cfg["max_repairs"]):
                 repairs += 1
-                prompt = user + ("\n\nYour previous reply was rejected (%s). "
-                                 "Reply again with valid JSON in the requested shape only." % error.kind)
+                reason = repair_reason(error)
+                prompt = user + ("\n\nYour previous reply was rejected (%s%s). "
+                                 "Reply again with valid JSON in the requested shape only."
+                                 % (error.kind, ": " + reason if reason else ""))
                 continue
             break
         kinds.append("ok")

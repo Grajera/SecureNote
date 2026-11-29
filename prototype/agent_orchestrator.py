@@ -528,6 +528,27 @@ class AgentOrchestrator:
 
         # External tool: archivist-allowed, but the OutboundPolicy gate runs
         # before the handler regardless; the Verifier has no path to it.
+        # The host is not free text: the destinations this installation can
+        # actually reach are the intersection of the adapter's own allow-list
+        # and the outbound policy's, and that set is put IN the schema, so the
+        # model sees (and is held to) the same two-place allow-list the gate
+        # enforces. Observed 2026-11-29: once the argument shape became
+        # visible, the next guess was the host *value* ("host_denied" against
+        # an allow-listed-looking name), which no amount of schema-shape
+        # wording would have prevented.
+        adapter_hosts = sorted(getattr(self.external_handler, "hosts", ()) or ())
+        policy_hosts = sorted(getattr(self.outbound_policy, "hosts", ()) or ())
+        if policy_hosts:
+            reachable = ([host for host in adapter_hosts if host in policy_hosts]
+                         or policy_hosts)[:12]
+        else:
+            # an enabled policy with an empty host allow-list can approve
+            # nothing, so offering the adapter's hosts would advertise a
+            # destination the gate is certain to refuse
+            reachable = [] if self.outbound_policy.enabled else adapter_hosts[:12]
+        host_schema = {"type": "string", "pattern": r"[a-z0-9.-]{1,105}"}
+        if reachable:
+            host_schema["enum"] = reachable
         registry.add(ToolSpec(
             "fetch_web", fetch_web,
             {
@@ -536,7 +557,7 @@ class AgentOrchestrator:
                 "required": ["query", "host"],
                 "properties": {
                     "query": {"type": "string", "minLength": 1, "maxLength": 200},
-                    "host": {"type": "string", "pattern": r"[a-z0-9.-]{1,105}"},
+                    "host": host_schema,
                 },
             },
             ("archivist",),

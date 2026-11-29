@@ -1431,3 +1431,138 @@ class BreakerWiringTests(unittest.TestCase):
         self.assertEqual(refused.exception.code, "circuit_open")
         self.assertEqual(len(transport.calls), attempts_before)
         self.assertEqual(breaker.status()["suppressed_calls"], 1)
+
+
+class RepairFeedbackVisibilityTests(unittest.TestCase):
+    """The repair loop has to tell the model WHAT was wrong.
+
+    Real-model evidence (demo-agents-p3-s3-20261129T224308, M-1c): with the
+    Verdict contract tightened, the Verifier kept replying `sufficient=false`
+    with no `request`, and every retry got the feedback "Your previous reply
+    was rejected (schema)". The run failed closed with
+    `verifier_contract_unmet:schema` — correct fail-closed behavior, but the
+    model was never told the one fact that would have fixed it. These tests
+    pin the field-level feedback."""
+
+    class RecordingProvider(ScriptedModelProvider):
+        """Scripted canned answers PLUS the prompts that produced them, so a
+        test can assert what the model was actually shown."""
+
+        def __init__(self, responses):
+            super().__init__(responses)
+            self.prompts = []
+
+        def complete(self, *, system, user, schema, timeout=60.0, max_tokens=None, stage=None):
+            self.prompts.append({"stage": stage, "system": system, "user": user})
+            return super().complete(system=system, user=user, schema=schema, timeout=timeout,
+                                    max_tokens=max_tokens, stage=stage)
+
+    def insufficient(self, **extra):
+        return verdict(sufficient=False, confidence="LOW", answer="",
+                       claims=[claim("the budget decision asked about", status="unsupported")],
+                       **extra)
+
+    def run_with(self, responses):
+        import tempfile
+
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        provider = self.RecordingProvider(responses)
+        orchestrator = AgentOrchestrator(provider, corpus(),
+                                         state_root=Path(temp.name) / "runs")
+        return orchestrator.run("What did the team decide about the budget?"), provider
+
+    def test_a_rejected_reply_is_rejected_by_name(self):
+        from prototype.agent_roles import repair_reason
+        from prototype.agent_llm import ProviderError
+
+        self.assertEqual(repair_reason(ProviderError("schema", "response is missing request")),
+                         "response is missing request")
+        # model-authored key names are not echoed back (a key can carry text)
+        hinted = repair_reason(ProviderError("schema", "response has unknown keys: "
+                                                      "meet Raj at 7pm re visa paperwork"))
+        self.assertNotIn("Raj", hinted)
+        self.assertIn("unrecognized keys", hinted)
+
+    def test_the_model_is_told_which_field_it_missed(self):
+        out, provider = self.run_with([
+            ROUTE,
+            search_tool("revised budget decision", "business"),
+            submit_tool([{"source_id": "business", "start": 0.0, "end": 5.0}]),
+            self.insufficient(),                       # rejected: no request
+            self.insufficient(request={"queries": ["lecture future rewards matter"]}),
+            search_tool("future rewards matter", "lecture"),
+            submit_tool([{"source_id": "lecture", "start": 0.0, "end": 8.0}]),
+            verdict(answer="Budget by Friday; the discount factor weights future rewards.",
+                    claims=[claim("the revised budget is due Friday",
+                                  evidence=[evidence_id("business", 0.0, 5.0)]),
+                            claim("the discount factor weights future rewards",
+                                  evidence=[evidence_id("lecture", 0.0, 8.0)])],
+                    citations=[evidence_id("business", 0.0, 5.0),
+                               evidence_id("lecture", 0.0, 8.0)]),
+        ])
+        self.assertEqual(out["result"]["rounds_used"], 2)
+        verifier_prompts = [entry["user"] for entry in provider.prompts
+                            if entry["stage"] == "verifier_pass"]
+        self.assertGreaterEqual(len(verifier_prompts), 2)
+        self.assertIn("response is missing request", verifier_prompts[1])
+        # and the reason stayed out of the trace (privacy, not just usefulness)
+        written = (Path(out["directory"]) / "trace.jsonl").read_text(encoding="utf-8")
+        self.assertNotIn("response is missing request", written)
+
+
+class ExternalHostVisibilityTests(OrchestratorTestCase):
+    """The destination is configuration, so it belongs in the contract the
+    model is shown. Real-model evidence 2026-11-29
+    (demo-agents-p3-ext-20261129T225936/B): after the argument shape became
+    visible, the model's next guess was the host VALUE and the call died as
+    `host_denied`. Shape wording cannot fix that; the allow-list has to be
+    part of the schema, which is exactly the two-place allow-list the gate
+    already enforces."""
+
+    def registry(self, *, hosts=("en.wikipedia.org",), policy_hosts=("en.wikipedia.org",)):
+        directory = Path(self.temp.name) / "hosts"
+        directory.mkdir(parents=True, exist_ok=True)
+        adapter = ek.WikipediaKnowledge(transport=FakeTransport(
+            FakeTransport.json_reply(FakeTransport.search_payload(("Differential privacy",)))))
+        orchestrator = AgentOrchestrator(
+            ScriptedModelProvider([]), corpus(), state_root=self.state,
+            outbound_policy=OutboundPolicy(enabled=True, hosts=policy_hosts,
+                                           approver=lambda host, query: True),
+            external_handler=adapter)
+        trace = Trace(directory, False)
+        board = EvidenceBoard(directory, "a" * 12)
+        registry = orchestrator._registry(trace, TaskBudget(), directory, board)
+        return registry, directory
+
+    def test_the_allowed_destination_is_in_the_schema(self):
+        from prototype.agent_tools import tool_signature
+
+        registry, _ = self.registry()
+        spec = registry.specs["fetch_web"]
+        self.assertEqual(spec.arguments["properties"]["host"].get("enum"),
+                         ["en.wikipedia.org"])
+        self.assertIn("host: en.wikipedia.org", tool_signature(spec))
+
+    def test_a_look_alike_destination_is_refused_before_any_policy_call(self):
+        registry, _ = self.registry()
+        dispatcher = registry.dispatcher("archivist", "a" * 12, TaskBudget())
+        outcome = dispatcher.call("fetch_web", {"query": "differential privacy",
+                                                "host": "www.wikipedia.org"})
+        self.assertEqual(outcome["error"], "invalid_arguments")
+        self.assertIn("en.wikipedia.org", outcome["detail"])
+
+    def test_the_configured_destination_executes_through_the_fake_transport(self):
+        registry, _ = self.registry()
+        dispatcher = registry.dispatcher("archivist", "a" * 12, TaskBudget())
+        outcome = dispatcher.call("fetch_web", {"query": "differential privacy",
+                                                "host": "en.wikipedia.org"})
+        self.assertTrue(outcome["ok"], outcome)
+        self.assertTrue(outcome["result"]["results"])
+
+    def test_a_policy_narrower_than_the_adapter_narrows_the_schema(self):
+        # the intersection is what the model may name: adapter allows the
+        # host, policy does not -> it must not appear as an option
+        registry, _ = self.registry(hosts=("en.wikipedia.org",), policy_hosts=())
+        spec = registry.specs["fetch_web"]
+        self.assertNotIn("enum", spec.arguments["properties"]["host"])
