@@ -37,8 +37,11 @@ from prototype.agent_corpus import CorpusError, RecordingCorpus, evidence_id
 from prototype.agent_evidence import EvidenceBoard
 from prototype.agent_grounding import downgrade, evaluate_claims
 from prototype.agent_llm import ScriptedModelProvider
+from prototype.agent_messages import VERDICT_PAYLOAD
 from prototype.agent_orchestrator import AgentOrchestrator, Trace
+from prototype.agent_roles import VERDICT_SCHEMA
 from prototype.agent_tools import OutboundPolicy, TaskBudget, ToolError
+from prototype.schemas import SchemaError, validate
 from prototype.retrieval import (CorpusIndex, PerSourceBaseline, date_bounds,
                                  recorded_at_from_name, retriever)
 
@@ -1199,3 +1202,93 @@ class CorpusIndexUnitTests(unittest.TestCase):
         with self.assertRaises(CorpusError):
             local.window("s", 0.0, 3599.0)
         self.assertTrue(local.window("s", 0.0, 120.0))
+
+
+class VerdictRequestContractTests(OrchestratorTestCase):
+    """The M-1a real-model failure (2026-11-29, demo-agents-p3-s3-*): the
+    Archivist submitted, six candidates survived, and the Verifier said
+    "insufficient" but named no next query - so no round 2 could open and the
+    run abstained even though the machinery worked. The Verdict contract now
+    closes that empty middle. The decision to re-investigate is still the
+    model's alone; what is required is that a verdict claiming more
+    investigation is needed says what to look for."""
+
+    def insufficient(self, **extra):
+        return verdict(sufficient=False, confidence="LOW", answer="",
+                       claims=[claim("the budget decision asked about", status="unsupported")],
+                       **extra)
+
+    def test_insufficient_without_a_request_is_rejected(self):
+        with self.assertRaises(SchemaError) as caught:
+            validate(self.insufficient(), VERDICT_SCHEMA, "verdict")
+        self.assertIn("request", str(caught.exception))
+
+    def test_the_handoff_message_applies_the_same_rule(self):
+        # Both layers: what the model returns and what the orchestrator is
+        # allowed to hand across roles.
+        with self.assertRaises(SchemaError):
+            validate(self.insufficient(), VERDICT_PAYLOAD, "payload")
+
+    def test_insufficient_with_a_request_still_valid(self):
+        payload = self.insufficient(request={"queries": ["revised budget send"]})
+        self.assertIs(validate(payload, VERDICT_SCHEMA, "verdict"), payload)
+
+    def test_explicit_abstention_path_is_unaffected(self):
+        # "nothing further could settle this" stays expressible: sufficient
+        # true with an empty answer, which publication already maps to
+        # abstain/LOW. The revision must not push a model into inventing a
+        # query to satisfy the schema.
+        payload = verdict(sufficient=True, confidence="LOW", answer="",
+                          claims=[claim("nothing settles it", status="unsupported")])
+        validate(payload, VERDICT_SCHEMA, "verdict")
+        validate(payload, VERDICT_PAYLOAD, "payload")
+
+    def test_a_missing_request_is_repaired_and_the_round_happens(self):
+        out = self.run_scenario([
+            ROUTE,
+            search_tool("discount factor rewards", "lecture"),
+            submit_tool([self.ref("lecture", 0.0, 8.0)]),
+            self.insufficient(),                       # invalid under the contract
+            self.insufficient(request={"queries": ["revised budget send friday"],
+                                       "reasons": ["no budget decision evidence"]}),
+            search_tool("revised budget send friday"),  # the repair drove round 2
+            submit_tool([self.ref("business", 0.0, 5.0)]),
+            verdict(answer="Budget by Friday; the discount factor weights future rewards.",
+                    claims=[claim("the discount factor weights future rewards",
+                                  evidence=[evidence_id("lecture", 0.0, 8.0)]),
+                            claim("the revised budget is due Friday",
+                                  evidence=[evidence_id("business", 0.0, 5.0)])],
+                    citations=[evidence_id("lecture", 0.0, 8.0),
+                               evidence_id("business", 0.0, 5.0)]),
+        ])
+        result = out["result"]
+        self.assertEqual(result["rounds_used"], 2)
+        self.assertEqual(result["status"], "answered")
+        self.assertNotIn("verifier_contract_unmet:schema", result["issues"])
+        events = trace_events(out["directory"])
+        # the contract violation is visible as a rejected first attempt that
+        # the bounded repair loop then recovered from (attempt/repairs are
+        # recorded on the model-call events, repairs also in result meta)
+        self.assertTrue([event for event in events
+                         if event.get("stage") == "verifier_pass"
+                         and event.get("event") == "provider_error"
+                         and event.get("kind") == "schema"], events)
+        passes = [event for event in events
+                  if event.get("stage") == "verifier_pass" and event.get("event") == "ok"]
+        self.assertGreaterEqual(passes[0].get("attempt", 0), 2)
+
+    def test_a_verdict_that_never_complies_fails_closed(self):
+        bad = self.insufficient()
+        out = self.run_scenario([
+            ROUTE,
+            search_tool("budget", "business"),
+            submit_tool([self.ref("business", 0.0, 5.0)]),
+            bad, bad, bad, bad, bad, bad, bad,
+        ])
+        result = out["result"]
+        self.assertTrue(any(issue.startswith("verifier_contract_unmet") for issue in result["issues"]),
+                        result["issues"])
+        self.assertEqual(result["status"], "abstain")
+        self.assertEqual(result["confidence"], "LOW")
+        # fail-closed means no invented answer, not a crash
+        self.assertFalse(any(ch.isdigit() for ch in result["answer"]))

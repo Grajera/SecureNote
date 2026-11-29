@@ -311,8 +311,12 @@ class FeedbackLoopTests(OrchestratorTestCase):
             ROUTE,
             search_tool("budget", "business"),
             submit_tool([self.ref("business", 0.0, 4.9)]),  # no such passage span
-            # and the Verifier is still consulted, on the candidate it found
-            {"sufficient": False, "confidence": "LOW", "answer": "",
+            # and the Verifier is still consulted, on the candidate it found.
+            # Revised P3 Verdict contract: "nothing further could settle this"
+            # is now expressed as sufficient=true with an empty answer (the
+            # explicit-abstention path); sufficient=false requires a request,
+            # which test_agent_p3.VerdictRequestContractTests pins directly.
+            {"sufficient": True, "confidence": "LOW", "answer": "",
              "claims": [claim("the budget decision asked about", status="unsupported")]},
         ])
         self.assertEqual(out["result"]["status"], "abstain")

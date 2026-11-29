@@ -179,6 +179,11 @@ VERDICT_PAYLOAD = {
             },
         },
     },
+    # Same revised contract as agent_roles.VERDICT_SCHEMA (P3, 2026-11-29):
+    # an insufficient verdict must name what the next round should retrieve,
+    # otherwise the handoff carries a judgment no round can act on.
+    "if": {"properties": {"sufficient": {"enum": [False]}}},
+    "then": {"required": ["request"]},
 }
 
 RETRIEVAL_REQUEST_PAYLOAD = {
