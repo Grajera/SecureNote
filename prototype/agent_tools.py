@@ -148,6 +148,8 @@ class ToolRegistry:
         self.write_receipts = {}
         # (task_id, call_digest) -> True, for the retry/repeat statistic
         self.seen_calls = set()
+        # audit trail of which handlers actually ran (benchmark/enforcement)
+        self.executed_tool_names = []
         self.stats = {
             "attempted": 0, "authorized": 0, "executed": 0, "succeeded": 0,
             "duplicate_receipts": 0, "repeat_attempts": 0, "denied": {},
@@ -249,6 +251,7 @@ class ToolDispatcher:
                 self._registry.stats["duplicate_receipts"] += 1
                 return {"ok": True, "result": entry["result"], "duplicate": True}
         self._registry.stats["executed"] += 1
+        self._registry.executed_tool_names.append(tool)
         try:
             result = spec.handler(**arguments)
         except ToolError as error:
