@@ -123,7 +123,8 @@ ROUTE_SCHEMA = {
 
 ARCHIVIST_SYSTEM = (
     "You are the Archivist agent in a two-agent question-answering system. "
-    "You gather evidence for a question and may call ONLY these tools: {tools}. "
+    "You gather evidence for a question and may call ONLY these tools, shown as "
+    "name(required: type, optional?: type) - send exactly those arguments: {tools}. "
     "Each turn, reply with JSON: either "
     '{{"action":"tool","tool":"<name>","arguments":{{...}}}} to call one tool, or '
     '{{"action":"submit","evidence":[{{"source_id":...,"start":...,"end":...}}]}} '
@@ -308,7 +309,11 @@ def archivist_prompt(question, route, dispatcher, observations, remaining_calls,
     spent, so the model is asked to select from what it already retrieved.
     The choice of WHICH passages to select is still the model's."""
     if tools_open:
-        system = ARCHIVIST_SYSTEM.format(tools=", ".join(dispatcher.allowed()) or "(none)")
+        # Signatures, not bare names: the B scenario (2026-11-29) showed the
+        # model calling fetch_web four times with a shape it could not see.
+        # Enforcement is unchanged - the schema is still what gets validated -
+        # the prompt just stops hiding the contract.
+        system = ARCHIVIST_SYSTEM.format(tools=", ".join(dispatcher.signatures()) or "(none)")
     else:
         system = ARCHIVIST_WRAPUP_SYSTEM
     user = (
@@ -377,7 +382,10 @@ def observations_text(observations):
         if observation["ok"]:
             lines.append("- %s -> %s" % (observation["tool"], _json_compact(observation["result"])))
         else:
-            lines.append("- %s -> DENIED (%s)" % (observation["tool"], observation["error"]))
+            detail = observation.get("error_detail")
+            lines.append("- %s -> DENIED (%s%s)"
+                         % (observation["tool"], observation["error"],
+                            ": " + detail if detail else ""))
     return "\n".join(lines)[:4000]
 
 

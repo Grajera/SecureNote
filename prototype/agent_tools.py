@@ -67,6 +67,47 @@ class ToolSpec:
         self.write = write
 
 
+def _expected_names(schema):
+    return sorted((schema or {}).get("properties", {}))
+
+
+def argument_hint(schema, error):
+    """A field-level reason for an argument-schema violation, safe to show the
+    model and to put in a trace.
+
+    Added after the B scenario failure (2026-11-29): the model called
+    `fetch_web` four times with an invalid shape and every denial said only
+    `invalid_arguments`, so it repeated the same guess until the round died.
+    The hint names the field and the expectation, never a value: the
+    validator's messages already carry only schema-derived names and generic
+    words, EXCEPT the unknown-keys list, which is model-authored text and is
+    dropped here (a key name could otherwise carry a transcript excerpt into
+    a content-free trace).
+    """
+    message = str(error)
+    if "unknown keys" in message:
+        return ("unrecognized argument name (not echoed); this tool accepts "
+                "only: %s" % (", ".join(_expected_names(schema)) or "(none)"))
+    if len(message) > 200:
+        message = message[:200]
+    return message.replace("arguments ", "argument ").replace("value ", "argument ")
+
+
+def tool_signature(spec):
+    """`name(required: type, optional?: type)` — the argument contract the
+    model is actually shown, so it does not have to guess a shape."""
+    schema = spec.arguments or {}
+    required = set(schema.get("required", ()))
+    parts = []
+    for name in _expected_names(schema):
+        shape = (schema.get("properties") or {}).get(name) or {}
+        kind = shape.get("type") or ("array" if "items" in shape else "any")
+        if shape.get("enum"):
+            kind = "|".join(str(item) for item in shape["enum"][:6])
+        parts.append("%s%s: %s" % (name, "" if name in required else "?", kind))
+    return "%s(%s)" % (spec.name, ", ".join(parts) if parts else "no arguments")
+
+
 class OutboundPolicy:
     """Everything external must pass here. Disabled by default: local data
     can never leave the machine unless the operator enables the policy, the
@@ -185,6 +226,14 @@ class ToolRegistry:
     def allowed_for(self, role):
         return sorted(name for name, spec in self.specs.items() if role in spec.allowed_roles)
 
+    def signatures_for(self, role):
+        """The same tool list the role may call, with the argument contract
+        spelled out. Enforcement is unchanged (the schema is still what is
+        validated); this only stops the prompt from hiding the shape."""
+        return [tool_signature(spec)
+                for name, spec in sorted(self.specs.items())
+                if role in spec.allowed_roles]
+
     def dispatcher(self, role, task_id, budget):
         return ToolDispatcher(self, role, task_id, budget)
 
@@ -202,26 +251,32 @@ class ToolDispatcher:
     def allowed(self):
         return self._registry.allowed_for(self.role)
 
+    def signatures(self):
+        return self._registry.signatures_for(self.role)
+
     def call(self, tool, arguments, op_id=None):
         started = time.perf_counter()
         outcome = self._call(tool, arguments, op_id)
         if self._registry.trace is not None:
+            fields = {"role": self.role, "tool": tool, "error": outcome.get("error"),
+                      "duplicate": outcome.get("duplicate", False),
+                      "latency_ms": round((time.perf_counter() - started) * 1000, 2)}
+            if outcome.get("detail"):
+                # field-level reason only (see argument_hint): never a value
+                # the model supplied, so a content-free trace stays free of it
+                fields["error_detail"] = outcome["detail"]
             self._registry.trace.event(
-                "tool_call",
-                outcome["ok"] and "ok" or "denied",
-                role=self.role,
-                tool=tool,
-                error=outcome.get("error"),
-                duplicate=outcome.get("duplicate", False),
-                latency_ms=round((time.perf_counter() - started) * 1000, 2),
-            )
+                "tool_call", outcome["ok"] and "ok" or "denied", **fields)
         return outcome
 
     def _call(self, tool, arguments, op_id):
-        def deny(code):
+        def deny(code, detail=None):
             denied = self._registry.stats["denied"]
             denied[code] = denied.get(code, 0) + 1
-            return {"ok": False, "error": code}
+            result = {"ok": False, "error": code}
+            if detail:
+                result["detail"] = detail
+            return result
 
         # Attempt gate FIRST: invalid and unauthorized attempts consume
         # budget too, so garbage cannot be hurled for free.
@@ -244,8 +299,8 @@ class ToolDispatcher:
             if not isinstance(arguments, dict):
                 raise SchemaError("arguments must be an object")
             validate(arguments, spec.arguments, "arguments")
-        except SchemaError:
-            return deny("invalid_arguments")
+        except SchemaError as error:
+            return deny("invalid_arguments", argument_hint(spec.arguments, error))
         if spec.external:
             try:
                 self._registry.outbound_policy.check(

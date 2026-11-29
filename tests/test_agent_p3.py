@@ -24,6 +24,14 @@ What each class pins (mapped to the P3 task list):
   ExternalOrchestrationTests   the adapter inside the product gates: policy
                                before transmission, Verifier has no path,
                                graceful degradation without blanket downgrade
+  VerdictRequestContractTests  an insufficient verdict must name the next
+                               query (the M-1a real-model failure), at both
+                               schema layers, with repair-loop recovery and a
+                               fail-closed abstention
+  ToolContractVisibilityTests  the model is shown each tool's argument
+                               signature, and a denial names the offending
+                               field without ever echoing a model-supplied
+                               value (the B real-model failure)
   TracePrivacyTests            the new events never carry content by default
 """
 
@@ -1292,3 +1300,102 @@ class VerdictRequestContractTests(OrchestratorTestCase):
         self.assertEqual(result["confidence"], "LOW")
         # fail-closed means no invented answer, not a crash
         self.assertFalse(any(ch.isdigit() for ch in result["answer"]))
+
+
+class ToolContractVisibilityTests(OrchestratorTestCase):
+    """F-4, observed on the real model 2026-11-29 in
+    demo-agents-p3-ext-20261129T215206/B-external-question: the model
+    genuinely selected fetch_web four times in a row and every call was
+    denied `invalid_arguments`, so no HTTP ever happened and the run
+    abstained. The cause was not the model and not the outbound policy: the
+    Archivist prompt listed tool NAMES only, so the argument contract was
+    invisible and each guess was a coin flip. Two general fixes are pinned
+    here - signatures in the prompt, and a field-level denial reason that
+    never echoes a value."""
+
+    PRIVATE_KEY = "meet Raj at 7pm re visa paperwork"
+    PRIVATE_VALUE = "passport number Z1234567"
+
+    def dispatcher(self):
+        from prototype.agent_tools import ToolRegistry, ToolSpec
+
+        directory = Path(self.temp.name) / "contract"
+        directory.mkdir(parents=True, exist_ok=True)
+        registry = ToolRegistry(Trace(directory, False), OutboundPolicy())
+        registry.add(ToolSpec(
+            "fetch_web", lambda query, host: {"results": []},
+            {"type": "object", "additionalProperties": False, "required": ["query", "host"],
+             "properties": {"query": {"type": "string", "maxLength": 200},
+                            "host": {"type": "string", "pattern": r"[a-z0-9.-]{1,105}"}}},
+            ("archivist",), external=True))
+        registry.add(ToolSpec(
+            "read_window", lambda source_id, start, end, context=False: [],
+            {"type": "object", "additionalProperties": False,
+             "required": ["source_id", "start", "end"],
+             "properties": {"source_id": {"type": "string"}, "start": {"type": "number"},
+                            "end": {"type": "number"}, "context": {"type": "boolean"}}},
+            ("archivist",)))
+        return registry, registry.dispatcher("archivist", "a" * 12, TaskBudget()), directory
+
+    def test_signature_marks_required_and_optional_arguments(self):
+        from prototype.agent_tools import tool_signature
+
+        registry, _, _ = self.dispatcher()
+        self.assertEqual(tool_signature(registry.specs["fetch_web"]),
+                         "fetch_web(host: string, query: string)")
+        self.assertEqual(tool_signature(registry.specs["read_window"]),
+                         "read_window(context?: boolean, end: number, source_id: string, "
+                         "start: number)")
+
+    def test_the_archivist_prompt_shows_signatures_not_bare_names(self):
+        from prototype.agent_roles import archivist_prompt
+
+        _, dispatcher, _ = self.dispatcher()
+        system, _user = archivist_prompt("What does differential privacy mean?", "EXTERNAL",
+                                         dispatcher, [], remaining_calls=3)
+        self.assertIn("fetch_web(host: string, query: string)", system)
+        self.assertIn("read_window(", system)
+
+    def test_a_shape_violation_says_which_field_and_what_was_expected(self):
+        _, dispatcher, directory = self.dispatcher()
+        # the model's most likely mistake in B: a URL where a host belongs
+        outcome = dispatcher.call("fetch_web", {"query": "differential privacy",
+                                                "host": "https://en.wikipedia.org"})
+        self.assertEqual(outcome["error"], "invalid_arguments")
+        self.assertIn("host", outcome["detail"])
+        # and the corrected shape now passes the schema gate: the only thing
+        # left to stop it is the (disabled-by-default) outbound policy
+        fixed = dispatcher.call("fetch_web", {"query": "differential privacy",
+                                              "host": "en.wikipedia.org"})
+        self.assertEqual(fixed["error"], "external_disabled")
+
+    def test_the_hint_never_echoes_model_supplied_names_or_values(self):
+        _, dispatcher, directory = self.dispatcher()
+        outcome = dispatcher.call("fetch_web", {"query": "differential privacy",
+                                                "host": "en.wikipedia.org",
+                                                self.PRIVATE_KEY: self.PRIVATE_VALUE})
+        self.assertEqual(outcome["error"], "invalid_arguments")
+        self.assertNotIn(self.PRIVATE_KEY, outcome["detail"])
+        self.assertNotIn(self.PRIVATE_VALUE, outcome["detail"])
+        self.assertIn("host, query", outcome["detail"])  # schema's own names
+        written = (directory / "trace.jsonl").read_text(encoding="utf-8")
+        self.assertIn("error_detail", written)
+        self.assertNotIn(self.PRIVATE_KEY, written)
+        self.assertNotIn(self.PRIVATE_VALUE, written)
+
+    def test_the_hint_reaches_the_text_the_model_is_shown(self):
+        from prototype.agent_roles import observations_text
+
+        text = observations_text([{"tool": "fetch_web", "ok": False,
+                                   "error": "invalid_arguments",
+                                   "error_detail": "argument.host has an invalid shape",
+                                   "result": None}])
+        self.assertIn("DENIED (invalid_arguments: argument.host has an invalid shape)", text)
+
+    def test_signatures_cannot_be_widened_by_the_model(self):
+        # visibility is not permission: the ACL still decides, and showing a
+        # signature for an archivist tool says nothing about the Verifier
+        _, dispatcher, _ = self.dispatcher()
+        registry, archivist, _ = self.dispatcher()
+        self.assertEqual(registry.allowed_for("verifier"), [])
+        self.assertEqual(registry.signatures_for("verifier"), [])

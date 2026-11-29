@@ -268,6 +268,10 @@ class AgentOrchestrator:
                     "tool": tool,
                     "ok": outcome["ok"],
                     "error": outcome.get("error"),
+                    # field-level reason for the denial, built from the tool's
+                    # own schema (never a model-supplied value), so the next
+                    # turn can correct instead of repeating the same shape
+                    "error_detail": outcome.get("detail"),
                     "result": outcome.get("result"),
                 })
             if not submitted:
