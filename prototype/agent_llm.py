@@ -56,6 +56,11 @@ class ProviderError(Exception):
     def __init__(self, kind, message):
         super().__init__("%s: %s" % (kind, message))
         self.kind = kind  # see module docstring for the taxonomy
+        # set by agent_roles.call_model when it raises: the bounded
+        # controller's bookkeeping (attempt kinds, escalations, repairs,
+        # usage totals) so traces/benchmarks see WHY every attempt failed,
+        # not just the last kind
+        self.meta = None
 
 
 class ModelProvider:

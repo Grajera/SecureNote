@@ -128,6 +128,27 @@ VERIFIER_SYSTEM = (
 )
 
 
+def _attempt_meta(kinds, escalations, repairs, tokens, totals, usage_seen):
+    return {
+        "attempts": list(kinds),
+        "first_attempt": kinds[0] if kinds else None,
+        "escalations": escalations,
+        "repairs": repairs,
+        "final_max_tokens": tokens,
+        "usage_total": dict(totals) if usage_seen else None,
+    }
+
+
+def _controller_failure(message, kind, kinds, escalations, repairs, tokens, totals,
+                        usage_seen):
+    """A raised ProviderError that carries the controller's full bookkeeping
+    in .meta: traces/benchmarks must see the whole attempt history (e.g. a
+    timeout after two escalations), not just the last failure kind."""
+    error = ProviderError(kind, message)
+    error.meta = _attempt_meta(kinds, escalations, repairs, tokens, totals, usage_seen)
+    return error
+
+
 def call_model(provider, system, user, schema, *, stage, trace=None, model_budget=None):
     """One model decision, bounded per kind, with hard caps on everything.
 
@@ -151,7 +172,9 @@ def call_model(provider, system, user, schema, *, stage, trace=None, model_budge
 
     The returned result carries meta = {"attempts": [kinds in order],
     "first_attempt", "escalations", "repairs", "final_max_tokens",
-    "usage_total"} so traces/benchmarks can measure reliability honestly.
+    "usage_total"} so traces/benchmarks can measure reliability honestly;
+    a ProviderError raised on final failure carries the same bookkeeping
+    on its .meta attribute.
     """
     cfg = dict(DEFAULT_MODEL_BUDGET, **(model_budget or {}))
     deadline = time.monotonic() + float(cfg["deadline_seconds"])
@@ -168,7 +191,8 @@ def call_model(provider, system, user, schema, *, stage, trace=None, model_budge
         if remaining <= 0:
             if trace is not None:
                 trace.event(stage, "failed", kind="deadline", attempts=attempt)
-            raise ProviderError("deadline", stage + " model-call deadline exceeded")
+            raise _controller_failure(stage + " model-call deadline exceeded", "deadline",
+                                      kinds, escalations, repairs, tokens, totals, usage_seen)
         attempt += 1
         try:
             result = provider.complete(
@@ -207,19 +231,13 @@ def call_model(provider, system, user, schema, *, stage, trace=None, model_budge
             if result.get("capability_downgraded"):
                 trace.event(stage, "capability_downgraded", provider=provider.name,
                             model=result["model"])
-        result["meta"] = {
-            "attempts": kinds,
-            "first_attempt": kinds[0],
-            "escalations": escalations,
-            "repairs": repairs,
-            "final_max_tokens": tokens,
-            "usage_total": dict(totals) if usage_seen else None,
-        }
+        result["meta"] = _attempt_meta(kinds, escalations, repairs, tokens, totals, usage_seen)
         return result
     if trace is not None:
         trace.event(stage, "failed", kind=last_kind, attempts=attempt,
                     escalations=escalations, repairs=repairs)
-    raise ProviderError(last_kind or "unavailable", stage + " model call failed")
+    raise _controller_failure(stage + " model call failed", last_kind or "unavailable",
+                              kinds, escalations, repairs, tokens, totals, usage_seen)
 
 
 def routing_prompt(question, external_available):

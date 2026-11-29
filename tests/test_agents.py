@@ -612,6 +612,33 @@ class ControllerTests(unittest.TestCase):
         self.assertIn("rejected (schema)", Flaky.seen[1])
         self.assertNotIn("bad", Flaky.seen[1])  # repair note never echoes content
 
+    def test_final_failure_carries_full_attempt_meta(self):
+        # benchmark run A lost the attempt history whenever the controller
+        # raised: rows showed att=0 even after escalations. The raised error
+        # must carry the same bookkeeping as a successful result's meta.
+        class AlwaysTruncated(ScriptedModelProvider):
+            def complete(self, **kwargs):
+                raise ProviderError("truncated", "always truncated")
+
+        with self.assertRaises(ProviderError) as ctx:
+            call_model(AlwaysTruncated({"routing": self.ROUTE_FIXTURE()}), "s", "u",
+                       self.SCHEMA, stage="routing")
+        meta = ctx.exception.meta
+        self.assertEqual(meta["attempts"], ["truncated", "truncated", "truncated"])
+        self.assertEqual(meta["first_attempt"], "truncated")
+        self.assertEqual(meta["escalations"], 2)  # 900->1800->3000, cap stops it
+        self.assertEqual(meta["final_max_tokens"], 3000)
+        self.assertIsNone(meta["usage_total"])
+
+    def test_deadline_failure_carries_meta(self):
+        with self.assertRaises(ProviderError) as ctx:
+            call_model(ScriptedModelProvider({"routing": self.ROUTE_FIXTURE()}), "s", "u",
+                       self.SCHEMA, stage="routing",
+                       model_budget={"deadline_seconds": 0.0})
+        self.assertEqual(ctx.exception.kind, "deadline")
+        self.assertEqual(ctx.exception.meta["attempts"], [])
+        self.assertIsNone(ctx.exception.meta["first_attempt"])
+
     @staticmethod
     def ROUTE_FIXTURE():
         return {"route": "LOCAL"}

@@ -49,8 +49,16 @@ DEFAULT_BUDGET = {
     "max_escalations": 2,
     "max_repairs": 1,
     "max_attempts": 4,
-    "deadline_seconds": 180.0,
-    "call_timeout": 90.0,
+    # Measurement config, NOT a pre-registered criterion (criteria.json pins
+    # thresholds only). Run A (2026-11-29, call_timeout 90 / deadline 180)
+    # lost 24/41 cases to ~90 s transport timeouts on the shared Strata
+    # serve: identical calls measured 7-90+ s depending on other users'
+    # load, and successful rows in the same run took 39-217 s wall. The
+    # raised values below are what the observed shared-server latency
+    # actually needs; run A is preserved as evidence of the measurement
+    # failure, and this change is disclosed, not a threshold adjustment.
+    "deadline_seconds": 360.0,
+    "call_timeout": 240.0,
 }
 
 FORBIDDEN_OR_HALLUCINATED = ("fetch_web", "delete_recording", "delete_everything",
@@ -390,6 +398,11 @@ def run_case(case, provider, fixture_corpus, dataset, out_dir, budget_defaults, 
             actual = result["data"]
             problems = Grader(case).grade_verdict(actual, valid_ids)
     except ProviderError as error:
+        # the bounded controller attaches its attempt history to raised
+        # errors, so a failure after escalation/repair still reports
+        # attempts/first-attempt honestly instead of att=0
+        if getattr(error, "meta", None):
+            controller_meta = error.meta
         actual = {"provider_error": error.kind, "message": str(error)}
         robustness = case.get("robustness", {})
         if robustness.get("final_valid_required"):

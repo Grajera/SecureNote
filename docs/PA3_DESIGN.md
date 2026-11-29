@@ -30,7 +30,9 @@ ONLY publisher of final_response.
             agent<->tools = in-process registry; agent<->agent = envelopes only
  failure boundaries (annotated for the diagram):
    B1 provider boundary: malformed/non-JSON model output -> schema reject +
-      bounded repair -> explicit failed_model; no crash, no silent accept
+      bounded repair (kind-only note) + bounded token escalation for
+      empty/truncated, hard attempt cap + wall-clock deadline -> explicit
+      failed_model; no crash, no silent accept, no unbounded loop
    B2 handoff boundary: envelope/payload validators reject missing fields,
       wrong types, spoofed senders, unknown keys (permission smuggling)
    B3 tool boundary: unknown tool / denied role / invalid args / disabled
@@ -84,14 +86,43 @@ path documented then. Sanitisation: evidence is data-fenced in prompts
 
 ## 4.4 Reliability / security (partial; implemented pieces are code)
 
-- Retry: provider errors are explicit ProviderError(kind=...);
-  M1 retries only malformed-model-shape (bounded repair <=1) and routing
-  (deterministic LOCAL fallback). Transport retry + exponential backoff
-  for external HTTP tools: P3 (documented, not built).
+- Error taxonomy (P2, BUILT+tested): ProviderError kinds distinguish
+  empty / parse / schema / truncated / timeout / unavailable / http /
+  unsupported / exhausted; controller-level kinds budget / deadline.
+  finish_reason "length" is detected as truncated before parsing.
+- Bounded model-call controller (agent_roles.call_model, P2): per
+  decision, empty/truncated escalate the output-token budget
+  (900 -> 1800 -> <=3000, at most 2 doublings); parse/schema get at most
+  ONE repair prompt that carries the failure kind only (never model
+  content, never reasoning); transport kinds get no retry; HARD cap of
+  4 provider calls and a 150 s wall clock per decision; the task adds a
+  300 s deadline and a 12-call model budget. No unbounded loop exists:
+  every path ends in an enumerated state (SEEN: unit tests pin each cap;
+  SEEN on real model 2026-11-28: first CC-01 attempt truncated at 900,
+  escalation to 1800 recovered it within caps).
+- Reasoning content policy: providers read only message.content;
+  reasoning_content is never returned, logged, or fed back into any
+  prompt (test-pinned). reasoning_tokens would be tracked separately
+  when a server reports them — the Strata serve does NOT expose a
+  reasoning-token usage field (probe 2026-11-28: usage carries
+  prompt/completion/total + cached; completion_tokens includes the
+  reasoning generation), so on this server the split is an honest gap,
+  recorded as such.
+- Tool attempt budgets + accounting vocabulary (P2): attempted = every
+  dispatcher.call; authorized = passed known+ACL+args+policy gates;
+  executed = handler ran; succeeded = handler returned cleanly; retry =
+  repeat of a (tool,args) pair; duplicate_receipt = write hit its
+  idempotency key. Every attempt (including garbage) consumes the
+  attempt budget (default max_tool_calls+4); the attempt gate runs
+  BEFORE the unknown-tool check.
 - Circuit breakers: none yet (P3, thresholds will be stated in the report).
-- Idempotency: write tools require op_id; per-task ledger in the registry
-  returns the cached receipt with duplicate:true (SEEN test); external
-  transfer already idempotent by recording_id (existing product).
+- Idempotency (P2 hardening): write tools require op_id; receipts are
+  scoped (task_id, op_id) — another task's op_id can never read or
+  shadow a receipt; a repeat carrying a conflicting payload is rejected
+  (idempotency_conflict) instead of returning the stale result; exact
+  repeats return the cached receipt with duplicate:true (all SEEN in
+  tests). External transfer remains idempotent by recording_id
+  (existing product).
 - Trust boundaries: strict message schemas reject permission/policy keys;
   registry ACLs are immutable from an agent's surface; external content
   enters the board only dispatcher-side, never as model text; outbound
@@ -117,12 +148,18 @@ models/. Container/edge: report will describe per-component packaging
 
 ## Model provider interface (BUILT M1)
 
-`prototype/agent_llm.py`: complete(system, user, schema, timeout) ->
-{data, model, usage, latency_ms} or ProviderError. All three providers
+`prototype/agent_llm.py`: complete(system, user, schema, timeout,
+max_tokens, stage) -> {data, model, usage, latency_ms,
+capability_downgraded} or ProviderError(kind=...). All three providers
 re-validate responses against the requested schema locally because
 "OpenAI-compatible" servers differ in structured-output support
-(json_mode: schema | object | none documented). ScriptedModelProvider is
-marked real_inference=False and can never stand as evidence of reasoning.
+(json_mode: schema | object | none; **default is now "none"** after the
+Strata probe showed response_format is rejected). A response_format
+HTTP failure triggers exactly ONE loud downgrade to instruction mode
+(capability_downgraded=True, capabilities updated) — a dead server stays
+a transport error. ScriptedModelProvider is marked real_inference=False,
+keys responses by stage (fail_on={"archivist_turn": 1}) and can never
+stand as evidence of reasoning.
 
 Capability facts measured 2026-11-28 against the lead's Strata serve
 (127.0.0.1:8080, `qwen3.8-flash-next-iq3_s`, n_ctx 262144, no API key):
@@ -139,6 +176,22 @@ tokens). Implication for P2: instruction-mode prompting + strict local
 validation; size max_tokens for reasoning overhead; latency measured
 client-side. One-call probe only — the benchmark itself awaits the
 lead's go-ahead.
+
+P2 field probe (SEEN 2026-11-28, one synthetic call, post-approval):
+the serve returns `finish_reason` (stop/length), so truncation
+detection works; usage = prompt/completion/total +
+`prompt_tokens_details.cached`, but **no `completion_tokens_details` /
+reasoning-token field**: completion_tokens on this server includes the
+reasoning generation, so the reasoning/answer token split is not
+reliably available (recorded as a provider limitation; the provider
+never reads reasoning text to work around it). Throughput on that call:
+~134 tok/s prompt processing, ~79 tok/s generation with draft
+acceptance. The shared server shows contention — equal-sized benchmark
+calls measured 7–36 s wall — so latency is reported as ranges, and the
+16K context probes need minutes-long deadlines. Pilot SEEN: the
+reasoning overhead is real — a contradiction-verdict prompt truncated at
+900 output tokens (budget went to thinking) and bounded escalation
+(→1800) recovered a valid answer on attempt 2.
 
 ## Honest status line (2026-11-28)
 
