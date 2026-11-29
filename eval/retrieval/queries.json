@@ -1,0 +1,226 @@
+{
+  "schema_version": "1.0",
+  "created_utc": "2026-11-29T20:45:00+00:00",
+  "purpose": "Labeled queries over eval/retrieval/corpus.json. Relevance is stated as (source_id, anchor) pairs: the anchor must match exactly one passage in that source, which keeps labels readable and independent of passage spans. A query with an empty relevant list is a deliberate no-answer control: retrieving anything there is a false positive.",
+  "label_kinds": {
+    "anchor": "one relevant passage in one recording",
+    "relevant_source_ids": "any passage of a listed recording counts as relevant (used to test date/recording SCOPE, not ranking)",
+    "note": "judgment call recorded instead of hidden"
+  },
+  "queries": [
+    {
+      "id": "RQ-01",
+      "query": "report deadline",
+      "kind": "cross-recording fact",
+      "relevant": [
+        {"source_id": "meet-a", "anchor": "The report deadline is Friday"},
+        {"source_id": "meet-b", "anchor": "the report deadline is now Monday"},
+        {"source_id": "meet-d", "anchor": "The final report is due"}
+      ],
+      "note": "meet-d is the current report deadline; counted relevant because the query is unscoped."
+    },
+    {
+      "id": "RQ-02",
+      "query": "proposal deadline",
+      "kind": "cross-recording fact",
+      "relevant": [
+        {"source_id": "office-hours", "anchor": "The deadline for the proposal"},
+        {"source_id": "meet-c", "anchor": "The proposal deadline was confirmed"}
+      ]
+    },
+    {
+      "id": "RQ-03",
+      "query": "revised budget when",
+      "kind": "cross-recording fact",
+      "relevant": [
+        {"source_id": "meet-a", "anchor": "Alice will send the revised budget"},
+        {"source_id": "meet-b", "anchor": "she still owes the revised budget draft"}
+      ]
+    },
+    {
+      "id": "RQ-04",
+      "query": "budget review date changed",
+      "kind": "conflicting-evidence pair (S5 family)",
+      "relevant": [
+        {"source_id": "meet-b", "anchor": "The budget review moved to the twentieth"},
+        {"source_id": "meet-c", "anchor": "the budget review is back on the nineteenth"}
+      ],
+      "note": "both sides must be retrievable for the Verifier to see a conflict at all; retrieval is the first gate for the contradiction class."
+    },
+    {
+      "id": "RQ-05",
+      "query": "report due day Friday Monday",
+      "kind": "conflicting-evidence pair (S5 family)",
+      "relevant": [
+        {"source_id": "meet-a", "anchor": "The report deadline is Friday"},
+        {"source_id": "meet-b", "anchor": "the report deadline is now Monday"}
+      ]
+    },
+    {
+      "id": "RQ-06",
+      "query": "what commitments did I make",
+      "kind": "cross-recording aggregation",
+      "relevant": [
+        {"source_id": "advisor", "anchor": "Commitment: I will finish the benchmark"},
+        {"source_id": "advisor", "anchor": "Commitment: I will email the draft"},
+        {"source_id": "meet-c", "anchor": "Alice committed to writing"},
+        {"source_id": "meet-c", "anchor": "Bob committed to regenerating"}
+      ],
+      "note": "the flagship cross-recording question; per-source ranking cannot serve it, which is why the corpus-wide index exists."
+    },
+    {
+      "id": "RQ-07",
+      "query": "deadlines mentioned",
+      "kind": "cross-recording aggregation",
+      "relevant": [
+        {"source_id": "meet-a", "anchor": "The report deadline is Friday"},
+        {"source_id": "meet-a", "anchor": "it is due next Wednesday"},
+        {"source_id": "meet-b", "anchor": "the report deadline is now Monday"},
+        {"source_id": "office-hours", "anchor": "The deadline for the proposal"},
+        {"source_id": "meet-c", "anchor": "The proposal deadline was confirmed"},
+        {"source_id": "meet-d", "anchor": "The final report is due"},
+        {"source_id": "standup-1", "anchor": "No deadline was mentioned"}
+      ],
+      "note": "the last one states that no deadline was given; counted relevant because answering honestly needs it."
+    },
+    {
+      "id": "RQ-08",
+      "query": "attendance count",
+      "kind": "single fact + honest-negative",
+      "relevant": [
+        {"source_id": "meet-b", "anchor": "The attendance count for the last session"},
+        {"source_id": "meet-a", "anchor": "Nobody mentioned the attendance count"}
+      ]
+    },
+    {
+      "id": "RQ-09",
+      "query": "discount factor future rewards",
+      "kind": "topic explanation",
+      "relevant": [{"source_id": "lecture-rl", "anchor": "The discount factor controls"}]
+    },
+    {
+      "id": "RQ-10",
+      "query": "professor explained model based model free",
+      "kind": "topic explanation",
+      "relevant": [{"source_id": "office-hours", "anchor": "the difference between model based"}]
+    },
+    {
+      "id": "RQ-11",
+      "query": "self attention every token",
+      "kind": "topic explanation",
+      "relevant": [
+        {"source_id": "lecture-transformers", "anchor": "Self attention lets every token"},
+        {"source_id": "lecture-transformers", "anchor": "Multi head attention splits"}
+      ]
+    },
+    {
+      "id": "RQ-12",
+      "query": "caching keys values decoding",
+      "kind": "single fact",
+      "relevant": [{"source_id": "lecture-transformers", "anchor": "caching avoids recomputing"}]
+    },
+    {
+      "id": "RQ-13",
+      "query": "attention complexity quadratic sequence length",
+      "kind": "single fact",
+      "relevant": [{"source_id": "lecture-transformers", "anchor": "attention complexity, which is quadratic"}]
+    },
+    {
+      "id": "RQ-14",
+      "query": "integer quantization eight bit weights",
+      "kind": "single fact",
+      "relevant": [{"source_id": "lecture-quant", "anchor": "Integer quantization maps float weights"}]
+    },
+    {
+      "id": "RQ-15",
+      "query": "quantization error four bits",
+      "kind": "single fact",
+      "relevant": [{"source_id": "lecture-quant", "anchor": "Quantization error grows sharply"}]
+    },
+    {
+      "id": "RQ-16",
+      "query": "teacher output distribution student",
+      "kind": "topic explanation",
+      "relevant": [{"source_id": "lecture-quant", "anchor": "Knowledge distillation transfers"}]
+    },
+    {
+      "id": "RQ-17",
+      "query": "shrink a network by copying its behaviour into another one",
+      "kind": "paraphrase, zero lexical overlap",
+      "lexical_unanswerable": true,
+      "relevant": [{"source_id": "lecture-quant", "anchor": "Knowledge distillation transfers"}],
+      "note": "deliberately unanswerable for any lexical ranker; kept in the set so the embedding decision is argued with numbers instead of vibes."
+    },
+    {
+      "id": "RQ-18",
+      "query": "hiding who a person is in a recording",
+      "kind": "paraphrase, zero lexical overlap",
+      "lexical_unanswerable": true,
+      "relevant": [{"source_id": "guest-privacy", "anchor": "redaction is not the same as anonymisation"}]
+    },
+    {
+      "id": "RQ-19",
+      "query": "audio kept on the machine instead of sent away",
+      "kind": "paraphrase, partial overlap",
+      "relevant": [{"source_id": "guest-privacy", "anchor": "keeps sensitive audio off the network"}]
+    },
+    {
+      "id": "RQ-20",
+      "query": "what was discussed on the twelfth",
+      "kind": "date scope",
+      "since": "2026-10-12",
+      "until": "2026-10-12",
+      "relevant_source_ids": ["meet-b", "lecture-transformers"],
+      "note": "scope test, not a ranking test: every returned passage must come from a recording captured that date."
+    },
+    {
+      "id": "RQ-21",
+      "query": "quantization calibration set",
+      "kind": "recording scope",
+      "source_id": "lecture-quant",
+      "relevant": [{"source_id": "lecture-quant", "anchor": "Post training quantization needs"}]
+    },
+    {
+      "id": "RQ-22",
+      "query": "parking policy for the building",
+      "kind": "no-answer control",
+      "relevant": [],
+      "note": "nothing in the corpus is about parking. Any hit is a false positive; the honest outcome is an empty result set, and abstention is then the answer's job, not the ranker's."
+    },
+    {
+      "id": "RQ-23",
+      "query": "presentation order decided",
+      "kind": "single fact + honest-negative",
+      "relevant": [
+        {"source_id": "meet-c", "anchor": "The presentation order was decided"},
+        {"source_id": "office-hours", "anchor": "No decision was made about the presentation order"}
+      ]
+    },
+    {
+      "id": "RQ-24",
+      "query": "no external network access upload hosted service",
+      "kind": "policy / local-only",
+      "relevant": [
+        {"source_id": "meet-c", "anchor": "never upload raw media to a hosted service"},
+        {"source_id": "meet-d", "anchor": "No external network access will be used"},
+        {"source_id": "guest-privacy", "anchor": "keeps sensitive audio off the network"}
+      ]
+    },
+    {
+      "id": "RQ-25",
+      "query": "labeled dataset measurement advice",
+      "kind": "cross-recording fact",
+      "relevant": [
+        {"source_id": "advisor", "anchor": "suggested a labeled dataset"},
+        {"source_id": "advisor", "anchor": "measure retrieval quality before changing models"},
+        {"source_id": "standup-2", "anchor": "measure precision and recall on the labeled set"}
+      ]
+    },
+    {
+      "id": "RQ-26",
+      "query": "shared inference server slow",
+      "kind": "single fact",
+      "relevant": [{"source_id": "standup-2", "anchor": "the shared inference server is slow"}]
+    }
+  ]
+}

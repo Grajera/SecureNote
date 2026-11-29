@@ -1,0 +1,175 @@
+{
+  "schema_version": "1.0",
+  "created_utc": "2026-11-29T20:40:00+00:00",
+  "purpose": "Labeled synthetic corpus for measuring cross-recording retrieval quality (PA3 P3, precision@k / recall@k / nDCG@k / hit@k / MRR). Entirely invented text: no transcript, no personal information, nothing from laptop-state/. Passages are derived by the same sentence_passages() chunking the product uses, so what is measured is the ranker, not a separate chunker.",
+  "passage_chunking": "sentence_passages(segments) — unchanged product chunking, one to two sentences per segment",
+  "recordings": [
+    {
+      "id": "meet-a",
+      "title": "Project meeting A",
+      "recorded_at": "2026-10-05T09:00:00+00:00",
+      "duration": 60.0,
+      "segments": [
+        {"start": 0.0, "end": 10.0, "text": "The report deadline is Friday the ninth of October."},
+        {"start": 10.0, "end": 20.0, "text": "Alice will send the revised budget by Friday."},
+        {"start": 20.0, "end": 30.0, "text": "Bob owns the dataset import, and it is due next Wednesday."},
+        {"start": 30.0, "end": 40.0, "text": "We agreed to use the shared GPU cluster for the transcription job."},
+        {"start": 40.0, "end": 50.0, "text": "Nobody mentioned the attendance count in this meeting."},
+        {"start": 50.0, "end": 60.0, "text": "The next project meeting is scheduled for the twelfth."}
+      ]
+    },
+    {
+      "id": "lecture-rl",
+      "title": "Lecture: reinforcement learning basics",
+      "recorded_at": "2026-10-05T14:00:00+00:00",
+      "duration": 70.0,
+      "segments": [
+        {"start": 0.0, "end": 10.0, "text": "The discount factor controls how much future rewards matter."},
+        {"start": 10.0, "end": 20.0, "text": "A policy maps each state to a distribution over actions."},
+        {"start": 20.0, "end": 30.0, "text": "Temporal difference learning bootstraps from the next estimate."},
+        {"start": 30.0, "end": 40.0, "text": "Exploration epsilon greedy keeps trying random actions sometimes."},
+        {"start": 40.0, "end": 50.0, "text": "Q learning converges to the optimal action value under conditions."},
+        {"start": 50.0, "end": 60.0, "text": "The reward hypothesis says everything worth doing can be seen as maximizing cumulative reward."},
+        {"start": 60.0, "end": 70.0, "text": "Homework three is due Friday and covers policy gradients."}
+      ]
+    },
+    {
+      "id": "office-hours",
+      "title": "Office hours",
+      "recorded_at": "2026-10-07T11:00:00+00:00",
+      "duration": 50.0,
+      "segments": [
+        {"start": 0.0, "end": 10.0, "text": "The professor explained the difference between model based and model free methods."},
+        {"start": 10.0, "end": 20.0, "text": "A student asked whether the project may reuse the public transcript data."},
+        {"start": 20.0, "end": 30.0, "text": "The deadline for the proposal is the twenty third of October at five pm."},
+        {"start": 30.0, "end": 40.0, "text": "The professor said the final report may include an optional appendix."},
+        {"start": 40.0, "end": 50.0, "text": "No decision was made about the presentation order."}
+      ]
+    },
+    {
+      "id": "lecture-quant",
+      "title": "Lecture: model quantization",
+      "recorded_at": "2026-10-08T10:00:00+00:00",
+      "duration": 60.0,
+      "segments": [
+        {"start": 0.0, "end": 10.0, "text": "Integer quantization maps float weights to eight bit values."},
+        {"start": 10.0, "end": 20.0, "text": "Post training quantization needs only a small calibration set."},
+        {"start": 20.0, "end": 30.0, "text": "Knowledge distillation transfers a teacher output distribution to a student."},
+        {"start": 30.0, "end": 40.0, "text": "Mixed precision keeps sensitive layers in float sixteen."},
+        {"start": 40.0, "end": 50.0, "text": "Per channel scales usually beat per tensor scales at the same bit width."},
+        {"start": 50.0, "end": 60.0, "text": "Quantization error grows sharply below four bits."}
+      ]
+    },
+    {
+      "id": "meet-b",
+      "title": "Project meeting B",
+      "recorded_at": "2026-10-12T09:00:00+00:00",
+      "duration": 70.0,
+      "segments": [
+        {"start": 0.0, "end": 10.0, "text": "Update: the report deadline is now Monday the twelfth, not Friday."},
+        {"start": 10.0, "end": 20.0, "text": "The budget review moved to the twentieth because the room was booked."},
+        {"start": 20.0, "end": 30.0, "text": "Alice said she still owes the revised budget draft."},
+        {"start": 30.0, "end": 40.0, "text": "We decided the recorder prototype must run on a single board computer."},
+        {"start": 40.0, "end": 50.0, "text": "The transcription model was changed to a smaller quantized variant."},
+        {"start": 50.0, "end": 60.0, "text": "The attendance count for the last session was forty one."},
+        {"start": 60.0, "end": 70.0, "text": "Bob will bring the checksum comparison to the next meeting."}
+      ]
+    },
+    {
+      "id": "lecture-transformers",
+      "title": "Lecture: transformers",
+      "recorded_at": "2026-10-12T14:00:00+00:00",
+      "duration": 70.0,
+      "segments": [
+        {"start": 0.0, "end": 10.0, "text": "Self attention lets every token attend to every other token."},
+        {"start": 10.0, "end": 20.0, "text": "Multi head attention splits the representation into subspaces."},
+        {"start": 20.0, "end": 30.0, "text": "The feed forward network inside each block is applied position wise."},
+        {"start": 30.0, "end": 40.0, "text": "Positional encodings inject order information into the input."},
+        {"start": 40.0, "end": 50.0, "text": "Teacher forcing feeds the reference token during training."},
+        {"start": 50.0, "end": 60.0, "text": "Key value caching avoids recomputing keys and values during decoding."},
+        {"start": 60.0, "end": 70.0, "text": "The exam covers attention complexity, which is quadratic in sequence length."}
+      ]
+    },
+    {
+      "id": "standup-1",
+      "title": "Team standup",
+      "recorded_at": "2026-10-14T08:30:00+00:00",
+      "duration": 40.0,
+      "segments": [
+        {"start": 0.0, "end": 10.0, "text": "Yesterday I fixed the upload checksum mismatch."},
+        {"start": 10.0, "end": 20.0, "text": "Today I will wire the review workspace pagination."},
+        {"start": 20.0, "end": 30.0, "text": "Blocked because the media player seeks incorrectly on short clips."},
+        {"start": 30.0, "end": 40.0, "text": "No deadline was mentioned in this standup."}
+      ]
+    },
+    {
+      "id": "advisor",
+      "title": "Advisor meeting",
+      "recorded_at": "2026-10-19T15:00:00+00:00",
+      "duration": 60.0,
+      "segments": [
+        {"start": 0.0, "end": 10.0, "text": "The advisor told me to measure retrieval quality before changing models."},
+        {"start": 10.0, "end": 20.0, "text": "Commitment: I will finish the benchmark by the third of November."},
+        {"start": 20.0, "end": 30.0, "text": "Commitment: I will email the draft to the group by Wednesday."},
+        {"start": 30.0, "end": 40.0, "text": "Concern raised that the prototype stores notes without encryption at rest."},
+        {"start": 40.0, "end": 50.0, "text": "The advisor suggested a labeled dataset rather than an unlabelled sample."},
+        {"start": 50.0, "end": 60.0, "text": "The next advisor meeting is the sixteenth of November."}
+      ]
+    },
+    {
+      "id": "meet-c",
+      "title": "Project meeting C",
+      "recorded_at": "2026-10-21T09:00:00+00:00",
+      "duration": 60.0,
+      "segments": [
+        {"start": 0.0, "end": 10.0, "text": "The proposal deadline was confirmed as the twenty third of October."},
+        {"start": 10.0, "end": 20.0, "text": "Revised: the budget review is back on the nineteenth, not the twentieth."},
+        {"start": 20.0, "end": 30.0, "text": "We will keep the transcript store local, and never upload raw media to a hosted service."},
+        {"start": 30.0, "end": 40.0, "text": "Alice committed to writing the failure analysis section."},
+        {"start": 40.0, "end": 50.0, "text": "Bob committed to regenerating the demo evidence after the code change."},
+        {"start": 50.0, "end": 60.0, "text": "The presentation order was decided as A then C then B."}
+      ]
+    },
+    {
+      "id": "guest-privacy",
+      "title": "Guest talk: privacy",
+      "recorded_at": "2026-10-26T16:00:00+00:00",
+      "duration": 70.0,
+      "segments": [
+        {"start": 0.0, "end": 10.0, "text": "Differential privacy adds calibrated noise to a statistic."},
+        {"start": 10.0, "end": 20.0, "text": "The speaker warned that redaction is not the same as anonymisation."},
+        {"start": 20.0, "end": 30.0, "text": "Threat modelling should name the adversary before naming the control."},
+        {"start": 30.0, "end": 40.0, "text": "On device inference keeps sensitive audio off the network."},
+        {"start": 40.0, "end": 50.0, "text": "A data minimisation policy is cheaper than a breach response."},
+        {"start": 50.0, "end": 60.0, "text": "The guest mentioned that the same class of attack applies to embeddings."},
+        {"start": 60.0, "end": 70.0, "text": "Questions covered retention periods and deletion guarantees."}
+      ]
+    },
+    {
+      "id": "standup-2",
+      "title": "Team standup 2",
+      "recorded_at": "2026-11-02T08:30:00+00:00",
+      "duration": 40.0,
+      "segments": [
+        {"start": 0.0, "end": 10.0, "text": "Yesterday I merged the retrieval branch."},
+        {"start": 10.0, "end": 20.0, "text": "Today I will measure precision and recall on the labeled set."},
+        {"start": 20.0, "end": 30.0, "text": "Blocked because the shared inference server is slow under other users."},
+        {"start": 30.0, "end": 40.0, "text": "The demo is still scheduled for the ninth of November."}
+      ]
+    },
+    {
+      "id": "meet-d",
+      "title": "Project meeting D",
+      "recorded_at": "2026-11-02T13:00:00+00:00",
+      "duration": 60.0,
+      "segments": [
+        {"start": 0.0, "end": 10.0, "text": "The demo date is confirmed for the ninth of November."},
+        {"start": 10.0, "end": 20.0, "text": "The final report is due the thirtieth of November."},
+        {"start": 20.0, "end": 30.0, "text": "Decision: the review workspace stays loopback only for the demo."},
+        {"start": 30.0, "end": 40.0, "text": "Alice is on leave next week, so her tasks move to Bob."},
+        {"start": 40.0, "end": 50.0, "text": "The transcription accuracy on the noisy clip was judged acceptable."},
+        {"start": 50.0, "end": 60.0, "text": "No external network access will be used during the demo."}
+      ]
+    }
+  ]
+}

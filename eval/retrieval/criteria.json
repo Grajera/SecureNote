@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "committed_utc": "2026-11-29T20:50:00+00:00",
+  "committed_before_any_measurement": true,
+  "note": "This file is the pre-registration. Dataset, labels and thresholds are committed BEFORE any rank is measured; if a threshold is later changed, the change and its reason go in PROGRESS.md as a disclosed measurement-config change, exactly as the P2 timeout widening was.",
+  "dataset": {"corpus": "eval/retrieval/corpus.json", "queries": "eval/retrieval/queries.json",
+              "recordings": 12, "queries": 26, "answerable_queries": 23,
+              "no_answer_controls": 1, "lexical_unanswerable": 2},
+  "ranks_compared": {
+    "per_source_tfidf": "the shipped pre-P3 behavior: analysis.search_passages called once per recording, results concatenated and sorted by (-score, source_id, id). This IS the product's old retrieval, not a stand-in.",
+    "tfidf": "P3 default: one corpus-wide TF-IDF index (cosine, (1+log tf) * idf)",
+    "bm25": "Okapi BM25 over the same passages, k1=1.5, b=0.75"
+  },
+  "comparability_rules": [
+    "identical passages (same sentence_passages chunking) for all three ranks",
+    "identical k and identical query strings",
+    "the baseline gets a per-source limit of k BEFORE merging, which over-serves it (more of its candidates survive); recorded so the comparison is not stacked in the new ranker's favor",
+    "score values are never compared across ranks; only rank order enters the metrics"
+  ],
+  "metrics": {
+    "k_values": [1, 3, 5],
+    "precision_at_k": "|relevant intersect top-k| / k",
+    "recall_at_k": "|relevant intersect top-k| / |relevant|",
+    "hit_at_k": "1 if any relevant passage is in top-k else 0",
+    "mrr": "1 / rank of the first relevant passage, over the full returned list (k=10 window), 0 if none",
+    "ndcg_at_k": "binary gains, discount 1/log2(rank+1), IDCG over min(|relevant|, k)",
+    "scope_check": "for scope queries (since/until/source_id), fraction of returned passages whose recording is inside the requested scope",
+    "id_stability": "evidence_id(source_id,start,end) must be identical for the same passage across ranks"
+  },
+  "subsets": {
+    "answerable": "all queries with at least one relevant label, minus the lexical_unanswerable ones",
+    "cross_recording": "queries whose kind contains 'cross-recording', 'conflicting-evidence pair' or 'cross-recording aggregation'",
+    "lexical_unanswerable": "queries flagged lexical_unanswerable=true (expected to score ~0 for every lexical rank; reported, not gated)",
+    "no_answer_control": "queries with zero relevant passages (precision@k reported as a false-positive measure; no threshold)"
+  },
+  "gates": [
+    {"id": "C1", "claim": "the corpus-wide index is not worse than the shipped baseline on the answerable subset", "metric": "nDCG@5", "subset": "answerable", "rule": "tfidf >= per_source_tfidf"},
+    {"id": "C2", "claim": "the corpus-wide index is meaningfully better where the baseline structurally cannot compete", "metric": "nDCG@5", "subset": "cross_recording", "rule": "tfidf >= 1.10 * per_source_tfidf"},
+    {"id": "C3", "claim": "absolute retrieval quality is good enough that generation-side failures can be attributed to generation", "metric": "nDCG@5", "subset": "answerable", "rule": "tfidf >= 0.60"},
+    {"id": "C4", "claim": "scope filters are enforced, not advisory", "metric": "scope_check", "subset": "scope_queries", "rule": "== 1.00"},
+    {"id": "C5", "claim": "evidence identity is stable enough to cite across queries and ranks", "metric": "id_stability", "subset": "all", "rule": "== 1.00"}
+  ],
+  "measurement_only_no_gate": [
+    "bm25 vs tfidf (reported, no claim made either way)",
+    "no_answer_control precision@k",
+    "lexical_unanswerable subset scores"
+  ],
+  "embedding_decision_rule": "If C1-C3 pass while the lexical_unanswerable subset scores ~0 for every ranker, the next retrieval gain is semantic, and it requires a model download: the size and justification get reported for approval BEFORE anything is downloaded (PA3 P3 scope rule). If C3 fails, the lexical ranker gets fixed first and no download is proposed.",
+  "failure_attribution_rule": "A miss with the relevant passage retrieved but a wrong final answer is a generation/reasoning failure, not a retrieval failure. Retrieval metrics here are computed on retrieved passages only, never on model output.",
+  "known_limitations": [
+    "synthetic corpus: no ASR noise, no disfluencies, no code-switching, no proper-noun storms — real transcripts will be harder than these numbers",
+    "labels are single-grader and judgment calls are recorded in each query's note field rather than hidden",
+    "one day's worth of volume (12 recordings, 73 passages): IDF behavior at hundreds of recordings is not measured here",
+    "query set is invented from the question shapes PA3 asks for; it is not a user study"
+  ]
+}
