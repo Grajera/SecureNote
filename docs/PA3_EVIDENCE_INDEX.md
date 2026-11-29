@@ -36,9 +36,10 @@ Rules that govern this index (lead's PA3 P3 directive + suite rule 4):
 | `eval/{cases.json,criteria.json,CRITERIA.md}` | pre-registered dataset + criteria, committed **before** any result | never edited; P3 uses its own bank |
 | `eval-results/regression-20261129*.log`, `eval-results/e2e-20261129b.log` | recorded gate + sweep logs | preserved |
 
-P3 evidence folders (created by the runs below, each in its own folder):
-`demo-agents-p3-s3/` (PENDING), `demo-agents-p3-s5/` (PENDING),
-`demo-agents-p3-ext/` (PENDING), `eval-results/retrieval-*/` (PENDING).
+P3 evidence folders (each run writes its own; nothing is overwritten):
+`eval-results/retrieval-20261129T210050/` (**SEEN** — the retrieval
+measurement below), `demo-agents-p3-s3/` (PENDING),
+`demo-agents-p3-s5/` (PENDING), `demo-agents-p3-ext/` (PENDING).
 
 ## Code-revision provenance (which tree produced which evidence)
 
@@ -208,17 +209,65 @@ If Wikipedia is unreachable from this machine at run time, the failure is
 recorded here as the blocker rather than back-filled with a mock. Mocks
 appear only in the unit tests above and are labelled there.
 
-## Retrieval-quality measurement (§5) — **PENDING**
+## Retrieval-quality measurement (§5) — **SEEN 2026-11-29**, one pre-registered gate MISSED
 
-Plan: labeled synthetic corpus + queries with known relevant passage ids
-under `eval/retrieval/`, criteria file committed **before** any number,
-then `tools/run_retrieval_eval.py` reports **precision@k, recall@k, nDCG
-(+ hit@k, MRR)** for `per_source_tfidf` (the shipped baseline), `tfidf`
-and `bm25` over identical passages. Retrieval failure must be reported
-separately from generation/reasoning failure: a miss with the right
-passage retrieved is a generation failure, not a retrieval one. No
-embedding model has been downloaded; if one is proposed, its size and
-justification get reported for approval first.
+Pre-registration committed as `b7667fb` (`eval/retrieval/`
+corpus/queries/criteria/CRITERIA) **before any number existed**;
+measurement run at `b7667fb` into
+`eval-results/retrieval-20261129T210050/` (`RETRIEVAL_REPORT.md`,
+`per-query.json`, `summary.json`, `config.json`; gitignored, no model, no
+network, no downloads). Dataset: 12 synthetic recordings, 73 passages via
+the product's own `sentence_passages`, 26 labeled queries (one no-answer
+control, two zero-overlap paraphrases).
+
+| gate | claim | result |
+| --- | --- | --- |
+| C1 | corpus-wide index not worse than the shipped baseline (nDCG@5, answerable) | **PASS** — 0.8944 vs 0.8924 |
+| C2 | ≥10% nDCG@5 improvement on the cross-recording subset | **FAIL** — 0.7490 vs 0.7183 = **+4.3%**, below the pre-registered bar. Kept as a miss; the threshold was NOT relaxed |
+| C3 | answerable nDCG@5 ≥ 0.60 | **PASS** (0.8944) |
+| C4 | scope filters enforced, not advisory | **PASS** — 1.00 for all three ranks |
+| C5 | evidence-id stability across ranks/queries | **PASS** — 1.00 |
+
+Rankers: `per_source_tfidf` / `tfidf` / `bm25` = 0.8924 / 0.8944 / 0.8908
+nDCG@5 on the answerable subset; mean top-5 Jaccard agreement
+**0.958–1.000**, i.e. this corpus barely discriminates the three.
+
+What the run actually exposed, in order of importance:
+
+1. **Morphology, not ranking, defeats the flagship cross-recording
+   questions.** `RQ-06 "what commitments did I make"` retrieved **zero**
+   passages from every ranker (corpus says "Commitment:"); `RQ-07
+   "deadlines mentioned"` retrieved 3 of 7 relevant (corpus says
+   "deadline"). Both ranks fail identically, so no re-ranking fixes it —
+   the fix is query/passage normalization (stemming) or a semantic
+   ranker, and **changing `analysis.tokens()` is out of scope**: it is
+   shipped, graded behavior used by the v0.5 RAG path.
+2. **Paraphrase subset = 0.0 nDCG@5 for all three rankers** (as
+   predicted by the flagged `lexical_unanswerable` queries). With C1/C3
+   passing and this subset at zero, the criteria's pre-registered
+   embedding rule points at *semantic retrieval needing a download
+   proposal* — reported for approval, nothing downloaded.
+3. **No-answer control:** all three rankers return 2 passages for a query
+   with nothing relevant (`false_positive_returns = 2.0`). By design there
+   is no score threshold in the product, so "I don't have that" is decided
+   downstream — that abstention path was already SEEN in P2 (S4).
+4. **Dataset power limitation (recorded, not fixed by retuning):** with
+   12 recordings and generous multi-label sets, IDF scope barely changes
+   the top-5, so C2's mechanism is under-tested by v1.0. A v1.1 probe
+   with deliberately unequal-length sources and labeled distractors is
+   the right follow-up; it is NOT run here, because adding a dataset
+   designed to make the new ranker win after seeing v1.0 would be tuning
+   to the gate. v1.0 and its miss stay as committed.
+
+Disclosed measurement-config change (2026-11-29, after run 1 of the tool,
+thresholds untouched): `precision@k` is reported **undefined** rather
+than 0.0 for queries with no labels (scope queries), and
+`false_positive_returns` was added for the no-answer control; the first
+two runs of `tools/run_retrieval_eval.py` also hit a `limit` arithmetic
+bug and a Windows-cp1252 `UnicodeEncodeError` on a "→" in a print — both
+fixed, and the superseded first output folder was removed rather than
+left beside the corrected one. `eval/retrieval/criteria.json` (the
+pre-registration itself) was **not** edited.
 
 ## Performance measurement (§9) — **PENDING**
 

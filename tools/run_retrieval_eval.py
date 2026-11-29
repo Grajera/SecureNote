@@ -106,9 +106,15 @@ def metrics_for(ranked, relevant, k_values=K_VALUES):
     out = {}
     hits_in_order = [evidence in relevant for evidence in ranked]
     total = len(relevant)
+    # Undefined, not zero: with no labels there is nothing precision can be
+    # computed against, and reporting 0.0 for scope queries read as "the
+    # ranker returned garbage" when the real question was whether the SCOPE
+    # filter held. For unlabeled (no-answer) queries the honest number is
+    # false_positive_returns below.
+    out["false_positive_returns"] = len(ranked) if not relevant else None
     for k in k_values:
         window = hits_in_order[:k]
-        out["precision@%d" % k] = sum(window) / float(k)
+        out["precision@%d" % k] = (sum(window) / float(k)) if relevant else None
         out["recall@%d" % k] = (sum(window) / float(total)) if total else None
         out["hit@%d" % k] = 1.0 if any(window) else 0.0
         ideal = [True] * min(total, k) + [False] * max(0, k - min(total, k))
@@ -124,7 +130,7 @@ def run_query(index, query):
     return index.search(query["query"],
                         source_id=query.get("source_id"),
                         since=query.get("since"), until=query.get("until"),
-                        limit=max(K_VALUES + 2, MRR_WINDOW // 2))
+                        limit=MRR_WINDOW)
 
 
 def scope_ok(query, rows, ranked_rows):
@@ -395,7 +401,8 @@ def main():
                                                     if q["id"] == entry["query_id"]), subset)])
                     for metric in ("precision@1", "precision@3", "precision@5",
                                    "recall@3", "recall@5", "hit@1", "hit@3", "hit@5",
-                                   "nDCG@1", "nDCG@3", "nDCG@5", "MRR")
+                                   "nDCG@1", "nDCG@3", "nDCG@5", "MRR",
+                                   "false_positive_returns")
                 }
                 for subset in subsets
             } for rank in RANKS
@@ -417,7 +424,9 @@ def main():
     (out_dir / "RETRIEVAL_REPORT.md").write_text(
         markdown(criteria, summary, gates, rows_per_rank, config), encoding="utf-8")
 
-    print("retrieval eval → %s" % out_dir)
+    # ASCII only: the Windows console codepage (cp1252) cannot encode a
+    # non-breaking arrow and raises UnicodeEncodeError on print.
+    print("retrieval eval -> %s" % out_dir)
     for gate in gates:
         print("  %-4s %-22s %-14s %s" % (gate["id"], gate.get("metric"), gate.get("subset"),
                                          gate["result"]))
