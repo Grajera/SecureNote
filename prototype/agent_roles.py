@@ -1,8 +1,10 @@
 """Agent roles: prompts + structured model decisions; the orchestrator runs the loop.
 
-Each role function performs exactly ONE model call (plus one bounded repair
-call), gets one structured JSON decision back, and returns only a payload
-dict — never an envelope — so identity cannot be spoofed. Which tools a role
+Each role function performs exactly ONE model decision through call_model
+(the bounded controller: token escalation for empty/truncated, one repair
+for parse/schema, hard attempt cap + wall-clock deadline), gets one
+structured JSON decision back, and returns only a payload dict — never an
+envelope — so identity cannot be spoofed. Which tools a role
 may see comes from its Dispatcher (the registry), not from the prompt; the
 prompt merely informs the model, and the registry enforces.
 
@@ -13,9 +15,26 @@ agents): budgets, ACLs, schemas, provenance materialization, the feedback
 round limit, and final publication.
 """
 
+import time
+
 from .agent_llm import ProviderError
 from .agent_messages import EVIDENCE_REF
 from .schemas import SchemaError
+
+# Bounded model-call controller defaults (overridable per orchestrator config
+# or per benchmark case). The reasoning model observed on this machine can
+# spend the whole output budget on hidden thinking and emit nothing, so the
+# empty/truncated kinds escalate the token budget - but only inside these
+# caps, and always with a wall-clock deadline on top.
+DEFAULT_MODEL_BUDGET = {
+    "initial_max_tokens": 900,
+    "max_max_tokens": 3000,
+    "max_escalations": 2,      # token doublings for empty/truncated, per decision
+    "max_repairs": 1,          # one repair prompt for parse/schema, per decision
+    "max_attempts": 4,         # HARD cap on provider calls per decision
+    "deadline_seconds": 150.0, # wall-clock cap per decision, across attempts
+    "call_timeout": 60.0,      # per-attempt request timeout ceiling
+}
 
 ARCHIVIST_SCHEMA = {
     "type": "object",
@@ -109,28 +128,103 @@ VERIFIER_SYSTEM = (
 )
 
 
-def _call_model(provider, system, user, schema, max_repairs, trace, stage):
-    """One provider call plus bounded repair calls; returns response data."""
-    last_error = None
-    for attempt in range(1 + max_repairs):
-        prompt = user if attempt == 0 else user + "\n\nYour previous reply was rejected (" + str(last_error) + "). Reply again with valid JSON in the requested shape only."
-        try:
-            result = provider.complete(system=system, user=prompt, schema=schema)
-        except ProviderError as error:
+def call_model(provider, system, user, schema, *, stage, trace=None, model_budget=None):
+    """One model decision, bounded per kind, with hard caps on everything.
+
+    Kind-specific bounded responses:
+
+    - empty / truncated  -> escalate the token budget (initial -> max, at
+      most max_escalations doublings). This reasoning model can spend the
+      whole budget on hidden thinking; retrying with the SAME budget would
+      reproduce the failure, and retrying forever would loop.
+    - parse / schema     -> at most max_repairs repair prompts. The repair
+      note carries the failure KIND only — never model content, and never
+      any discarded reasoning text.
+    - timeout / unavailable / http / unsupported / exhausted -> no retry
+      here; the orchestrator decides whether the decision has a fallback.
+
+    Global bounds on top: max_attempts HARD provider-call cap per decision
+    and a deadline_seconds wall-clock cap across all attempts. Either cap
+    produces an explicit ProviderError (kind "deadline" or the last kind)
+    that the orchestrator turns into an explicit failure state — there is
+    no path that loops without consuming one of these budgets.
+
+    The returned result carries meta = {"attempts": [kinds in order],
+    "first_attempt", "escalations", "repairs", "final_max_tokens",
+    "usage_total"} so traces/benchmarks can measure reliability honestly.
+    """
+    cfg = dict(DEFAULT_MODEL_BUDGET, **(model_budget or {}))
+    deadline = time.monotonic() + float(cfg["deadline_seconds"])
+    tokens = int(cfg["initial_max_tokens"])
+    escalations = repairs = 0
+    kinds = []
+    totals = {"prompt_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0}
+    usage_seen = False
+    prompt = user
+    last_kind = None
+    attempt = 0
+    while attempt < int(cfg["max_attempts"]):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
             if trace is not None:
-                trace.event(stage, "provider_error", kind=error.kind, attempt=attempt)
-            last_error = error.kind
-            continue
+                trace.event(stage, "failed", kind="deadline", attempts=attempt)
+            raise ProviderError("deadline", stage + " model-call deadline exceeded")
+        attempt += 1
+        try:
+            result = provider.complete(
+                system=system, user=prompt, schema=schema,
+                timeout=min(float(cfg["call_timeout"]), remaining),
+                max_tokens=tokens, stage=stage,
+            )
+        except ProviderError as error:
+            kinds.append(error.kind)
+            last_kind = error.kind
+            if trace is not None:
+                trace.event(stage, "provider_error", kind=error.kind, attempt=attempt,
+                            max_tokens=tokens, escalations=escalations, repairs=repairs)
+            if (error.kind in ("empty", "truncated") and escalations < int(cfg["max_escalations"])
+                    and tokens < int(cfg["max_max_tokens"])):
+                tokens = min(int(cfg["max_max_tokens"]), tokens * 2)
+                escalations += 1
+                continue
+            if error.kind in ("parse", "schema") and repairs < int(cfg["max_repairs"]):
+                repairs += 1
+                prompt = user + ("\n\nYour previous reply was rejected (%s). "
+                                 "Reply again with valid JSON in the requested shape only." % error.kind)
+                continue
+            break
+        kinds.append("ok")
+        usage = result.get("usage")
+        if isinstance(usage, dict):
+            usage_seen = True
+            for key in totals:
+                totals[key] += usage.get(key) or 0
         if trace is not None:
-            trace.event(stage, "ok", attempt=attempt, model=result["model"])
+            trace.event(stage, "ok", attempt=attempt, model=result["model"], max_tokens=tokens,
+                        prompt_tokens=(usage or {}).get("prompt_tokens"),
+                        completion_tokens=(usage or {}).get("completion_tokens"),
+                        reasoning_tokens=(usage or {}).get("reasoning_tokens"))
+            if result.get("capability_downgraded"):
+                trace.event(stage, "capability_downgraded", provider=provider.name,
+                            model=result["model"])
+        result["meta"] = {
+            "attempts": kinds,
+            "first_attempt": kinds[0],
+            "escalations": escalations,
+            "repairs": repairs,
+            "final_max_tokens": tokens,
+            "usage_total": dict(totals) if usage_seen else None,
+        }
         return result
     if trace is not None:
-        trace.event(stage, "failed", kind=last_error)
-    raise ProviderError(last_error or "unavailable", stage + " model call failed")
+        trace.event(stage, "failed", kind=last_kind, attempts=attempt,
+                    escalations=escalations, repairs=repairs)
+    raise ProviderError(last_kind or "unavailable", stage + " model call failed")
 
 
-def choose_route(provider, question, external_available, trace, max_repairs=1):
-    """Model-driven routing decision; the enum keeps it a valid choice."""
+def routing_prompt(question, external_available):
+    """Exactly the prompt the product uses for routing; the eval harness
+    calls this too so benchmarking measures the shipped contract."""
     system = (
         "Decide how a question about the user's own recorded meetings and "
         "lectures should be answered: LOCAL (the recordings should suffice), "
@@ -138,32 +232,54 @@ def choose_route(provider, question, external_available, trace, max_repairs=1):
         + ("are available." if external_available else "are DISABLED; prefer LOCAL.")
         + ' Reply JSON {"route":"LOCAL|EXTERNAL|BOTH"}.'
     )
-    result = _call_model(provider, system, "Question: " + question, ROUTE_SCHEMA, max_repairs, trace, "routing")
-    return result["data"]["route"]
+    return system, "Question: " + question
 
 
-def archivist_decide(provider, question, route, dispatcher, observations, remaining_calls,
-                     trace, max_repairs=1):
-    """One Archivist turn: the model picks a tool+query or submits evidence."""
+def archivist_prompt(question, route, dispatcher, observations, remaining_calls):
+    """Exactly the per-turn Archivist prompt the product builds."""
     system = ARCHIVIST_SYSTEM.format(tools=", ".join(dispatcher.allowed()) or "(none)")
     user = (
         "Question: " + question + "\nRoute: " + route
         + "\nRemaining tool calls: " + str(remaining_calls)
         + "\nTool results so far:\n" + observations_text(observations)
     )
-    result = _call_model(provider, system, user, ARCHIVIST_SCHEMA, max_repairs, trace, "archivist_turn")
-    return result["data"]
+    return system, user
 
 
-def verifier_verdict(provider, question, evidence_view, round_number, trace, max_repairs=1):
-    """One Verifier pass over the board view; returns the verdict payload."""
+def verifier_prompt(question, evidence_view, round_number):
+    """Exactly the Verifier prompt the product builds (evidence fenced as
+    untrusted data)."""
     import json as _json
 
     user = (
         "Question: " + question + "\nRound: " + str(round_number) + "\n"
         "<evidence>\n" + _json.dumps(evidence_view, ensure_ascii=False) + "\n</evidence>"
     )
-    result = _call_model(provider, VERIFIER_SYSTEM, user, VERDICT_SCHEMA, max_repairs, trace, "verifier_pass")
+    return VERIFIER_SYSTEM, user
+
+
+def choose_route(provider, question, external_available, trace, model_budget=None):
+    """Model-driven routing decision; the enum keeps it a valid choice."""
+    system, user = routing_prompt(question, external_available)
+    result = call_model(provider, system, user, ROUTE_SCHEMA,
+                        stage="routing", trace=trace, model_budget=model_budget)
+    return result["data"]["route"]
+
+
+def archivist_decide(provider, question, route, dispatcher, observations, remaining_calls,
+                     trace, model_budget=None):
+    """One Archivist turn: the model picks a tool+query or submits evidence."""
+    system, user = archivist_prompt(question, route, dispatcher, observations, remaining_calls)
+    result = call_model(provider, system, user, ARCHIVIST_SCHEMA,
+                        stage="archivist_turn", trace=trace, model_budget=model_budget)
+    return result["data"]
+
+
+def verifier_verdict(provider, question, evidence_view, round_number, trace, model_budget=None):
+    """One Verifier pass over the board view; returns the verdict payload."""
+    system, user = verifier_prompt(question, evidence_view, round_number)
+    result = call_model(provider, system, user, VERDICT_SCHEMA,
+                        stage="verifier_pass", trace=trace, model_budget=model_budget)
     return result["data"]
 
 

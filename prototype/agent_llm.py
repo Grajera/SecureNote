@@ -5,7 +5,9 @@ provider for a response that matches a requested JSON schema. Providers:
 
 - ScriptedModelProvider: deterministic canned responses for tests only.
   real_inference=False is reported honestly; it can never serve as evidence
-  that the system "reasoned".
+  that the system "reasoned". Responses are either keyed by decision stage
+  (preferred: scenarios stay readable and failure injection is local to the
+  stage it tests) or a flat list replayed in order (legacy).
 - OpenAICompatibleProvider: any /v1/chat/completions server (Strata,
   llama.cpp server, vLLM, ...). Structured-output support varies wildly
   between compatible servers, so json_mode is an explicit capability
@@ -13,8 +15,33 @@ provider for a response that matches a requested JSON schema. Providers:
   locally against the requested schema before use.
 - OllamaProvider: /api/chat with format=<schema> structured outputs.
 
-No provider retries here; failures surface as ProviderError(kind=...) and
-the orchestrator decides what is retriable.
+ProviderError.kind is an explicit taxonomy so callers can distinguish
+failure modes instead of treating everything as one opaque error:
+
+  empty        visible content was blank (e.g. a reasoning model spent its
+               whole token budget on thinking and emitted no answer)
+  parse        content was not JSON
+  schema       content was valid JSON but violated the requested schema
+  truncated    generation stopped at max_tokens (finish_reason "length");
+               the answer may be cut mid-JSON or the budget went to reasoning
+  timeout      the request exceeded its per-call timeout
+  unavailable  transport failure (connection refused, host gone)
+  http         the server answered an error status
+  unsupported  the request used a capability this server rejects; the
+               OpenAI-compatible provider answers this with ONE bounded
+               capability downgrade (response_format -> instruction-mode)
+               and reports capability_downgraded=True on the result
+  exhausted    scripted scenario ran out of queued responses
+
+The bounded retry/escalation policy itself lives in agent_roles.call_model
+(hard attempt cap + wall-clock deadline -> kinds "budget"/"deadline").
+No provider loops on failures beyond the single capability downgrade.
+
+Reasoning content is never touched: providers read only message.content.
+reasoning_content is never returned, never logged, and never fed back into
+any subsequent prompt. When the server reports usage details,
+reasoning_tokens are tracked as a separate number in usage (counts only,
+content never).
 """
 
 import json
@@ -28,7 +55,7 @@ from .schemas import SchemaError, validate
 class ProviderError(Exception):
     def __init__(self, kind, message):
         super().__init__("%s: %s" % (kind, message))
-        self.kind = kind  # timeout | unavailable | http | empty | parse | schema | exhausted
+        self.kind = kind  # see module docstring for the taxonomy
 
 
 class ModelProvider:
@@ -39,35 +66,95 @@ class ModelProvider:
         self.model = model
         self.capabilities = dict(capabilities or {})
 
-    def complete(self, *, system, user, schema, timeout=60.0):
+    def complete(self, *, system, user, schema, timeout=60.0, max_tokens=None, stage=None):
         """Return {"data", "model", "usage", "latency_ms"} or raise ProviderError.
 
         The default contract: the returned data validates against schema.
+        max_tokens (when given) is this call's output-token budget; the
+        bounded controller in agent_roles escalates it for empty/truncated
+        outcomes. stage names the decision being made ("routing",
+        "archivist_turn", "verifier_pass"); scripted providers key off it.
         """
         raise NotImplementedError
 
 
-class ScriptedModelProvider(ModelProvider):
-    """Replays queued responses in order; validates each against the requested
-    schema, so scripted fixtures exercise the same validation path as real
-    models. fail_at=<index> injects a ProviderError for resilience tests."""
+def _usage_from_openai_style(usage):
+    """Normalize usage counts; reasoning_tokens (when the server reports
+    them) are kept as a separate count — never the reasoning text."""
+    if not isinstance(usage, dict):
+        return None
+    normalized = {
+        "prompt_tokens": usage.get("prompt_tokens"),
+        "completion_tokens": usage.get("completion_tokens"),
+    }
+    details = usage.get("completion_tokens_details")
+    if isinstance(details, dict) and details.get("reasoning_tokens") is not None:
+        normalized["reasoning_tokens"] = details["reasoning_tokens"]
+    if all(count is None for count in normalized.values()):
+        return None
+    return normalized
 
-    def __init__(self, responses, *, name="scripted", fail_at=None, fail_kind="unavailable"):
+
+class ScriptedModelProvider(ModelProvider):
+    """Replays canned responses; validates each against the requested
+    schema, so scripted fixtures exercise the same validation path as real
+    models.
+
+    dict form (preferred): {"routing": {...}, "archivist_turn": [a, b], ...}
+      — a stage's single value is reused every time that stage is asked; a
+      list is consumed in per-stage order. fail_on={"archivist_turn": 1}
+      injects a ProviderError at that stage's 2nd call: failure injection
+      no longer depends on a global call index.
+    list form (legacy): responses in global call order; fail_at=<index>.
+    """
+
+    def __init__(self, responses, *, name="scripted", fail_at=None, fail_kind="unavailable",
+                 fail_on=None):
         super().__init__(name, "scripted-scenario", {"scripted": True, "json_schema": True})
-        self.responses = list(responses)
+        if isinstance(responses, dict):
+            self.responses = {
+                stage: (list(value) if isinstance(value, (list, tuple)) else value)
+                for stage, value in responses.items()
+            }
+        else:
+            self.responses = list(responses)
         self.fail_at = fail_at
+        self.fail_on = dict(fail_on or {})
         self.fail_kind = fail_kind
         self.calls = 0
+        self.stage_calls = {}
 
-    def complete(self, *, system, user, schema, timeout=60.0):
+    def complete(self, *, system, user, schema, timeout=60.0, max_tokens=None, stage=None):
         started = time.perf_counter()
         index = self.calls
         self.calls += 1
-        if self.fail_at is not None and index == self.fail_at:
-            raise ProviderError(self.fail_kind, "scripted provider failure injected at call %d" % index)
-        if index >= len(self.responses):
-            raise ProviderError("exhausted", "scripted provider ran out of queued responses")
-        data = self.responses[index]
+        if isinstance(self.responses, dict):
+            key = stage or "default"
+            stage_index = self.stage_calls.get(key, 0)
+            self.stage_calls[key] = stage_index + 1
+            if self.fail_on.get(key) == stage_index:
+                # injection consumes an attempt but not a response slot, so
+                # the scenario can still replay the same expected answer
+                raise ProviderError(
+                    self.fail_kind, "scripted failure injected at %s call %d" % (key, stage_index)
+                )
+            value = self.responses.get(key)
+            if value is None:
+                raise ProviderError("exhausted", "no scripted responses for stage %r" % key)
+            if isinstance(value, list):
+                if stage_index >= len(value):
+                    raise ProviderError(
+                        "exhausted", "scripted provider ran out of responses for stage %r" % key
+                    )
+                data = value[stage_index]
+            else:
+                data = value
+        else:
+            if self.fail_at is not None and index == self.fail_at:
+                raise ProviderError(self.fail_kind, "scripted provider failure injected at call %d" % index)
+            if index >= len(self.responses):
+                raise ProviderError("exhausted", "scripted provider ran out of queued responses")
+            data = self.responses[index]
         try:
             validate(data, schema, "response")
         except SchemaError as error:
@@ -105,10 +192,19 @@ class OpenAICompatibleProvider(ModelProvider):
     """POST /v1/chat/completions. json_mode selects how JSON is requested:
     "schema" (response_format json_schema, strict), "object" (json_object),
     or "none" (instruction-only; the text is still parsed as JSON and
-    schema-validated locally). Usage is included when the server reports it."""
+    schema-validated locally). Usage is included when the server reports it.
 
-    def __init__(self, base_url, model, *, json_mode="object", api_key_env=None,
-                 temperature=0.0, max_tokens=700):
+    Capability negotiation, bounded and loud: if a response_format request
+    draws an HTTP error from the server, the provider retries the SAME call
+    exactly once without response_format (instruction mode); on success it
+    flips its own json_mode/capabilities to "none" and marks the result
+    capability_downgraded=True so callers can tell negotiated answers from
+    configured ones. If both attempts fail, the transport error surfaces
+    unchanged — a dead server is not a capability story.
+    """
+
+    def __init__(self, base_url, model, *, json_mode="none", api_key_env=None,
+                 temperature=0.0, max_tokens=900):
         import os
 
         super().__init__(
@@ -128,22 +224,22 @@ class OpenAICompatibleProvider(ModelProvider):
         self.max_tokens = max_tokens
         self.real_inference = True
 
-    def complete(self, *, system, user, schema, timeout=60.0):
+    def _request(self, mode, token_budget, timeout, system, user, schema):
         payload = {
             "model": self.model,
             "temperature": self.temperature,
-            "max_tokens": self.max_tokens,
+            "max_tokens": token_budget,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
             ],
         }
-        if self.json_mode == "schema":
+        if mode == "schema":
             payload["response_format"] = {
                 "type": "json_schema",
                 "json_schema": {"name": "agent_response", "strict": True, "schema": schema},
             }
-        elif self.json_mode == "object":
+        elif mode == "object":
             payload["response_format"] = {"type": "json_object"}
         headers = {}
         if self.api_key:
@@ -152,12 +248,45 @@ class OpenAICompatibleProvider(ModelProvider):
         body = http_json(self.base_url + "/v1/chat/completions", payload, timeout, headers)
         latency_ms = round((time.perf_counter() - started) * 1000, 2)
         try:
-            content = body["choices"][0]["message"]["content"]
+            choice = body["choices"][0]
+            message = choice["message"]
+            content = message.get("content")
+            finish_reason = choice.get("finish_reason")
         except (KeyError, IndexError, TypeError) as error:
             raise ProviderError("empty", "malformed completion envelope") from error
-        return self._parse(content, body, schema, latency_ms)
+        # message.reasoning_content is deliberately NEVER read: thinking text
+        # must not be returned, logged, or echoed into later agent prompts.
+        return self._parse(content, body, schema, latency_ms, finish_reason, token_budget)
 
-    def _parse(self, content, body, schema, latency_ms=None):
+    def complete(self, *, system, user, schema, timeout=60.0, max_tokens=None, stage=None):
+        token_budget = int(max_tokens or self.max_tokens)
+        try:
+            result = self._request(self.json_mode, token_budget, timeout, system, user, schema)
+            result["capability_downgraded"] = False
+            return result
+        except ProviderError as error:
+            if self.json_mode == "none" or error.kind != "http":
+                raise
+            try:
+                result = self._request("none", token_budget, timeout, system, user, schema)
+            except ProviderError:
+                # both attempts failed: the plain retry carries the truth
+                raise error
+            self.json_mode = "none"
+            self.capabilities["json_schema"] = False
+            self.capabilities["json_object"] = False
+            result["capability_downgraded"] = True
+            return result
+
+    def _parse(self, content, body, schema, latency_ms, finish_reason=None, token_budget=None):
+        if finish_reason == "length":
+            # Truncation is its own kind: for reasoning servers the budget
+            # may have gone entirely to thinking, and even a non-empty
+            # answer here may be cut. The bounded controller escalates.
+            raise ProviderError(
+                "truncated",
+                "generation stopped at max_tokens=%s" % token_budget,
+            )
         if not isinstance(content, str) or not content.strip():
             raise ProviderError("empty", "server returned an empty completion")
         text = content.strip()
@@ -172,19 +301,12 @@ class OpenAICompatibleProvider(ModelProvider):
             validate(data, schema, "response")
         except SchemaError as error:
             raise ProviderError("schema", str(error)) from error
-        usage = body.get("usage")
         return {
             "data": data,
             "model": body.get("model", self.model),
-            "usage": (
-                {
-                    "prompt_tokens": usage.get("prompt_tokens"),
-                    "completion_tokens": usage.get("completion_tokens"),
-                }
-                if isinstance(usage, dict)
-                else None
-            ),
+            "usage": _usage_from_openai_style(body.get("usage")),
             "latency_ms": latency_ms,
+            "capability_downgraded": False,
         }
 
 
@@ -201,7 +323,7 @@ class OllamaProvider(ModelProvider):
         self.num_ctx = num_ctx
         self.real_inference = True
 
-    def complete(self, *, system, user, schema, timeout=60.0):
+    def complete(self, *, system, user, schema, timeout=60.0, max_tokens=None, stage=None):
         started = time.perf_counter()
         body = http_json(
             self.base_url + "/api/chat",
@@ -210,7 +332,10 @@ class OllamaProvider(ModelProvider):
                 "stream": False,
                 "temperature": 0,
                 "format": schema,
-                "options": {"num_ctx": self.num_ctx},
+                "options": {
+                    "num_ctx": self.num_ctx,
+                    "num_predict": int(max_tokens or 900),
+                },
                 "messages": [
                     {"role": "system", "content": system},
                     {"role": "user", "content": user},

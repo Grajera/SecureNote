@@ -8,8 +8,10 @@ model decisions. Boundaries enforced here:
 - Only the orchestrator builds envelopes and publishes final_response; agent
   functions return payloads. A verdict can never publish itself.
 - Confidence is only ever downgraded (invalid citations, missing support).
-- Hard limits: rounds, decisions per round, agent model calls, tool calls,
-  external calls, repairs. Exhaustion produces an explicit state, not a hang.
+- Hard limits: rounds, decisions per round, agent model calls, task wall
+  clock, per-decision model attempts + token escalations + repairs + wall
+  clock, tool attempt budget, tool execution budget, external calls.
+  Exhaustion produces an explicit state, not a hang.
 - Traces are content-free by default; question text, answers and excerpts
   enter the log only when content_logging=True (synthetic evaluation mode).
 """
@@ -17,6 +19,7 @@ model decisions. Boundaries enforced here:
 import hashlib
 import json
 import re
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
@@ -40,9 +43,18 @@ DEFAULT_CONFIG = {
     "max_rounds": 2,           # initial round + bounded feedback rounds
     "max_decisions_per_round": 4,
     "max_agent_calls": 12,     # total model decision calls across the task
-    "max_tool_calls": 6,
+    "max_tool_calls": 6,       # authorized executions per task
     "max_external_calls": 1,
-    "max_repairs": 1,
+    "max_tool_attempts": None, # every dispatcher call incl. denials; None -> +4 allowance
+    "task_deadline_seconds": 300.0,  # wall clock across the whole task
+    # per-model-decision bounded controller (see agent_roles.call_model):
+    "max_repairs": 1,          # parse/schema repair prompts per decision
+    "initial_max_tokens": 900,
+    "max_max_tokens": 3000,
+    "max_token_escalations": 2,
+    "max_model_attempts": 4,
+    "model_deadline_seconds": 150.0,
+    "model_call_timeout": 60.0,
 }
 
 ABSTAIN_ANSWER = "I could not ground an answer in the available evidence."
@@ -62,6 +74,18 @@ class Trace:
         }
         with self.path.open("a", encoding="utf-8") as log:
             log.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")
+
+
+def make_external_record(host, query, excerpt):
+    """Build the board record for a successful external fetch. The identity
+    is derived from (host, query); the excerpt is sanitized text. Extracted
+    so the eval harness exercises the identical production path."""
+    return {
+        "evidence_id": hashlib.sha256(("ext:" + host + ":" + query).encode("utf-8")).hexdigest()[:12],
+        "source_type": "external",
+        "source_id": "ext:" + host + "/" + hashlib.sha256(query.encode("utf-8")).hexdigest()[:8],
+        "excerpt": excerpt,
+    }
 
 
 def neutralize_external(text):
@@ -91,12 +115,16 @@ class AgentOrchestrator:
         directory = create_run(self.state_root)
         trace = Trace(directory, self.content_logging)
         board = EvidenceBoard(directory, task_id)
-        budget = TaskBudget(self.config["max_tool_calls"], self.config["max_external_calls"])
+        budget = TaskBudget(self.config["max_tool_calls"], self.config["max_external_calls"],
+                            self.config["max_tool_attempts"])
         registry = self._registry(trace, budget, directory, board)
         issues = []
         agent_calls = [0]
+        task_deadline = time.monotonic() + float(self.config["task_deadline_seconds"])
 
         def budgeted(function, *args, **kwargs):
+            if time.monotonic() >= task_deadline:
+                raise ProviderError("deadline", "task execution deadline exceeded")
             if agent_calls[0] >= self.config["max_agent_calls"]:
                 raise ProviderError("budget", "agent model-call budget exhausted")
             agent_calls[0] += 1
@@ -108,11 +136,13 @@ class AgentOrchestrator:
         try:
             question = validate(question, {"type": "string", "minLength": 1, "maxLength": 512}, "question")
         except SchemaError as error:
-            return self._result(directory, task_id, "abstain", "", "LOW", [], issues + [str(error)], board, budget, trace)
+            return self._result(directory, task_id, "abstain", "", "LOW", [], issues + [str(error)],
+                                board, budget, trace, tool_stats=registry.stats)
 
         try:
             route = budgeted(
-                choose_route, self.provider, question, self.external_handler is not None, trace
+                choose_route, self.provider, question, self.external_handler is not None, trace,
+                self._model_budget(),
             )
         except ProviderError as error:
             # Routing is the one decision with a deterministic fallback:
@@ -139,11 +169,11 @@ class AgentOrchestrator:
                     decision = budgeted(
                         archivist_decide, self.provider, question, route, dispatcher,
                         observations, budget.max_tool_calls - budget.tool_calls, trace,
-                        self.config["max_repairs"],
+                        self._model_budget(),
                     )
                 except ProviderError as error:
                     return self._fail(directory, task_id, issues, board, budget, trace,
-                                      "archivist", error)
+                                      "archivist", error, tool_stats=registry.stats)
                 if decision["action"] == "submit":
                     accepted, rejected = self._materialize(decision.get("evidence", []), board, trace)
                     issues += ["evidence_rejected"] * rejected
@@ -168,16 +198,7 @@ class AgentOrchestrator:
                     excerpt = neutralize_external(
                         json.dumps(outcome.get("result"), ensure_ascii=False)
                     )
-                    record = {
-                        "evidence_id": hashlib.sha256(
-                            ("ext:" + host + ":" + query).encode("utf-8")
-                        ).hexdigest()[:12],
-                        "source_type": "external",
-                        "source_id": "ext:" + host + "/" + hashlib.sha256(
-                            query.encode("utf-8")
-                        ).hexdigest()[:8],
-                        "excerpt": excerpt,
-                    }
+                    record = make_external_record(host, query, excerpt)
                     try:
                         board.add_external(record, host)
                     except BoardError:
@@ -197,11 +218,11 @@ class AgentOrchestrator:
                 try:
                     verdict = budgeted(
                         verifier_verdict, self.provider, question, board.view(),
-                        round_number, trace, self.config["max_repairs"],
+                        round_number, trace, self._model_budget(),
                     )
                 except ProviderError as error:
                     return self._fail(directory, task_id, issues, board, budget, trace,
-                                      "verifier", error)
+                                      "verifier", error, tool_stats=registry.stats)
                 validate(verdict, VERDICT_SCHEMA, "verdict")
                 trace.event(
                     "verdict", "result", round=round_number,
@@ -251,7 +272,20 @@ class AgentOrchestrator:
         )
         self._trace_message(trace, final_message, self.content_logging)
         return self._result(directory, task_id, status, answer, confidence, citations,
-                            issues, board, budget, trace, rounds_used=rounds_used)
+                            issues, board, budget, trace, rounds_used=rounds_used,
+                            tool_stats=registry.stats)
+
+    def _model_budget(self):
+        cfg = self.config
+        return {
+            "initial_max_tokens": cfg["initial_max_tokens"],
+            "max_max_tokens": cfg["max_max_tokens"],
+            "max_escalations": cfg["max_token_escalations"],
+            "max_repairs": cfg["max_repairs"],
+            "max_attempts": cfg["max_model_attempts"],
+            "deadline_seconds": cfg["model_deadline_seconds"],
+            "call_timeout": cfg["model_call_timeout"],
+        }
 
     def _registry(self, trace, budget, directory, board):
         registry = ToolRegistry(trace, self.outbound_policy)
@@ -366,14 +400,15 @@ class AgentOrchestrator:
             **({"payload": message["payload"]} if content_logging else {}),
         )
 
-    def _fail(self, directory, task_id, issues, board, budget, trace, stage, error):
+    def _fail(self, directory, task_id, issues, board, budget, trace, stage, error,
+              tool_stats=None):
         issues.append("model_failure_" + stage + ":" + error.kind)
         trace.event("task", "failed", failed_stage=stage, kind=error.kind)
         return self._result(directory, task_id, "failed_model", "", "LOW", [], issues,
-                            board, budget, trace)
+                            board, budget, trace, tool_stats=tool_stats)
 
     def _result(self, directory, task_id, status, answer, confidence, citations, issues,
-                board, budget, trace, rounds_used=1):
+                board, budget, trace, rounds_used=1, tool_stats=None):
         result = {
             "schema_version": "1.0",
             "task_id": task_id,
@@ -386,7 +421,9 @@ class AgentOrchestrator:
             "budget_used": {
                 "tool_calls": budget.tool_calls,
                 "external_calls": budget.external_calls,
+                "attempts": budget.attempts,
             },
+            "tool_stats": tool_stats or {},
             "model": {"provider": self.provider.name, "real_inference": self.provider.real_inference},
             "evidence_count": len(board.records),
             "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
