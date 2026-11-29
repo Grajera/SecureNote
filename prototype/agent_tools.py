@@ -38,12 +38,17 @@ that leaks into the agent loop, and denied attempts are still traced.
 
 import hashlib
 import json
+import re
 import time
 
 from .schemas import SchemaError, validate
 
 MAX_CALLS_PER_TASK = 10
 ATTEMPT_ALLOWANCE = 4  # denied/invalid attempts allowed beyond authorized calls
+# Shape an adapter must use for a failure code to be honored as a denial
+# code (see ToolDispatcher._call). Content-free and trace-safe by shape:
+# lowercase words only, so no exception text can ride into a trace.
+_FAILURE_CODE = re.compile(r"[a-z][a-z0-9_]{0,59}")
 
 
 class ToolError(Exception):
@@ -68,13 +73,21 @@ class OutboundPolicy:
     host is explicitly allowed, and each query is approved (or covered by an
     explicitly configured safe-term vocabulary). Displaying a query is not
     approving it; approval is a callback the operator wires, and its absence
-    means denial."""
+    means denial.
 
-    def __init__(self, enabled=False, hosts=(), auto_terms=None, approver=None):
+    `max_terms` (default 12) rejects long queries outright as
+    `query_not_a_term`: a knowledge lookup is a concept, not a sentence. It
+    is a privacy HEURISTIC against transcript-sized queries leaving the
+    machine — heuristic, not a guarantee, and it is not what stops a
+    motivated model, which is what the approver gate is for.
+    """
+
+    def __init__(self, enabled=False, hosts=(), auto_terms=None, approver=None, max_terms=12):
         self.enabled = bool(enabled)
         self.hosts = frozenset(hosts)
         self.auto_terms = frozenset(term.casefold() for term in (auto_terms or ())) or None
         self.approver = approver
+        self.max_terms = int(max_terms)
 
     def check(self, host, query):
         if not self.enabled:
@@ -83,9 +96,18 @@ class OutboundPolicy:
             raise ToolError("host_denied", "host is not in the configured allow-list")
         if not isinstance(query, str) or not 1 <= len(query) <= 200:
             raise ToolError("invalid_arguments", "query must be 1..200 characters")
+        words = [word for word in query.casefold().split() if word]
+        if not words:
+            raise ToolError("invalid_arguments", "query has no terms")
+        if self.max_terms and len(words) > self.max_terms:
+            raise ToolError(
+                "query_not_a_term",
+                "%d terms; an outbound knowledge query must be a short term, not a "
+                "sentence (a transcript excerpt never leaves this machine)" % len(words),
+            )
         if self.auto_terms:
-            words = [word for word in query.casefold().split() if word]
-            if words and all(word.strip(".,;:?!()\"'") in self.auto_terms for word in words):
+            stripped = [word.strip(".,;:?!()\"'") for word in words]
+            if all(word in self.auto_terms for word in stripped):
                 return  # covered by the explicitly configured safe vocabulary
         if self.approver is None:
             raise ToolError(
@@ -256,7 +278,14 @@ class ToolDispatcher:
             result = spec.handler(**arguments)
         except ToolError as error:
             return deny(error.code)
-        except Exception:
+        except Exception as error:
+            # Adapters carry explicit failure codes (external_knowledge);
+            # keeping the code visible in the denial is what makes retry
+            # behavior auditable. Anything unshaped stays a generic
+            # tool_error so no exception text leaks into a trace.
+            code = getattr(error, "code", None)
+            if isinstance(code, str) and _FAILURE_CODE.fullmatch(code):
+                return deny(code)
             return deny("tool_error")
         if spec.write:
             self._registry.write_receipts[key] = {"arguments_digest": digest, "result": result}

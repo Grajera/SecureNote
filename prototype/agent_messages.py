@@ -18,7 +18,7 @@ from uuid import uuid4
 
 from .schemas import SchemaError, validate
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "1.1"
 ROLES = ("orchestrator", "archivist", "verifier", "user")
 AGENTS = ("archivist", "verifier")
 CONFIDENCE = ("HIGH", "MED", "LOW")
@@ -68,10 +68,71 @@ EVIDENCE_SUBMIT_PAYLOAD = {
     },
 }
 
+# ---------------------------------------------------------------------------
+# Verifier claim contract (PA3 P3, revised after the observed S5 failure).
+#
+# The P2 Verifier contract asked only for an answer, citations and free-text
+# issues, so a model that silently picked one side of a contradiction had no
+# shape in which to be wrong about it: nothing recorded that it had seen two
+# conflicting sources. This revision makes the grounding state explicit and
+# machine-checkable, so the orchestrator can apply a DETERMINISTIC confidence
+# policy over the model's own declared claim statuses:
+#
+#   supported     evidence backs the claim, no competing evidence seen
+#   contradicted  the claim is directly refuted by cited evidence
+#   conflicting   both a supporting and a refuting source were seen; a
+#                 definitive conclusion needs declared resolution grounds
+#   unsupported   no evidence in the reviewed set settles the claim
+#
+# Resolution grounds are enumerated, cited, and checked in code where a
+# check is possible (ids on the reviewed set; supersession ordering when
+# recording times exist; a supersession cue in the superseding excerpt).
+# Which status a claim deserves stays a model judgment - the deterministic
+# part is only "no definitive conclusion without valid grounds".
+# ---------------------------------------------------------------------------
+
+CLAIM_STATUSES = ("supported", "contradicted", "conflicting", "unsupported")
+CLAIM_RESOLUTIONS = (
+    "none",
+    "explicit_supersession",            # cited evidence says a statement replaces another
+    "later_statement_supersedes",       # recency alone is asserted as the ground
+    "scope_or_definition_difference",   # the two statements are not about the same thing
+    "independent_alternatives",         # both hold as alternatives, no contradiction
+    "other",
+)
+
+CLAIM_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["claim", "status"],
+    "properties": {
+        "claim": {"type": "string", "minLength": 1, "maxLength": 200},
+        "status": {"type": "string", "enum": list(CLAIM_STATUSES)},
+        # Evidence that supports the claim, and evidence that refutes it —
+        # kept apart on purpose, so "conflicting" is auditable.
+        "evidence_ids": {
+            "type": "array", "maxItems": 6,
+            "items": {"type": "string", "pattern": HEX12},
+        },
+        "contradicting_evidence_ids": {
+            "type": "array", "maxItems": 6,
+            "items": {"type": "string", "pattern": HEX12},
+        },
+        "resolution": {"type": "string", "enum": list(CLAIM_RESOLUTIONS)},
+        # The evidence that carries the resolution grounds. Required by the
+        # orchestrator's policy (not by the schema) for a definitive answer
+        # on a conflicting claim; absent/invalid grounds downgrade.
+        "resolution_evidence_ids": {
+            "type": "array", "maxItems": 4,
+            "items": {"type": "string", "pattern": HEX12},
+        },
+    },
+}
+
 VERDICT_PAYLOAD = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["sufficient", "confidence", "answer"],
+    "required": ["sufficient", "confidence", "answer", "claims"],
     "properties": {
         "sufficient": {"type": "boolean"},
         "confidence": {"type": "string", "enum": list(CONFIDENCE)},
@@ -81,6 +142,15 @@ VERDICT_PAYLOAD = {
             "type": "array",
             "maxItems": 12,
             "items": {"type": "string", "pattern": HEX12},
+        },
+        # Required since the S5 observed failure (2026-11-29): the Verifier
+        # must state, per claim, whether evidence supports it, contradicts
+        # it, conflicts, or leaves it unsupported. See CLAIM_SCHEMA above.
+        "claims": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "items": CLAIM_SCHEMA,
         },
         "issues": {
             "type": "array",
@@ -162,6 +232,15 @@ INTENT_SCHEMAS = {
                 "maxItems": 12,
                 "items": {"type": "string", "pattern": HEX12},
             },
+            # Explicit communication of what could NOT be settled (PA3 P3):
+            # incomplete investigation, unresolved conflicts, unvetted
+            # evidence. Written by the orchestrator, never by a model.
+            "limitations": {
+                "type": "array",
+                "maxItems": 8,
+                "items": {"type": "string", "minLength": 1, "maxLength": 300},
+            },
+            "incomplete_investigation": {"type": "boolean"},
         },
     },
     "error": ERROR_PAYLOAD,

@@ -74,6 +74,10 @@ partial/LOW), and publication. Only downgrade of confidence, never up.
 
 ## 4.3 Retrieval (partial)
 
+> **Superseded in part by the P3 design record below** (ranking, scope,
+> dates, identities, measurement plan). Chunking and the data-fence rules
+> below still stand.
+
 Chunking: existing sentence-based passages <=600 chars (rag.py
 retrieve) reused via corpus; parameters unchanged for local; external
 chunks: fetched excerpts capped at 1200 chars, control chars stripped,
@@ -228,6 +232,143 @@ quality signal stays clean but wall-time and reasoning-token overhead
 grow linearly; beyond ~20K a single decision can outlive any
 practical per-decision deadline on this shared server.
 
+## P3 design record (BUILT 2026-11-29; deterministic tests SEEN at 210/210, real-model demonstration NOT SEEN yet)
+
+### A. Two-tier evidence — the S3 coordination fix (`agent_evidence.py`, `agent_orchestrator.py`)
+
+Four tiers, kept distinct in code and in the result:
+
+| tier | who creates it | meaning |
+| --- | --- | --- |
+| **candidate** | `_preserve_candidates` (orchestrator), re-materializing each hit of a successful `search_recordings`/`read_window` **through the corpus** | validated evidence the Archivist retrieved but did not vouch for |
+| **selected** | the Archivist's `evidence_submit`, materialized by the corpus | evidence the Archivist puts forward |
+| **reviewed** | `board.verifier_view()` = selected + ranked candidates (≤12), each labeled `selection: selected\|candidate` | what the Verifier was actually shown |
+| **cited** | the orchestrator's `_ground_citations` over `board.all_ids()` | what the published answer points at |
+
+Caps: 12 selected (board full = error), 24 candidates (overflow counted as
+`dropped_candidates`, never fails the retrieval call), ≤12 candidates shown
+to the Verifier, best-score-first with insertion-order tiebreak.
+Invariants: a candidate can never appear in `records` on its own; external
+evidence can never be a candidate; ids dedupe across tiers; recording rows
+must not carry host/url/title, external rows must carry host and never
+carry `retrieval`.
+
+Coordination control change: `max_decisions_per_round` bounds **tool
+decisions only**, charged on the attempt (`tool_decisions += 1`, so a
+denied or failing call cannot be retried forever inside a round). When the
+round's tool budget is spent the Archivist gets **one wrap-up turn** in
+which only a selection is accepted; a further tool request is gated by the
+orchestrator (`round_tool_cap_reached`, executed by nobody) and reported
+in `investigation.round_tool_cap_denials`. The Verifier is consulted
+whenever *any* validated evidence exists — P2's
+`if not board.records: verdict = None` was the exact starvation mechanism.
+
+What stays model judgment: which passages to select, and whether an
+investigation is finished. What the code guarantees: found evidence is not
+lost, publication cannot exceed what was vetted
+(`answer_rests_on_unvetted_candidates` → MED), and an investigation with no
+selection is reported (`incomplete_investigation`,
+`investigation.reason = "no_selection"`) with limitations text. No passage
+list, query or selection is hardcoded.
+
+### B. Claim-grounding contract + deterministic publication policy (S5)
+
+Verifier verdict payload (messages schema 1.1) now requires `claims[]`:
+`{claim, status ∈ supported|contradicted|conflicting|unsupported,
+evidence_ids, contradicting_evidence_ids, resolution ∈ none|
+explicit_supersession|later_statement_supersedes|
+scope_or_definition_difference|independent_alternatives|other,
+resolution_evidence_ids}`. The final-response payload gained
+`limitations[]` and `incomplete_investigation`.
+
+`agent_grounding.evaluate_claims` is **policy over the model's own
+declared statuses, not a contradiction detector** — nothing reads
+transcript text to find disagreement (that stayed a model judgment after
+S5, because a keyword detector would only ever fire on its fixture).
+Deterministic rules: citations to unreviewed evidence are flagged;
+`supported` without cited evidence → MED; a `supported` claim that cites
+refuting evidence is reclassified `conflicting`; `contradicted` /
+`unsupported` → never definitive + MED; `conflicting` requires cited,
+admissible grounds; a resolved conflict must cite both sides
+(`resolved_conflicts_sides_uncited`); not-definitive → `status: partial` +
+limitation. Supersession is validated for admissibility only: the
+superseding record must not predate the conflict (against `recorded_at`,
+never "newer means truer") and must carry a supersession cue; unknown
+dates → `supersession_time_unverified` (cannot verify ≠ acceptable).
+Confidence merge stays downgrade-only.
+
+### C. Cross-recording retrieval (`retrieval.py` + `agent_corpus.py`)
+
+One lexical index over every in-scope recording, corpus-wide document
+frequencies — the previous per-source fan-out gave each recording its own
+IDF scale, so "best match in each meeting" was all it could answer.
+Ranks (`retriever(sources, rank)`): `per_source_tfidf` (the shipped
+`analysis.search_passages` wrapped per source — the honest measured
+baseline, not a re-implementation), `tfidf`, `bm25` (Okapi, k1=1.5,
+b=0.75). Chunking unchanged (sentence passages via `sentence_passages`);
+tokenizer/stop words/weights reused from `analysis`. `rag.py` and
+`analysis.search_passages` themselves are untouched.
+Identity: `evidence_id(source_id,start,end)` is stable across queries,
+ranks and runs, so citations survive re-retrieval. Provenance: every hit
+carries `recorded_at` (from the store's `captured_at` or the result-dir
+name), `title`, score and rank. Scope: `source_id`, `since`/`until`
+(YYYY-MM-DD; an unparseable bound raises rather than silently widening),
+undated recordings are skipped **and named**. `read_window(..., context)`
+adds one neighbouring passage each side marked `context_of`.
+Corpus source of truth: `RecordingCorpus.from_store` reuses
+`ReviewStore.catalog(trashed=False)` + `detail()` — trashed,
+still-processing and transcript-less recordings are excluded by the
+application's own rules and every skip is reported in stats. No second
+recording store, nothing written back.
+Embeddings: deferred by decision, not oversight — they need a model
+download the lead has not approved; `rank` is the seam that must not
+change the hit shape, ids or gates.
+
+### D. Real external knowledge + reliability at that boundary (`external_knowledge.py`)
+
+Endpoints verified live on 2026-11-29 rather than trusted from docs:
+`GET https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2
+&generator=search&gsrsearch=<term>&gsrlimit=3&prop=extracts&exintro=1&explaintext=1&redirects=1`
+(200, `application/json`, plaintext intro extracts); the REST
+`/api/rest_v1/page/summary/<title>` is recorded as the alternative.
+Enforcement order, each stage able only to deny: registry ACL (the
+Verifier has no path to `fetch_web`) → `OutboundPolicy` (off by default;
+host allow-list; per-query approver, or an explicitly configured safe-term
+vocabulary; new `query_not_a_term` term-count refusal so a
+transcript-sized query is rejected — a documented heuristic, not a
+guarantee) → the adapter's own host + `/w/api.php` allow-list, URL built
+by the adapter (a model-supplied `url` is an unknown key →
+`invalid_arguments`; AU-01 stays denied) → response validation (status
+classified **inside** the retry/breaker scope, content-type, 200 KB cap,
+JSON, API error payload, per-field caps) → `RetryPolicy` (≤3 attempts,
+20 s overall deadline, full-jitter exponential backoff ≤20 s,
+`attempt_log`; permanent codes — 400/403/404/refused redirect/malformed/
+oversized/empty — are never retried) + `CircuitBreaker` (3 consecutive
+failures → OPEN; 30 s cooldown doubling per cycle, capped 240 s; half-open
+allows exactly one probe; permanent failures trip immediately; OPEN means
+no network call at all, with `suppressed_calls` counted) → provenance on
+every result (`title`, `url`, `host`, `retrieved_at`, excerpt ≤1200 chars).
+External text is DATA: control chars stripped, whitespace collapsed, size
+capped, fenced in prompts, and it cannot create tools, permissions or
+writes. **Sanitization is not claimed to prevent prompt injection**; a
+poisoned extract stays a data-integrity risk. Nothing private goes on the
+wire: no transcript text, no recording titles, no tokens; fixed
+content-free `User-Agent`. On failure the local evidence is preserved and
+the answer keeps the confidence its own evidence earns — an optional
+external tool failing does not drag unrelated local claims to LOW.
+
+### E. Contract revisions and what they cost in evidence
+
+`claims` became required, so the P2 benchmark (41 cases, run at
+`2b13030`/merged) is reproducible only at `5881240`: the shipped Verifier
+contract changed afterwards. P3 experiments use their own case/scenario
+bank; `eval/{cases.json,criteria.json,CRITERIA.md}` stays exactly as
+committed pre-results. One P2 test assertion (`test_invalid_provenance_rejected`
+expected an empty board) was deliberately rewritten because it was pinning
+the S3 mechanism itself; 16 scripted fixtures gained `claims`.
+`docs/PA3_EVIDENCE_INDEX.md` links each original failure to the
+experiments that test its mitigation.
+
 ## Honest status line (2026-11-29)
 
 M1 SEEN: scripted two-agent loop with feedback round, ACL/registry/
@@ -261,3 +402,21 @@ downgraded. Mechanisms recorded in `FINDINGS.md` 2026-11-29 #8.
 NOT SEEN yet: external fetch handler executed end-to-end (policy
 denials SEEN; live fetch stays off — no Wikipedia integration this
 phase), context compression, backoff/breaker: not implemented.
+
+**2026-11-29 P3 update (supersedes the paragraph above where marked).**
+The two open defects (a) and (b) are now **addressed in code and pinned
+by deterministic tests** — two-tier evidence + wrap-up selection turn +
+Verifier-consulted-on-any-evidence for (a); required `claims[]` grounding
+contract + `agent_grounding` publication policy for (b). Suite gate is
+**210/210 SEEN** (+78 `tests/test_agent_p3.py`). External knowledge and
+the retry/backoff/circuit-breaker machinery are now **BUILT**
+(`external_knowledge.py`, endpoints verified 2026-11-29) and their state
+machine is **SEEN deterministically** on an injected clock with fake
+transports (breaker OPEN really suppresses calls; permanent codes never
+retried). Still **NOT SEEN**: any real outbound external fetch from the
+working system, any real-model demonstration that the S3 feedback round
+now fires, any real-model contradiction scenario using the claim
+contract, and any measured retrieval-quality numbers (P/R@k, nDCG).
+Context compression remains unbuilt. Do not describe any P3 behavior as
+demonstrated on the real model until `docs/PA3_EVIDENCE_INDEX.md` says
+it is.

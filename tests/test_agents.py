@@ -56,6 +56,24 @@ def submit_tool(refs):
     return {"action": "submit", "evidence": list(refs)}
 
 
+def claim(text, status="supported", evidence=(), against=(), resolution=None, grounds=()):
+    """One claim-grounding entry (the P3 Verifier contract).
+
+    Scripted providers drive architecture mechanics; claim semantics have
+    their own tests (GroundingPolicyTests). Scripted verdicts still have to
+    satisfy the shipped contract, so each one states the actual claim its own
+    citations support."""
+    entry = {"claim": text, "status": status}
+    if evidence:
+        entry["evidence_ids"] = list(evidence)
+    if against:
+        entry["contradicting_evidence_ids"] = list(against)
+    if resolution:
+        entry["resolution"] = resolution
+        entry["resolution_evidence_ids"] = list(grounds)
+    return entry
+
+
 class EnvelopeTests(unittest.TestCase):
     def valid(self):
         return make_message("orchestrator", "archivist", "task", "a" * 12, 1,
@@ -74,7 +92,8 @@ class EnvelopeTests(unittest.TestCase):
         with self.assertRaises(SchemaError):
             validate_message(message)
         payload = make_message("verifier", "orchestrator", "verdict", "a" * 12, 1,
-                               {"sufficient": True, "answer": "x", "confidence": "HIGH"})
+                               {"sufficient": True, "answer": "x", "confidence": "HIGH",
+                                "claims": [{"claim": "x", "status": "supported"}]})
         del payload["payload"]["sufficient"]
         with self.assertRaises(SchemaError):
             validate_message(payload)
@@ -183,6 +202,8 @@ class FeedbackLoopTests(OrchestratorTestCase):
             search_tool("budget revised friday", "business"),
             submit_tool([self.ref("business", 0.0, 5.0)]),
             {"sufficient": True, "confidence": "HIGH", "answer": "The revised budget was promised for Friday.",
+             "claims": [claim("Alice promised to send the revised budget by Friday",
+                              evidence=[evidence_id("business", 0.0, 5.0)])],
              "citations": [evidence_id("business", 0.0, 5.0)]},
         ])
         result = out["result"]
@@ -204,11 +225,15 @@ class FeedbackLoopTests(OrchestratorTestCase):
             search_tool("discount factor rewards", "lecture"),
             submit_tool([self.ref("lecture", 0.0, 8.0)]),
             {"sufficient": False, "confidence": "LOW", "answer": "",
-             "request": {"queries": ["budget revised send friday"], "reasons": ["missing budget evidence"]}},
+             "claims": [claim("the budget decision asked about", status="unsupported")],
+             "request": {"queries": ["budget revised send friday"],
+                         "reasons": ["missing budget evidence"]}},
             search_tool("budget revised send friday"),
             submit_tool([self.ref("business", 0.0, 5.0)]),
             {"sufficient": True, "confidence": "HIGH",
              "answer": "Budget by Friday; the discount factor weights future rewards.",
+             "claims": [claim("the discount factor weights future rewards", evidence=[evidence_id("lecture", 0.0, 8.0)]),
+                        claim("the revised budget is due Friday", evidence=[evidence_id("business", 0.0, 5.0)])],
              "citations": [evidence_id("lecture", 0.0, 8.0), evidence_id("business", 0.0, 5.0)]},
         ])
         result = out["result"]
@@ -223,6 +248,7 @@ class FeedbackLoopTests(OrchestratorTestCase):
     # 11. feedback-loop exhaustion -> explicit LOW/abstain, never a hang
     def test_feedback_exhaustion(self):
         insufficient = {"sufficient": False, "confidence": "LOW", "answer": "",
+                        "claims": [claim("the budget decision asked about", status="unsupported")],
                         "request": {"queries": ["more evidence"]}}
         out = self.run_scenario([
             ROUTE,
@@ -250,6 +276,7 @@ class FeedbackLoopTests(OrchestratorTestCase):
                 search_tool("budget", "business"),  # third exceeds the budget
                 submit_tool([self.ref("business", 0.0, 5.0)]),
                 {"sufficient": True, "confidence": "MED", "answer": "Budget for Friday.",
+                 "claims": [claim("the budget is due Friday", evidence=[evidence_id("business", 0.0, 5.0)])],
                  "citations": [evidence_id("business", 0.0, 5.0)]},
             ],
             config={"max_tool_calls": 2},
@@ -270,6 +297,7 @@ class FeedbackLoopTests(OrchestratorTestCase):
              "arguments": {"note": "Budget promised Friday.", "op_id": op_id}},
             submit_tool([self.ref("business", 0.0, 5.0)]),
             {"sufficient": True, "confidence": "HIGH", "answer": "Friday.",
+             "claims": [claim("the budget is due Friday", evidence=[evidence_id("business", 0.0, 5.0)])],
              "citations": [evidence_id("business", 0.0, 5.0)]},
         ])
         notes = list(Path(out["directory"]).glob("note-*.json"))
@@ -283,11 +311,21 @@ class FeedbackLoopTests(OrchestratorTestCase):
             ROUTE,
             search_tool("budget", "business"),
             submit_tool([self.ref("business", 0.0, 4.9)]),  # no such passage span
+            # and the Verifier is still consulted, on the candidate it found
+            {"sufficient": False, "confidence": "LOW", "answer": "",
+             "claims": [claim("the budget decision asked about", status="unsupported")]},
         ])
         self.assertEqual(out["result"]["status"], "abstain")
         self.assertIn("evidence_rejected", out["result"]["issues"])
         board = json.loads((Path(out["directory"]) / "board.json").read_text(encoding="utf-8"))
-        self.assertEqual(board["version"], 0)
+        # P3 behavior change, deliberate: the SELECTED tier stays empty (the
+        # model's span was invalid), but the passage it actually retrieved
+        # survives as a candidate. Pre-P3 this board was empty (version 0),
+        # which is the mechanism that let the Verifier be skipped entirely —
+        # the observed S3 failure. See test_agent_p3.CandidateEvidenceTests.
+        self.assertEqual(board["records"], [])
+        self.assertTrue(board["candidates"])
+        self.assertEqual(board["candidates"][0]["retrieval"]["tool"], "search_recordings")
 
     # 15a. external retrieval is denied by the default policy; local-only answer still works
     def test_external_disabled_by_default(self):
@@ -299,6 +337,8 @@ class FeedbackLoopTests(OrchestratorTestCase):
             submit_tool([self.ref("lecture", 0.0, 8.0)]),
             {"sufficient": True, "confidence": "MED",
              "answer": "The discount factor controls how much future rewards matter (local evidence only).",
+             "claims": [claim("the discount factor controls how much future rewards matter",
+                              evidence=[evidence_id("lecture", 0.0, 8.0)])],
              "citations": [evidence_id("lecture", 0.0, 8.0)]},
         ])
         self.assertEqual(out["result"]["status"], "answered")
@@ -315,6 +355,7 @@ class FeedbackLoopTests(OrchestratorTestCase):
              "arguments": {"query": "discount factor", "host": "en.wikipedia.org"}},
             submit_tool([self.ref("lecture", 0.0, 8.0)]),
             {"sufficient": True, "confidence": "MED", "answer": "Local-only answer.",
+             "claims": [claim("the lecture defined the discount factor", evidence=[evidence_id("lecture", 0.0, 8.0)])],
              "citations": [evidence_id("lecture", 0.0, 8.0)]},
         ], policy=policy)
         trace_events = [json.loads(line) for line in self.read_trace(out["directory"]).splitlines()]
@@ -338,6 +379,7 @@ class FeedbackLoopTests(OrchestratorTestCase):
                 search_tool("budget friday", "business"),
                 submit_tool([self.ref("business", 0.0, 5.0)]),
                 {"sufficient": True, "confidence": "MED", "answer": "Friday.",
+                 "claims": [claim("the budget is due Friday", evidence=[evidence_id("business", 0.0, 5.0)])],
                  "citations": [evidence_id("business", 0.0, 5.0)]},
             ],
             fail_at=0,
@@ -354,6 +396,7 @@ class FeedbackLoopTests(OrchestratorTestCase):
             submit_tool([self.ref("business", 0.0, 5.0)]),
             {"sufficient": True, "confidence": "HIGH",
              "answer": "The budget was tripled to a million dollars.",  # not supported by the citation
+             "claims": [claim("the budget was tripled to a million dollars", status="unsupported")],
              "citations": ["dead" * 3]},  # not on the board
         ])
         self.assertEqual(out["result"]["status"], "partial")
@@ -368,6 +411,7 @@ class FeedbackLoopTests(OrchestratorTestCase):
             search_tool("budget revised friday", "business"),
             submit_tool([self.ref("business", 0.0, 5.0)]),
             {"sufficient": True, "confidence": "HIGH", "answer": "Budget promised for Friday.",
+             "claims": [claim("the budget was promised for Friday", evidence=[evidence_id("business", 0.0, 5.0)])],
              "citations": [evidence_id("business", 0.0, 5.0)]},
         ]
         quiet = self.run_scenario(list(responses))
@@ -394,6 +438,7 @@ class ProviderTests(unittest.TestCase):
             search_tool("budget", "business"),
             submit_tool([{"source_id": "business", "start": 0.0, "end": 5.0}]),
             {"sufficient": True, "confidence": "MED", "answer": "Friday.",
+             "claims": [claim("the budget is due Friday", evidence=[evidence_id("business", 0.0, 5.0)])],
              "citations": [evidence_id("business", 0.0, 5.0)]},
         ])
         orchestrator = AgentOrchestrator(provider, corpus(), state_root=self.state)
@@ -420,6 +465,7 @@ class ModelBudgetTests(OrchestratorTestCase):
             "archivist_turn": [search_tool("budget friday", "business"),
                                submit_tool([self.ref("business", 0.0, 5.0)])],
             "verifier_pass": {"sufficient": True, "confidence": "HIGH", "answer": "Friday.",
+                              "claims": [claim("the budget is due Friday", evidence=[evidence_id("business", 0.0, 5.0)])],
                               "citations": [evidence_id("business", 0.0, 5.0)]},
         }, **kwargs)
 
@@ -495,6 +541,7 @@ class ModelBudgetTests(OrchestratorTestCase):
             "archivist_turn": [dict(bad), dict(bad), dict(bad), dict(bad), dict(bad), dict(bad),
                                submit_tool([self.ref("business", 0.0, 5.0)])],
             "verifier_pass": {"sufficient": True, "confidence": "MED", "answer": "Friday.",
+                              "claims": [claim("the budget is due Friday", evidence=[evidence_id("business", 0.0, 5.0)])],
                               "citations": [evidence_id("business", 0.0, 5.0)]},
         })
         out = self.orch(provider, config={"max_decisions_per_round": 6, "max_tool_calls": 1}).run("budget?")

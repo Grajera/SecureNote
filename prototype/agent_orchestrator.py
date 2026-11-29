@@ -12,6 +12,14 @@ model decisions. Boundaries enforced here:
   clock, per-decision model attempts + token escalations + repairs + wall
   clock, tool attempt budget, tool execution budget, external calls.
   Exhaustion produces an explicit state, not a hang.
+- Investigation and selection are separate budgets (PA3 P3, S3 fix): the
+  per-round cap covers TOOL decisions, so running out of tool calls cannot
+  silently destroy a productive investigation. Passages returned by
+  authorized retrieval tools are preserved as candidates at once; a
+  wrap-up turn then lets the Archivist still select from what it found.
+- Claim policy is deterministic over the Verifier's own declared statuses
+  (see agent_grounding): a conflicting claim without valid resolution
+  grounds is never published as definitive.
 - Traces are content-free by default; question text, answers and excerpts
   enter the log only when content_logging=True (synthetic evaluation mode).
 """
@@ -26,6 +34,7 @@ from uuid import uuid4
 
 from .agent_corpus import CorpusError
 from .agent_evidence import BoardError, EvidenceBoard
+from .agent_grounding import downgrade, evaluate_claims
 from .agent_llm import ModelProvider, ProviderError
 from .agent_messages import make_message, validate_message
 from .agent_roles import (
@@ -41,7 +50,7 @@ from .transfer import atomic_json
 
 DEFAULT_CONFIG = {
     "max_rounds": 2,           # initial round + bounded feedback rounds
-    "max_decisions_per_round": 4,
+    "max_decisions_per_round": 4,   # TOOL decisions; selection is not charged
     "max_agent_calls": 12,     # total model decision calls across the task
     "max_tool_calls": 6,       # authorized executions per task
     "max_external_calls": 1,
@@ -55,9 +64,15 @@ DEFAULT_CONFIG = {
     "max_model_attempts": 4,
     "model_deadline_seconds": 150.0,
     "model_call_timeout": 60.0,
+    # candidate preservation (PA3 P3): passages captured per retrieval call
+    "candidate_capture_limit": 12,
 }
 
 ABSTAIN_ANSWER = "I could not ground an answer in the available evidence."
+# Retrieval tools whose successful results are validated passages of the
+# corpus: their output is preserved as CANDIDATES even if the Archivist
+# never selects it (the S3 coordination fix).
+RETRIEVAL_TOOLS = ("search_recordings", "read_window")
 
 
 class Trace:
@@ -76,16 +91,23 @@ class Trace:
             log.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")
 
 
-def make_external_record(host, query, excerpt):
+def make_external_record(host, query, excerpt, url=None, title=None):
     """Build the board record for a successful external fetch. The identity
-    is derived from (host, query); the excerpt is sanitized text. Extracted
-    so the eval harness exercises the identical production path."""
-    return {
-        "evidence_id": hashlib.sha256(("ext:" + host + ":" + query).encode("utf-8")).hexdigest()[:12],
+    is derived from (host, query, url) so two pages from one lookup stay
+    distinct; the excerpt is sanitized text. Extracted so the eval harness
+    exercises the identical production path."""
+    identity = "ext:" + host + ":" + query + ":" + (url or "")
+    record = {
+        "evidence_id": hashlib.sha256(identity.encode("utf-8")).hexdigest()[:12],
         "source_type": "external",
         "source_id": "ext:" + host + "/" + hashlib.sha256(query.encode("utf-8")).hexdigest()[:8],
         "excerpt": excerpt,
     }
+    if url:
+        record["url"] = str(url)[:300]
+    if title:
+        record["title"] = str(title)[:200]
+    return record
 
 
 def neutralize_external(text):
@@ -151,7 +173,13 @@ class AgentOrchestrator:
             issues.append("routing_defaulted:" + error.kind)
 
         verdict = None
+        grounding = None
         rounds_used = 0
+        submitted_any = False
+        rounds_without_submit = []
+        round_cap_denials = []
+        verifier_contract = "ok"
+        reviewed_ids = set()
         for round_number in range(1, self.config["max_rounds"] + 1):
             rounds_used = round_number
             task_message = make_message(
@@ -164,12 +192,22 @@ class AgentOrchestrator:
             dispatcher = registry.dispatcher("archivist", task_id, budget)
             observations = []
             submitted = False
-            for _ in range(self.config["max_decisions_per_round"]):
+            tool_decisions = 0
+            cap = int(self.config["max_decisions_per_round"])
+            # The cap bounds TOOL decisions; selecting evidence is
+            # administrative, so once the tool budget for the round is spent
+            # there is one more turn in which only a selection is possible.
+            # This is the S3 coordination fix: a productive investigation no
+            # longer disappears because the model never got to publish it.
+            # Which passages to select is still the model's decision, and
+            # max_agent_calls still bounds the whole task.
+            while True:
+                tools_open = tool_decisions < cap
                 try:
                     decision = budgeted(
                         archivist_decide, self.provider, question, route, dispatcher,
                         observations, budget.max_tool_calls - budget.tool_calls, trace,
-                        self._model_budget(),
+                        self._model_budget(), tools_open=tools_open,
                     )
                 except ProviderError as error:
                     return self._fail(directory, task_id, issues, board, budget, trace,
@@ -178,7 +216,7 @@ class AgentOrchestrator:
                     accepted, rejected = self._materialize(decision.get("evidence", []), board, trace)
                     issues += ["evidence_rejected"] * rejected
                     trace.event("evidence_submit", "result", round=round_number,
-                                accepted=accepted, rejected=rejected,
+                                accepted=accepted, rejected=rejected, wrap_up=not tools_open,
                                 evidence_ids=[record["evidence_id"] for record in board.view()])
                     submitted = True
                     for gap in decision.get("gaps", []):
@@ -186,6 +224,18 @@ class AgentOrchestrator:
                     break
                 tool = decision.get("tool", "")
                 arguments = decision.get("arguments", {})
+                if not tools_open:
+                    # Wrap-up turn tried to keep investigating: gated by the
+                    # orchestrator, executed by nobody. What it already found
+                    # is still on the board as candidates.
+                    round_cap_denials.append({"round": round_number, "tool": str(tool)[:60]})
+                    trace.event("tool_call", "denied", role="orchestrator", tool=tool,
+                                error="round_tool_cap_reached", round=round_number)
+                    break
+                # This turn spent one of the round's investigation decisions.
+                # Charged on the attempt, not on success: a denied or failing
+                # call must not be retryable forever inside one round.
+                tool_decisions += 1
                 # op_id (idempotency key for write tools) comes from the
                 # validated call arguments, never from the agent's identity.
                 outcome = dispatcher.call(tool, arguments, arguments.get("op_id"))
@@ -195,14 +245,25 @@ class AgentOrchestrator:
                     # the model can never author an external record.
                     host = decision.get("arguments", {}).get("host", "")
                     query = decision.get("arguments", {}).get("query", "")
+                    payload = outcome.get("result") if isinstance(outcome.get("result"), dict) else {}
+                    best = (payload.get("results") or [{}])[0]
                     excerpt = neutralize_external(
-                        json.dumps(outcome.get("result"), ensure_ascii=False)
+                        best.get("excerpt") or json.dumps(payload, ensure_ascii=False)
                     )
-                    record = make_external_record(host, query, excerpt)
+                    record = make_external_record(host, query, excerpt,
+                                                  url=best.get("url"), title=best.get("title"))
                     try:
                         board.add_external(record, host)
                     except BoardError:
                         issues.append("external_evidence_rejected")
+                    trace.event("external_fetch", "stored", round=round_number, host=host,
+                                result_count=len(payload.get("results") or []),
+                                url_present=bool(best.get("url")),
+                                excerpt_chars=len(excerpt),
+                                breaker=(payload.get("retrieval") or {}).get("breaker"))
+                elif outcome["ok"] and tool in RETRIEVAL_TOOLS:
+                    self._preserve_candidates(outcome, tool, arguments, board, trace,
+                                              round_number, issues)
                 observations.append({
                     "tool": tool,
                     "ok": outcome["ok"],
@@ -211,27 +272,59 @@ class AgentOrchestrator:
                 })
             if not submitted:
                 issues.append("no_evidence_submitted_round_%d" % round_number)
+                rounds_without_submit.append(round_number)
+            else:
+                submitted_any = True
 
-            if not board.records:
+            # A Verifier is worth consulting whenever ANY validated evidence
+            # exists — the P2 behavior (empty board -> verdict skipped ->
+            # feedback never fired) was the observed S3 failure.
+            reviewed = board.verifier_view()
+            reviewed_flat = reviewed["selected"] + reviewed["candidates"]
+            reviewed_ids = {record["evidence_id"] for record in reviewed_flat}
+            if not reviewed_flat:
                 verdict = None
+                trace.event("verdict", "skipped", reason="no_evidence_retrieved",
+                            round=round_number)
             else:
                 try:
                     verdict = budgeted(
-                        verifier_verdict, self.provider, question, board.view(),
+                        verifier_verdict, self.provider, question, reviewed,
                         round_number, trace, self._model_budget(),
                     )
+                    validate(verdict, VERDICT_SCHEMA, "verdict")
                 except ProviderError as error:
-                    return self._fail(directory, task_id, issues, board, budget, trace,
-                                      "verifier", error, tool_stats=registry.stats)
-                validate(verdict, VERDICT_SCHEMA, "verdict")
-                trace.event(
-                    "verdict", "result", round=round_number,
-                    sufficient=verdict["sufficient"], confidence=verdict["confidence"],
-                    answer_length=len(verdict["answer"]), citations=len(verdict.get("citations", [])),
-                    **({"answer": verdict["answer"]} if self.content_logging else {}),
-                )
+                    if error.kind not in ("schema", "parse"):
+                        return self._fail(directory, task_id, issues, board, budget, trace,
+                                          "verifier", error, tool_stats=registry.stats)
+                    # Model noncompliance with the grounding contract is not
+                    # an infrastructure failure: keep the evidence, publish
+                    # nothing invented, and say what could not be judged.
+                    verifier_contract = "unmet:" + error.kind
+                    issues.append("verifier_contract_unmet:" + error.kind)
+                    verdict, grounding = None, None
+                except SchemaError as error:
+                    verifier_contract = "unmet:schema"
+                    issues.append("verifier_contract_unmet:schema")
+                    verdict, grounding = None, None
+                if verdict is not None:
+                    grounding = evaluate_claims(verdict.get("claims", []), reviewed_flat,
+                                                round_number)
+                    issues += grounding["issues"]
+                    trace.event(
+                        "verdict", "result", round=round_number,
+                        sufficient=verdict["sufficient"], confidence=verdict["confidence"],
+                        answer_length=len(verdict["answer"]),
+                        citations=len(verdict.get("citations", [])),
+                        claims=len(verdict.get("claims", [])),
+                        conflicts=grounding["conflicts"],
+                        resolved_conflicts=grounding["resolved_conflicts"],
+                        definitive=grounding["definitive"],
+                        selected=len(reviewed["selected"]), candidates=len(reviewed["candidates"]),
+                        **({"answer": verdict["answer"]} if self.content_logging else {}),
+                    )
 
-            if verdict and verdict["sufficient"]:
+            if verdict and verdict["sufficient"] and grounding and grounding["definitive"]:
                 break
             request = (verdict or {}).get("request")
             if not request or round_number >= self.config["max_rounds"]:
@@ -249,8 +342,15 @@ class AgentOrchestrator:
                         query_count=len(request["queries"]))
 
         # Publication is the orchestrator's alone; the verdict only proposes.
+        limitations = []
         if verdict is None:
             status, answer, confidence, citations = "abstain", ABSTAIN_ANSWER, "LOW", []
+            if verifier_contract != "ok":
+                limitations.append(
+                    "the Verifier never produced its required claim grounding (%s), so "
+                    "nothing on the board was judged" % verifier_contract.split(":", 1)[-1])
+            if not reviewed_ids:
+                limitations.append("no evidence was retrieved, so there was nothing to judge")
         elif not verdict["sufficient"]:
             status = "abstain" if not verdict["answer"] else "partial"
             answer = verdict["answer"] or ABSTAIN_ANSWER
@@ -266,14 +366,78 @@ class AgentOrchestrator:
                 status, answer, confidence = "partial", verdict["answer"], "LOW"
             else:
                 status, answer, confidence = "answered", verdict["answer"], verdict["confidence"]
+
+        # Deterministic limits, downgrade-only. Two independent sources: the
+        # grounding policy over the Verifier's own claim statuses, and the
+        # investigation status (did the Archivist actually select anything).
+        investigation_complete = bool(submitted_any)
+        if verdict is not None and grounding is not None:
+            confidence = downgrade(confidence, grounding["confidence_cap"])
+            if not grounding["definitive"]:
+                limitations.append("a claim was left conflicting or unsupported: no single value "
+                                   "is presented as settled for it")
+                if status == "answered":
+                    status = "partial"
+            if grounding["conflicts"] and not grounding["resolved_conflicts"]:
+                limitations.append("records disagree and no cited source resolves it: the answer "
+                                   "must name both sides")
+            missing_sides = []
+            for entry in grounding["claim_audit"]:
+                support, against = entry.get("support_ids") or [], entry.get("contradicting_ids") or []
+                if entry.get("grounds") == "valid" and support and against:
+                    if not (set(citations) & set(support)) or not (set(citations) & set(against)):
+                        missing_sides.append(entry["claim"][:60])
+            if missing_sides:
+                issues.append("resolved_conflict_sides_uncited")
+                confidence = downgrade(confidence, "MED")
+                limitations.append("a resolved conflict must cite both sides; uncited for: %s"
+                                   % "; ".join(missing_sides))
+        if citations and not (set(citations) & board.ids()):
+            issues.append("answer_rests_on_unvetted_candidates")
+            confidence = downgrade(confidence, "MED")
+            limitations.append("the answer cites only passages the Archivist retrieved but never "
+                               "selected, so they are unvetted")
+        if not investigation_complete:
+            issues.append("incomplete_investigation")
+            if reviewed_ids:
+                confidence = downgrade(confidence, "MED")
+                limitations.append("the Archivist never submitted a selection (rounds without "
+                                   "submit: %s); conclusions rest on retrieved-but-unvetted "
+                                   "passages" % rounds_without_submit)
+        if round_cap_denials:
+            limitations.append("the round tool budget ran out while the Archivist was still "
+                               "requesting tools (%d gated)" % len(round_cap_denials))
+
         final_message = make_message(
             "orchestrator", "user", "final_response", task_id, rounds_used,
-            {"status": status, "answer": answer, "confidence": confidence, "citations": citations},
+            {"status": status, "answer": answer, "confidence": confidence, "citations": citations,
+             "limitations": limitations[:8], "incomplete_investigation": not investigation_complete},
         )
         self._trace_message(trace, final_message, self.content_logging)
-        return self._result(directory, task_id, status, answer, confidence, citations,
-                            issues, board, budget, trace, rounds_used=rounds_used,
-                            tool_stats=registry.stats)
+        return self._result(
+            directory, task_id, status, answer, confidence, citations,
+            issues, board, budget, trace, rounds_used=rounds_used,
+            tool_stats=registry.stats,
+            investigation={
+                "complete": investigation_complete,
+                "reason": "archivist_submitted" if investigation_complete else "no_selection",
+                "rounds_without_submit": rounds_without_submit,
+                "round_tool_cap_denials": len(round_cap_denials),
+                "selected_count": len(board.records),
+                "candidate_count": len(board.candidates),
+                "dropped_candidates": board.dropped_candidates,
+            },
+            ledger={
+                "candidate_ids": sorted(board.candidate_ids()),
+                "selected_ids": sorted(board.ids()),
+                "reviewed_ids": sorted(reviewed_ids),
+                "cited_ids": list(citations),
+                "cited_candidates": sorted(set(citations) & board.candidate_ids()),
+            },
+            grounding=grounding,
+            limitations=limitations[:8],
+            verifier_contract=verifier_contract,
+        )
 
     def _model_budget(self):
         cfg = self.config
@@ -296,8 +460,12 @@ class AgentOrchestrator:
             ("archivist",),
         ))
         registry.add(ToolSpec(
+            # Cross-recording retrieval (PA3 P3): the whole library is in
+            # scope by default, one recording when source_id is given, and a
+            # date range when the question is about "today" / "this week".
             "search_recordings",
-            lambda query, source_id=None, limit=5: corpus.search(query, source_id, limit),
+            lambda query, source_id=None, limit=5, since=None, until=None: corpus.search(
+                query, source_id, limit, since, until),
             {
                 "type": "object",
                 "additionalProperties": False,
@@ -306,13 +474,16 @@ class AgentOrchestrator:
                     "query": {"type": "string", "minLength": 1, "maxLength": 512},
                     "source_id": {"type": "string", "minLength": 1, "maxLength": 80},
                     "limit": {"type": "integer", "minimum": 1, "maximum": 10},
+                    "since": {"type": "string", "pattern": r"\d{4}-\d{2}-\d{2}"},
+                    "until": {"type": "string", "pattern": r"\d{4}-\d{2}-\d{2}"},
                 },
             },
             ("archivist",),
         ))
         registry.add(ToolSpec(
             "read_window",
-            lambda source_id, start, end: corpus.window(source_id, start, end),
+            lambda source_id, start, end, context=False: corpus.window(
+                source_id, start, end, context),
             {
                 "type": "object",
                 "additionalProperties": False,
@@ -321,6 +492,9 @@ class AgentOrchestrator:
                     "source_id": {"type": "string", "minLength": 1, "maxLength": 80},
                     "start": {"type": "number", "minimum": 0, "maximum": 7201},
                     "end": {"type": "number", "minimum": 0, "maximum": 7201},
+                    # One passage of surrounding context on each side: "that
+                    # one" and "as I said" need the neighbouring line.
+                    "context": {"type": "boolean"},
                 },
             },
             ("archivist",),
@@ -366,6 +540,50 @@ class AgentOrchestrator:
         ))
         return registry
 
+    def _preserve_candidates(self, outcome, tool, arguments, board, trace, round_number, issues):
+        """Auto-preserve validated passages from authorized retrieval tools.
+
+        Productive investigation is separated from administrative
+        publication (the S3 fix): a passage the Archivist successfully
+        retrieved must not vanish because its decision budget ran out. Each
+        hit is re-materialized through the corpus — so the text and
+        timestamps are still corpus-authoritative and the model can author
+        nothing — and lands in the candidate tier, never as selected.
+        """
+        result = outcome.get("result")
+        if not isinstance(result, list):
+            return 0
+        limit = int(self.config["candidate_capture_limit"])
+        preserved = rejected = 0
+        for passage in result[:limit]:
+            if not isinstance(passage, dict):
+                continue
+            ref = {
+                # read_window results do not repeat source_id; the validated
+                # call arguments supply it. search results carry their own.
+                "source_id": passage.get("source_id") or arguments.get("source_id"),
+                "start": passage.get("start"),
+                "end": passage.get("end"),
+            }
+            try:
+                record = self.corpus.materialize_evidence(ref)
+            except (CorpusError, KeyError, TypeError):
+                rejected += 1
+                continue
+            try:
+                if board.add_candidate(record, tool=tool, score=passage.get("score"),
+                                       round_number=round_number):
+                    preserved += 1
+            except BoardError:
+                rejected += 1
+        if rejected:
+            issues.append("candidate_materialize_rejected:%d" % rejected)
+        trace.event("evidence_candidate", "stored", round=round_number, tool=tool,
+                    preserved=preserved, rejected=rejected,
+                    candidate_count=len(board.candidates),
+                    dropped_total=board.dropped_candidates)
+        return preserved
+
     def _save_note(self, directory, note, op_id):
         atomic_json(directory / ("note-" + op_id + ".json"), {"note": note})
         return {"stored": op_id}
@@ -386,7 +604,11 @@ class AgentOrchestrator:
         return accepted, rejected
 
     def _ground_citations(self, verdict, board, issues):
-        citations = [c for c in verdict.get("citations", []) if c in board.ids()]
+        # Citations may point at candidates too: they are validated corpus
+        # evidence, so citing one is not fabrication — but the ledger and a
+        # confidence cap keep "the Archivist never vouched for this" visible.
+        allowed = board.all_ids()
+        citations = [c for c in verdict.get("citations", []) if c in allowed]
         if len(citations) != len(verdict.get("citations", [])):
             issues.append("citation_not_on_board")
         if verdict["answer"] and not citations:
@@ -408,15 +630,17 @@ class AgentOrchestrator:
                             board, budget, trace, tool_stats=tool_stats)
 
     def _result(self, directory, task_id, status, answer, confidence, citations, issues,
-                board, budget, trace, rounds_used=1, tool_stats=None):
+                board, budget, trace, rounds_used=1, tool_stats=None, investigation=None,
+                ledger=None, grounding=None, limitations=(), verifier_contract="ok"):
         result = {
-            "schema_version": "1.0",
+            "schema_version": "1.1",
             "task_id": task_id,
             "status": status,
             "answer": answer,
             "confidence": confidence,
             "citations": citations,
             "issues": issues,
+            "limitations": list(limitations),
             "rounds_used": rounds_used,
             "budget_used": {
                 "tool_calls": budget.tool_calls,
@@ -426,8 +650,23 @@ class AgentOrchestrator:
             "tool_stats": tool_stats or {},
             "model": {"provider": self.provider.name, "real_inference": self.provider.real_inference},
             "evidence_count": len(board.records),
+            # The four evidence tiers, kept explicitly separate (PA3 P3):
+            # retrieved / selected / shown to the Verifier / cited.
+            "investigation": investigation or {"complete": False, "reason": "not_started"},
+            "evidence_ledger": ledger or {},
+            "grounding": {
+                "verifier_contract": verifier_contract,
+                "definitive": bool(grounding and grounding["definitive"]),
+                "conflicts": grounding["conflicts"] if grounding else 0,
+                "resolved_conflicts": grounding["resolved_conflicts"] if grounding else 0,
+                "confidence_cap": grounding["confidence_cap"] if grounding else "HIGH",
+                "claim_audit": grounding["claim_audit"] if grounding else [],
+            },
             "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         }
         atomic_json(directory / "result.json", result)
-        trace.event("task", "finished", status=status, confidence=confidence)
+        trace.event("task", "finished", status=status, confidence=confidence,
+                    definitive=bool(grounding and grounding["definitive"]),
+                    conflicts=grounding["conflicts"] if grounding else 0,
+                    candidates=len(board.candidates), selected=len(board.records))
         return {"directory": str(directory), "result": result}
