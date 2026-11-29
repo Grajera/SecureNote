@@ -546,6 +546,16 @@ class ProviderClassificationTests(unittest.TestCase):
                 self.provider().complete(system="s", user="u", schema=self.ROUTE_SCHEMA_LOCAL)
         self.assertEqual(caught.exception.kind, "schema")
 
+    def test_explicit_null_model_falls_back_to_configured(self):
+        # defensive pin: a server replying with "model": null must never
+        # put a null model id into results/traces
+        body = self.body('{"route": "LOCAL"}')
+        body["model"] = None
+        with self.canned(body):
+            result = self.provider().complete(system="s", user="u",
+                                              schema=self.ROUTE_SCHEMA_LOCAL)
+        self.assertEqual(result["model"], "test-model")
+
     def test_reasoning_content_never_surfaces_and_tokens_tracked_separately(self):
         body = self.body('{"route": "LOCAL"}',
                          reasoning="PRIVATE-THOUGHT-KEEP-OUT chain of thought",

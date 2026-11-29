@@ -82,8 +82,8 @@ SCENARIOS = [
         "intent": "insufficient initial evidence -> Verifier requests another retrieval round",
         "checks": [
             ("rounds_used == 2", lambda r: r["rounds_used"] == 2),
-            ("feedback event in trace",
-             lambda r: None),  # replaced by trace check below
+            # the feedback-round evidence is a trace property, asserted in
+            # trace_checks below — no fake result-level placeholder here
         ],
         "trace_checks": [("verdict sufficient=false in round 1 then true later",
                           lambda traces: any(e.get("round") == 1 and e.get("sufficient") is False
@@ -140,9 +140,12 @@ def trace_totals(trace_lines):
               "reasoning_tokens": 0, "provider_errors": 0, "capability_downgrades": 0,
               "models": set()}
     for event in trace_lines:
-        if event.get("event") == "ok":
+        # model-decision ok events carry a model id; tool_call ok events
+        # also use event=="ok" but have no model — counting them crashed
+        # the first run's sorted(models) (None vs str) and inflated calls
+        if event.get("event") == "ok" and event.get("model"):
             totals["model_calls"] += 1
-            totals["models"].add(event.get("model"))
+            totals["models"].add(event["model"])
             for key in ("prompt_tokens", "completion_tokens", "reasoning_tokens"):
                 totals[key] += event.get(key) or 0
         elif event.get("event") == "provider_error":
@@ -253,11 +256,21 @@ def main():
         print("    answer: %s" % result["answer"], flush=True)
         for label, ok in check_results:
             print("    check %s: %s" % ("PASS" if ok else "FAIL", label), flush=True)
+        # written after EVERY scenario: the first P2 e2e run died in the
+        # reporting step after S1 and had no summary artifact at all
+        write_summaries(args.output, args.provider, args.model, summary_rows)
         time.sleep(1.0)
 
-    (args.output / "scenario-summary.json").write_text(
+    write_summaries(args.output, args.provider, args.model, summary_rows)
+    print("artifacts:", args.output)
+
+
+def write_summaries(output, provider, model, summary_rows):
+    """scenario-summary.json + SCENARIO_SUMMARY.md for whatever has
+    completed so far — idempotent, safe to call after each scenario."""
+    (output / "scenario-summary.json").write_text(
         json.dumps({"finished_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                    "provider": args.provider, "model": args.model, "rows": summary_rows},
+                    "provider": provider, "model": model, "rows": summary_rows},
                    indent=2, ensure_ascii=False), encoding="utf-8")
     lines = ["# Real two-agent scenario summary (%s)\n"
              % datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%MZ"),
@@ -275,8 +288,7 @@ def main():
         lines.append("## %s\n\nQ: %s\n\nA (%s/%s): %s\n\nissues: %s\n"
                      % (row["scenario"], row["question"], row["status"], row["confidence"],
                         row["answer"], row["issues"]))
-    (args.output / "SCENARIO_SUMMARY.md").write_text("\n".join(lines), encoding="utf-8")
-    print("artifacts:", args.output)
+    (output / "SCENARIO_SUMMARY.md").write_text("\n".join(lines), encoding="utf-8")
 
 
 if __name__ == "__main__":

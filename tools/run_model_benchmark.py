@@ -466,7 +466,21 @@ def aggregate(rows):
         for kind in row["attempts"]:
             kinds[kind] = kinds.get(kind, 0) + 1
     summary["attempt_kind_histogram"] = kinds
-    summary["final_schema_valid"] = pass_rate(rows)
+    # BUG FIX 2026-11-29: this line was `pass_rate(rows)` — i.e. the SEMANTIC
+    # pass rate mislabeled as final_schema_valid (runs A/B raw summaries
+    # carry the mislabeled field; their rows are correct and immutable).
+    # The pre-registered metric is: did the decision payload ultimately
+    # validate against the requested schema (after bounded repair)?
+    schema_ok = sum(1 for row in rows if row.get("final_schema_valid") is True)
+    summary["final_schema_valid"] = {
+        "count": schema_ok,
+        "denominator": len(rows),
+        "percent": percent(schema_ok, len(rows)),
+        "denominator_note": "all cases, including transport failures "
+                            "(pre-registered denominator: every case must "
+                            "end with a schema-valid payload)",
+    }
+    summary["overall_semantic_pass"] = pass_rate(rows)
     summary["by_dimension"] = {}
     for dimension in sorted({row["dimension"] for row in rows}):
         summary["by_dimension"][dimension] = pass_rate(

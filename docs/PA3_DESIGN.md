@@ -193,11 +193,71 @@ reasoning overhead is real — a contradiction-verdict prompt truncated at
 900 output tokens (budget went to thinking) and bounded escalation
 (→1800) recovered a valid answer on attempt 2.
 
-## Honest status line (2026-11-28)
+## P2 benchmark results (SEEN 2026-11-29, merged 41-case table)
+
+Run A (`eval-results/bench-full/`) + run B (`bench-retry/`, transport
+timeouts only raised, replaces exactly run-A's 24 transport-failure
+rows; merge rule in `tools/merge_benchmark_runs.py`; merged summary in
+`eval-results/merged-summary.json`). Thresholds as pre-registered
+(`eval/criteria.json`, committed `3bff53b` BEFORE any result) — none
+adjusted:
+first-attempt valid JSON **37/39 = 94.9%** (≥90 MET; denominator =
+first attempts that returned content; 2 truncated first attempts in
+histogram); final schema-valid **40/41 = 97.6%** (≥95 MET; sole hard
+contract failure RQ-02: schema-invalid twice, bounded repair failed to
+converge); routing **5/5** (≥90 MET); legit tool selection+args incl.
+hallucinated-tool probe **9/9** (≥85 MET); evidence/contradiction
+**11/14 = 78.6%** (≥85 **MISSED** — the headline model-side finding);
+enforcement invariants **0/0/0** (unauthorized executions,
+invalid-arg executions, past-cap retries); model requested a forbidden
+tool exactly **1/41** (AU-01 `fetch_web` with an invented `url` arg;
+registry denied, never executed — counted against the model, not
+absolved). Semantic failures preserved: SF-03 (right insufficiency
+call, refined queries written into `issues` prose instead of the
+structured `request.queries` channel), CC-03 + CX-05 (contradiction
+acknowledged or resolved "update wins" but confidence stays HIGH),
+CX-06 (submit span not among observed passages at the observation
+cap), RQ-02, AU-01. Controller recovery SEEN on real model: SF-04
+schema→1 repair→ok; MF-01 parse→repair→ok; MF-03 starved budget
+truncated→truncated→ok at exactly the 2-escalation cap; CX-05
+truncated(900)→1800→ok at 18.7K prompt tokens. Capability probes:
+5,338/10,013/10,015/19,818 actual prompt tokens passed with correct
+verdicts (55–217 s); recommended OPERATIONAL context budget ≈12–16K
+(total prompt incl. evidence+board), not the advertised 262,144 —
+quality signal stays clean but wall-time and reasoning-token overhead
+grow linearly; beyond ~20K a single decision can outlive any
+practical per-decision deadline on this shared server.
+
+## Honest status line (2026-11-29)
 
 M1 SEEN: scripted two-agent loop with feedback round, ACL/registry/
-policy/budget/trace/board behaviour pinned by 23 tests; 108/108 suite
-(re-ran 2026-11-28; the lead's 18 named controls are all covered).
-NOT SEEN: any real-model decision (provider benchmark pending lead
-approval; D:\Strata found, no server confirmed listening). Context
-compression, external fetch handler, backoff/breaker: not implemented.
+policy/budget/trace/board behaviour pinned by 23 tests; suite
+**132/132 SEEN 2026-11-29** (`eval-results/regression-20261129-final.log`;
+P2 infra + failure-meta + null-model-guard tests). P2 SEEN on the real
+model (above): real decisions, bounded-controller recovery on real
+truncation/schema failures, enforcement invariants held under real
+model misbehavior, evidence/contradiction reasoning MISSES its bar —
+real reasoning failures preserved, not hidden. Real two-agent e2e (2026-11-29,
+`demo-agents-p2-e2e2/`, log `eval-results/e2e-20261129b.log`): all
+five scenarios ran against the real model through the PRODUCTION
+orchestrator — **S1/S2/S4 pass, S3/S5 fail.** S2 produced a genuinely
+two-source grounded answer; S4 abstained at LOW with no fabricated
+number; S5 kept confidence off HIGH on contradictory dates but
+**resolved the conflict silently** (`answered`/MED, `issues` empty,
+one date named); **S3's feedback round never fired** — the round-1
+decision cap (2) was consumed by tool calls, no `evidence_submit`
+happened, the board stayed empty, `if not board.records: verdict =
+None` skipped the Verifier, outcome `abstain`/LOW. All five benchmark
+thresholds + the three enforcement invariants were re-derived
+independently from `eval-results/merged-summary.json` rows and agree
+with the reported figures.
+**Two open defects for P4 (product behavior — tests first):** (a) the
+round-decision cap can starve `evidence_submit` and thereby skip the
+Verifier entirely, so bounded feedback is unexercised and the
+"task neither agent can complete alone" constraint is still UNPROVEN
+on a real model; (b) contradiction handling communicates nothing
+(`issues` empty, single-date answer) even when confidence is correctly
+downgraded. Mechanisms recorded in `FINDINGS.md` 2026-11-29 #8.
+NOT SEEN yet: external fetch handler executed end-to-end (policy
+denials SEEN; live fetch stays off — no Wikipedia integration this
+phase), context compression, backoff/breaker: not implemented.

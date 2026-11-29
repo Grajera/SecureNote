@@ -308,7 +308,12 @@ class OpenAICompatibleProvider(ModelProvider):
             raise ProviderError("schema", str(error)) from error
         return {
             "data": data,
-            "model": body.get("model", self.model),
+            # `or` not get(key, default): defensive — a server replying
+            # with explicit "model": null must not push a null model id
+            # into results/traces (the 2026-11-29 e2e crash turned out to
+            # be tool_call events lacking "model", fixed in the demo's
+            # trace totals; this guard closes the provider-side variant)
+            "model": body.get("model") or self.model,
             "usage": _usage_from_openai_style(body.get("usage")),
             "latency_ms": latency_ms,
             "capability_downgraded": False,
