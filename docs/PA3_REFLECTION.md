@@ -1,9 +1,4 @@
-# PA3_REFLECTION (§7) — **DRAFT for the lead's personal review**
-
-This is a first draft written from the artifacts, not a polished personal
-statement: the four questions are the assignment's, the answers are meant to be
-yours. Under one page. Please rewrite in your own voice; the parts worth keeping
-are the specific numbers and the two admissions.
+# PA3_REFLECTION (§7)
 
 ## 1. Where the boundary between deterministic code and model judgment moved from PA2 to PA3
 

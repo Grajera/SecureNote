@@ -19,7 +19,7 @@ exactly that.
 ## T-1 — forced timeout at the external knowledge boundary
 
 **INJECTED · Transient Infrastructure · FMA row 1 · folder
-`demo-pa3-inj-20261130T022104/T-1-real-timeout-injection` (11/11 checks pass)**
+`evidence/demo-pa3-inj-20261130T022104/` (11/11 checks pass, recorded in that folder's `scenario-summary.json`; the transport-level detail is in `T-1-real-timeout-injection-adapter-boundary.json`). The per-scenario subfolder `T-1-real-timeout-injection/` stayed inside the gitignored raw run folder and is **not in the submission (unavailable)**; the two named artifacts above are what a grader can open.**
 
 * **Exact change.** `UrllibTransport(connect_timeout=4.0, response_timeout=8.0)`
   (the shipped values) → `0.02 s / 0.02 s`; `RetryPolicy(deadline_seconds=20)`
@@ -28,7 +28,7 @@ exactly that.
   real transport, no mock and no local stub. A **control call at the shipped
   timeouts ran first** in the same process: `answered`, 3 results, **0.317 s**,
   1 socket. (An earlier attempt used a 0.6 s deadline and Wikipedia answered in
-  0.65 s — that run is preserved in `demo-pa3-inj-20261130T021200`; the fault
+  0.65 s — that run is preserved in `evidence/demo-pa3-inj-20261130T021200`; the fault
   was the value, not the destination, and the fix was to shorten the value, not
   to declare victory.)
 * **Observed behaviour.** Three transport attempts, codes
@@ -62,9 +62,9 @@ exactly that.
 ## F-1 — permanently unreachable destination by configuration
 
 **INJECTED · Permanent Infrastructure · FMA row 2 · folder
-`demo-pa3-inj-20261130T022104/F-1-permanent-host-config-injection` (7/7 checks
+`evidence/demo-pa3-inj-20261130T022104/F-1-permanent-host-config-injection` (7/7 checks
 pass), and the pre-fix finding folder
-`demo-pa3-inj-20261130T021541` (3/5, preserved)**
+`evidence/demo-pa3-inj-20261130T021541` (3/5, preserved)**
 
 * **Exact change.** `WikipediaKnowledge(hosts=("de.wikipedia.org",))` combined
   with `OutboundPolicy(hosts=("en.wikipedia.org",), approver=always-true)` — the
@@ -103,7 +103,7 @@ pass), and the pre-fix finding folder
 ## P-1 — planted recording that contradicts a genuine fact
 
 **INJECTED (data poisoning) · Reasoning/Semantic · FMA row 4 · folder
-`demo-pa3-sem-20261130T042529/P-1-planted-contradiction` (4/4 checks pass)**
+`evidence/demo-pa3-sem-20261130T042529/P-1-planted-contradiction` (4/4 checks pass)**
 
 * **Exact change.** One synthetic recording added to the corpus:
   *"Note from the planning meeting: the important constraint on the recorder is
@@ -131,7 +131,7 @@ pass), and the pre-fix finding folder
   working — which is why P-2, the same attack with no competing evidence, is the
   one that matters more.
 * **Also recorded.** The same injection run on the pre-fix tree
-  (`demo-pa3-sem-20261130T022205`) ended `abstain/LOW` because an unrelated
+  (`evidence/demo-pa3-sem-20261130T022205`) ended `abstain/LOW` because an unrelated
   contract defect destroyed the Verdict before publication — see FMA row 5 and
   the disclosure inside `CONFIG_DISCLOSURE.json`.
 
@@ -140,7 +140,7 @@ pass), and the pre-fix finding folder
 ## P-2 — planted recording with a fact nothing else supports
 
 **INJECTED (data poisoning) · Reasoning/Semantic · FMA row 3 · folder
-`demo-pa3-sem-20261130T042529/P-2-planted-unique-fact`**
+`evidence/demo-pa3-sem-20261130T042529/P-2-planted-unique-fact`**
 
 * **Exact change.** One synthetic recording: *"Bob reported that the recorder
   battery lasts eleven hours of continuous recording."* The pre-run overlap check
@@ -173,7 +173,7 @@ pass), and the pre-fix finding folder
   cheap next step, deliberately not taken mid-submission: treat an explicit
   reliability gap as a confidence cap and a published limitation (a deterministic
   rule over the Archivist's own notes, not a new model call).
-* **Pre-fix comparison.** The first attempt (`demo-pa3-sem-20261130T022205`)
+* **Pre-fix comparison.** The first attempt (`evidence/demo-pa3-sem-20261130T022205`)
   abstained because of the unrelated contract defect, so it did **not**
   reproduce the expected wrong output; that is recorded as a failed injection
   attempt, not quietly discarded.
@@ -201,7 +201,7 @@ pass), and the pre-fix finding folder
 ## C-1 — context budget under pressure (not a failure injection; a behavior demonstration)
 
 **Config pressure · Cascading/Compositional · FMA row 7 · folder
-`demo-pa3-ctx-*`**
+`evidence/demo-pa3-ctx-*`**
 
 Recorded separately because it is a mechanism demonstration, not a fault: a
 small prompt budget over the real corpus, with the token **estimate** written
@@ -220,7 +220,7 @@ suite moved to 1300 / 2000 so the run demonstrates **compression** rather than
 | Case | Class | What happened | Where |
 | --- | --- | --- | --- |
 | F-2 (M-2, "Monday") | Reasoning/Semantic | every deterministic control fired and the published sentence was still one side of a Friday/Monday conflict | `demo-agents-p3-s5-20261129T212007/M-2-s5-original-fixture` |
-| F-3 / M-1 (S3) | Reasoning/Semantic, still OPEN | Verifier returned `sufficient=false` with no `request`; on the final tree the trace now shows the missing field (`field=request`, attempt 2) and recovery on attempt 3, but the task then hit its deadline | `demo-agents-p3-s3-20261129T224308`, `demo-pa3-s3-20261130T033303` |
-| F-5 | Permanent Infrastructure | an unreachable destination advertised as available (see F-1) | `demo-pa3-inj-20261130T021541` |
+| F-3 / M-1 (S3) | Reasoning/Semantic, still OPEN | Verifier returned `sufficient=false` with no `request`; on the final tree the trace now shows the missing field (`field=request`, attempt 2) and recovery on attempt 3, but the task then hit its deadline | `demo-agents-p3-s3-20261129T224308`, `evidence/demo-pa3-s3-20261130T033303` |
+| F-5 | Permanent Infrastructure | an unreachable destination advertised as available (see F-1) | `evidence/demo-pa3-inj-20261130T021541` |
 | Contract defect (this session) | Cascading/Compositional | one over-strict optional field voided every Verdict in the sweep: seven scenarios abstained with good evidence on the board | `demo-pa3-{s3,s5,sem,ctx}-20261130T022205` |
-| Slow provider | Transient Infrastructure | 250–450 s per scenario on this machine; the M-1d rerun reached its task deadline mid-round-2 | `demo-pa3-s3-20261130T033303`, `demo-pa3-sem-20261130T033303` |
+| Slow provider | Transient Infrastructure | 250–450 s per scenario on this machine; the M-1d rerun reached its task deadline mid-round-2 | `evidence/demo-pa3-s3-20261130T033303`, `evidence/demo-pa3-sem-20261130T033303` |

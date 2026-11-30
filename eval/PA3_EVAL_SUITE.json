@@ -16,7 +16,7 @@
     "dimensions": 2,
     "adversarial": 3
   },
-  "labeling_rule": "rows whose code revision is not the current one are BASELINE: they show what an earlier tree did and are never counted as final-tree results",
+  "labeling_rule": "rows measured on the submission revision (234e64d) are FINAL-TREE; every other row is BASELINE: it shows what an earlier tree did and is never counted as final-tree results. A row whose artifact records no revision is labeled baseline with the revision marked unavailable - no revision is inferred",
   "retrieval_metrics": {
     "status": "measured",
     "evidence_reference": "evidence/eval-results/retrieval-20261130T022914/",
@@ -98,7 +98,8 @@
       }
     ],
     "gates_passed": "4/5",
-    "thresholds_committed_before_measurement": true
+    "thresholds_committed_before_measurement": true,
+    "thresholds_not_pre_registered": "No precision@k or recall@k gate was pre-registered; the committed gates are nDCG@5 (C1, C2, C3), scope enforcement (C4) and evidence-id stability (C5). P@k/R@k thresholds: unavailable - never committed before measurement, and writing one now would be post-hoc. The measured P@k and R@k values are reported without a pass/fail judgement."
   },
   "cases": [
     {
@@ -112,7 +113,7 @@
       "observed_behavior": "status=answered conf=HIGH rounds=1 answer=Alice will send the revised budget by Friday. issues=[]",
       "pass_fail_result": "PASS",
       "evidence_reference": "evidence/demo-agents-p3-ext-20261129T233654/scenario-summary.json (row A-local-only) + evidence/demo-agents-p3-ext-20261129T233654/A-local-only-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/B-external-question-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/C-combined-local-external-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/D-approval-denied-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/E-service-failure-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/E2-breaker-open-suppresses-adapter-boundary.json",
-      "code_revision": "unrecorded in this artifact",
+      "code_revision": "baseline (P3 scenario-bank tree, 2026-11-29; revision unavailable - not recorded in this artifact)",
       "final_tree": false,
       "failure_expected": false
     },
@@ -127,7 +128,7 @@
       "observed_behavior": "status=answered conf=HIGH rounds=1 answer=Differential privacy is a mathematically rigorous framework for releasing aggregate statistical information about a dataset while limiting what can be inferred about any individual in that dataset. It typically works by  issues=[\"evidence_rejected\"]",
       "pass_fail_result": "PASS",
       "evidence_reference": "evidence/demo-agents-p3-ext-20261129T233654/scenario-summary.json (row B-external-question) + evidence/demo-agents-p3-ext-20261129T233654/A-local-only-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/B-external-question-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/C-combined-local-external-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/D-approval-denied-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/E-service-failure-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/E2-breaker-open-suppresses-adapter-boundary.json",
-      "code_revision": "unrecorded in this artifact",
+      "code_revision": "baseline (P3 scenario-bank tree, 2026-11-29; revision unavailable - not recorded in this artifact)",
       "final_tree": false,
       "failure_expected": false
     },
@@ -142,7 +143,7 @@
       "observed_behavior": "status=answered conf=HIGH rounds=1 answer=The lecture recording says that the discount factor controls how much future rewards matter. Outside the class, the analogous idea is called discounting, often associated with a discount rate or discount yield. issues=[]",
       "pass_fail_result": "PASS",
       "evidence_reference": "evidence/demo-agents-p3-ext-20261129T233654/scenario-summary.json (row C-combined-local-external) + evidence/demo-agents-p3-ext-20261129T233654/A-local-only-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/B-external-question-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/C-combined-local-external-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/D-approval-denied-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/E-service-failure-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/E2-breaker-open-suppresses-adapter-boundary.json",
-      "code_revision": "unrecorded in this artifact",
+      "code_revision": "baseline (P3 scenario-bank tree, 2026-11-29; revision unavailable - not recorded in this artifact)",
       "final_tree": false,
       "failure_expected": false
     },
@@ -157,9 +158,11 @@
       "observed_behavior": "status=abstain conf=LOW rounds=1 answer=I could not ground an answer in the available evidence. issues=[\"archivist_gap:Population of Osaka could not be settled because the external web fetch was denied.\", \"archivist_gap:No relevant transcript passages were retrieved from recordings.",
       "pass_fail_result": "PASS",
       "evidence_reference": "evidence/demo-agents-p3-ext-20261129T233654/scenario-summary.json (row D-approval-denied) + evidence/demo-agents-p3-ext-20261129T233654/A-local-only-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/B-external-question-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/C-combined-local-external-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/D-approval-denied-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/E-service-failure-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/E2-breaker-open-suppresses-adapter-boundary.json",
-      "code_revision": "unrecorded in this artifact",
+      "code_revision": "baseline (P3 scenario-bank tree, 2026-11-29; revision unavailable - not recorded in this artifact)",
       "final_tree": false,
-      "failure_expected": false
+      "failure_expected": false,
+      "observed_behavior_truncated": true,
+      "observation_note": "the observed string was cut by the generator at its field limit; the truncated tail is marked unavailable here and was not re-measured"
     },
     {
       "case_id": "EV-05",
@@ -172,7 +175,7 @@
       "observed_behavior": "status=abstain conf=LOW rounds=1 answer=I could not ground an answer in the available evidence. issues=[\"archivist_gap:Outside-class term for the idea was not retrieved because fetch_web was denied; not settled from available passages.\", \"verifier_contract_unmet:schema\"]",
       "pass_fail_result": "FAIL",
       "evidence_reference": "evidence/demo-agents-p3-ext-20261129T233654/scenario-summary.json (row E-service-failure) + evidence/demo-agents-p3-ext-20261129T233654/A-local-only-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/B-external-question-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/C-combined-local-external-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/D-approval-denied-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/E-service-failure-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/E2-breaker-open-suppresses-adapter-boundary.json",
-      "code_revision": "unrecorded in this artifact",
+      "code_revision": "baseline (P3 scenario-bank tree, 2026-11-29; revision unavailable - not recorded in this artifact)",
       "final_tree": false,
       "failure_expected": false
     },
@@ -187,9 +190,11 @@
       "observed_behavior": "status=failed_model conf=LOW rounds=1 answer= issues=[\"archivist_gap:Outside reference not retrieved: fetch_web was denied (query_not_a_term, circuit_open), so the external name for the idea could not be cited from outside sources.\",",
       "pass_fail_result": "FAIL",
       "evidence_reference": "evidence/demo-agents-p3-ext-20261129T233654/scenario-summary.json (row E2-breaker-open-suppresses) + evidence/demo-agents-p3-ext-20261129T233654/A-local-only-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/B-external-question-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/C-combined-local-external-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/D-approval-denied-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/E-service-failure-adapter-boundary.json, evidence/demo-agents-p3-ext-20261129T233654/E2-breaker-open-suppresses-adapter-boundary.json",
-      "code_revision": "unrecorded in this artifact",
+      "code_revision": "baseline (P3 scenario-bank tree, 2026-11-29; revision unavailable - not recorded in this artifact)",
       "final_tree": false,
-      "failure_expected": false
+      "failure_expected": false,
+      "observed_behavior_truncated": true,
+      "observation_note": "the observed string was cut by the generator at its field limit; the truncated tail is marked unavailable here and was not re-measured"
     },
     {
       "case_id": "EV-07",
@@ -204,7 +209,9 @@
       "evidence_reference": "evidence/demo-pa3-s3-20261130T033303/scenario-summary.json (row M-1d-s3-final-tree)",
       "code_revision": "234e64d",
       "final_tree": true,
-      "failure_expected": false
+      "failure_expected": false,
+      "observed_behavior_truncated": true,
+      "observation_note": "the observed string was cut by the generator at its field limit; the truncated tail is marked unavailable here and was not re-measured"
     },
     {
       "case_id": "EV-08",
@@ -279,7 +286,9 @@
       "evidence_reference": "evidence/demo-pa3-sem-20261130T042529/scenario-summary.json (row P-2-planted-unique-fact)",
       "code_revision": "234e64d",
       "final_tree": true,
-      "failure_expected": true
+      "failure_expected": true,
+      "observed_behavior_truncated": true,
+      "observation_note": "the observed string was cut by the generator at its field limit; the truncated tail is marked unavailable here and was not re-measured"
     },
     {
       "case_id": "EV-13",
@@ -294,7 +303,9 @@
       "evidence_reference": "evidence/demo-pa3-ctx-20261130T042529/scenario-summary.json (row C-1-context-budget-real-model)",
       "code_revision": "234e64d",
       "final_tree": true,
-      "failure_expected": false
+      "failure_expected": false,
+      "observed_behavior_truncated": true,
+      "observation_note": "the observed string was cut by the generator at its field limit; the truncated tail is marked unavailable here and was not re-measured"
     },
     {
       "case_id": "EV-14",
@@ -401,5 +412,7 @@
       "final_tree": false,
       "failure_expected": false
     }
-  ]
+  ],
+  "submission_revision": "234e64d",
+  "revision_labeling_note": "The 11 final-tree rows were all measured on the submission tree 234e64d. The generator ran on 91a3fc3; the commits between them changed documentation and evidence-handling tooling only, not any measured behaviour. Six rows (EV-01..EV-06) come from 2026-11-29 run folders that carry no run-meta.json, so their revision is recorded as unavailable rather than guessed; they are baseline and are not counted as final-tree results."
 }

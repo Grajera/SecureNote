@@ -5,7 +5,7 @@
 <title>SecureNote PA3 — agentic layer: architecture, failure injection, reflection</title>
 <style>
   /* Print-first design record: dense on purpose, no filler. A4, 15mm margins. */
-  @page { size: A4; margin: 14mm 15mm 13mm 15mm; }
+  @page { size: A4; margin: 12mm 13mm 11mm 13mm; }
   :root {
     --ink: #14161a;
     --muted: #5a6068;
@@ -19,43 +19,45 @@
   body {
     margin: 0; color: var(--ink);
     font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-    font-size: 8.9pt; line-height: 1.34;
+    font-size: 8.5pt; line-height: 1.29;
   }
-  header { border-bottom: 2px solid var(--ink); padding-bottom: 5px; margin-bottom: 8px; }
-  h1 { font-size: 15pt; margin: 0 0 2px; letter-spacing: -0.01em; }
-  .sub { font-size: 8.4pt; color: var(--muted); }
-  .meta { font-size: 7.8pt; color: var(--muted); margin-top: 4px; }
+  header { border-bottom: 2px solid var(--ink); padding-bottom: 4px; margin-bottom: 7px; }
+  h1 { font-size: 14.5pt; margin: 0 0 2px; letter-spacing: -0.01em; }
+  .sub { font-size: 8.1pt; color: var(--muted); }
+  .meta { font-size: 7.6pt; color: var(--muted); margin-top: 3px; }
   h2 {
-    font-size: 10.6pt; margin: 13px 0 4px; padding-bottom: 2px;
+    font-size: 10.2pt; margin: 10px 0 3px; padding-bottom: 2px;
     border-bottom: 1px solid var(--rule); letter-spacing: 0.005em;
   }
-  h3 { font-size: 9.3pt; margin: 9px 0 3px; color: var(--accent); }
-  h4 { font-size: 8.9pt; margin: 7px 0 2px; }
-  p { margin: 3px 0; }
+  h3 { font-size: 9pt; margin: 7px 0 2px; color: var(--accent); }
+  h4 { font-size: 8.6pt; margin: 6px 0 2px; }
+  p { margin: 2.5px 0; }
   ul { margin: 3px 0 3px 15px; padding: 0; }
   li { margin: 1.5px 0; }
   code {
     font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-    font-size: 8.1pt; background: var(--band); padding: 0 2px; border-radius: 2px;
+    font-size: 7.8pt; background: var(--band); padding: 0 2px; border-radius: 2px;
   }
-  table { width: 100%; border-collapse: collapse; margin: 5px 0 6px; font-size: 7.9pt; }
-  th, td { border: 1px solid var(--rule); padding: 3px 4px; vertical-align: top; text-align: left; }
+  table { width: 100%; border-collapse: collapse; margin: 4px 0 5px; font-size: 7.6pt; }
+  th, td { border: 1px solid var(--rule); padding: 2.5px 3.5px; vertical-align: top; text-align: left; }
   th { background: var(--band); font-weight: 600; }
   .cols { display: flex; gap: 10px; }
   .cols > div { flex: 1; }
-  .fig { margin: 6px 0 4px; page-break-inside: avoid; }
+  .fig { margin: 5px 0 3px; page-break-inside: avoid; }
   .fig svg { width: 100%; height: auto; }
-  .cap { font-size: 7.6pt; color: var(--muted); margin-top: 2px; }
+  .cap { font-size: 7.4pt; color: var(--muted); margin-top: 2px; }
+  .fig svg { display:block; margin: 0 auto; max-width: 92%; }
+  .bnotes { font-size: 7.3pt; color: var(--ink); margin-top: 3px; line-height: 1.26; }
   .fail { color: var(--warn); font-weight: 600; }
   .pass { color: var(--ok); font-weight: 600; }
   .note {
     background: var(--band); border-left: 3px solid var(--accent);
-    padding: 4px 7px; margin: 6px 0; font-size: 8.3pt;
+    padding: 3px 6px; margin: 5px 0; font-size: 8pt;
   }
   .honest { border-left-color: var(--warn); }
-  .case { page-break-inside: avoid; margin: 7px 0; }
+  .case { page-break-inside: avoid; margin: 5px 0; }
   .case h4 { margin-bottom: 1px; }
-  .kv { font-size: 8.2pt; }
+  .kv { font-size: 7.9pt; }
   .kv b { color: var(--accent); font-weight: 600; }
   .tag {
     display: inline-block; font-size: 7.2pt; padding: 0 4px; border: 1px solid var(--rule);
@@ -72,13 +74,33 @@
   <div class="sub">PA3 design record (§4.1–§4.5), failure-injection report (§6) and reflection (§7).
     The failure-mode analysis (§5) and the evaluation suite are separate artifacts:
     <code>docs/PA3_FMA.csv</code> and <code>eval/PA3_EVAL_SUITE.md</code>.</div>
-  <div class="meta">ECE 6540 · Project Assignment 2, agentic extension · code line v0.5 + PA3 ·
-    tree <code>234e64d</code> + submission-readiness changes · gate 276/276 tests, exit 0 ·
+  <div class="meta"><b>Michael Grajera</b> · ECE 6540 — AI Architecture · <b>Project Assignment 3</b>
+    (agentic extension of the SecureNote v0.5 recording application) ·
+    agent-code line <code>234e64d</code>, documentation commits on top of it, no release tag ·
+    gate 276/276 tests, exit 0 ·
     every claim below is either <b>SEEN</b> (observed, with a dated artifact under
     <code>evidence/</code>) or labelled <b>not implemented</b>.</div>
 </header>
 
 <h2>4.1 System overview</h2>
+<p><b>Intended users.</b> One person, or one small class/meeting group, recording
+its own sessions and wanting the recordings to stay on its own machines: a student
+re-asking a decision from a lecture weeks later, a project member asking what was
+agreed about a constraint. The operator <i>is</i> the user — no multi-tenant
+deployment, no admin role, no user directory; recorder and processor are two
+processes on hardware they control.</p>
+<p><b>The problem, and the purpose of this design.</b> A recorder and a transcript
+are not an answer: retrieval can find the wrong passage, a model answers
+confidently from whatever it retrieved first, and a confidently wrong sentence
+about your own meeting looks exactly like a right one. So the design puts a
+<i>checked evidence plane</i> between the store and the answer — the agent that
+looks and the agent that judges are separate, evidence carries provenance and
+moves through tiers, permissions and budgets are enforced in code rather than
+asked of the model, and the published sentence is re-derived from claim grounding.
+The goal is not better answers but auditable ones, and failures that appear in the
+artifact rather than only in the answer — an honest measure, since PA3's own
+evaluation shows <span class="fail">one planted recording still published at HIGH
+confidence with no exception</span> (§6, P-2).</p>
 <p>SecureNote already had two roles: a <b>recorder</b> (<code>start.py</code>, <code>device.py</code>,
 standard library only, built for a Pi-class board) that spools audio and uploads it to a
 <b>processor</b> (<code>laptop.py</code>) that FFmpeg-decodes, transcribes with faster-whisper
@@ -98,13 +120,15 @@ citations, and if not sufficient a <i>required</i> <code>request</code>) → at 
 <b>publication</b>, where the Orchestrator re-checks every claim against the reviewed set and
 assembles the published answer itself rather than printing the model's string. Bounds
 (<code>DEFAULT_CONFIG</code>): <code>max_rounds=2</code>, 4 decisions per round, 12 agent calls,
-6 tool calls, <b>1 external call</b>. Protocols: loopback HTTP multipart + device token (recorder →
-processor), filesystem writes (processor → store), in-process calls (tools),
-<code>POST /v1/chat/completions</code> over loopback (model), HTTPS GET (external knowledge). Nothing
-in this system contacts a cloud service except the single allow-listed knowledge host.</p>
+6 tool calls, <b>1 external call</b>. <b>Connections:</b> the external knowledge
+lookup is <b>not</b> the only socket in this system — five edges open one and only
+one of them reaches a third-party host. The protocols for each are listed under
+Figure 1; everything between components is a same-process call.</p>
 
 <div class="fig">
-<svg viewBox="0 0 1180 760" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SecureNote PA3 architecture">
+<svg viewBox="0 0 1000 740" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t d">
+  <title id="t">SecureNote PA3 architecture: components, protocol-labeled connections and four annotated failure boundaries</title>
+  <desc id="d">Left column: the unchanged PA2 capture and processing path. Centre: the PA3 evidence and control layer (local retrieval, versioned EvidenceBoard, deterministic Orchestrator). Bottom: the two agents, the local model provider and the external knowledge service. Dashed bands mark four failure boundaries: B1 model, B2 tool ACL, B3 outbound, B4 publication. Connections other than the external knowledge lookup stay on the local machine.</desc>
   <defs>
     <marker id="a" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
       <path d="M0,0 L8,3 L0,6 z" fill="#3d4450"/>
@@ -115,160 +139,170 @@ in this system contacts a cloud service except the single allow-listed knowledge
   </defs>
   <style>
     .box { fill:#ffffff; stroke:#3d4450; stroke-width:1.4; }
-    .det { fill:#eef2f6; stroke:#1a4d7a; stroke-width:1.6; }
+    .det { fill:#eef2f6; stroke:#1a4d7a; stroke-width:1.8; }
     .store { fill:#f7f4ec; stroke:#7a6a3d; stroke-width:1.3; }
     .ext { fill:#f7eef0; stroke:#8a3324; stroke-width:1.3; }
-    .lab { font:600 13px system-ui, sans-serif; fill:#14161a; }
-    .sm { font:11px system-ui, sans-serif; fill:#5a6068; }
-    .proto { font:600 10.5px system-ui, sans-serif; fill:#1a4d7a; }
+    .lab { font:600 17px system-ui, sans-serif; fill:#14161a; }
+    .sm { font:13px system-ui, sans-serif; fill:#5a6068; }
+    .proto { font:600 12.5px system-ui, sans-serif; fill:#1a4d7a; }
     .bnd { fill:none; stroke:#8a3324; stroke-width:1.6; stroke-dasharray:6 4; }
-    .blab { font:700 12px system-ui, sans-serif; fill:#8a3324; }
-    line, path.edge { stroke:#3d4450; stroke-width:1.3; fill:none; }
+    .blab { font:700 13.5px system-ui, sans-serif; fill:#8a3324; }
+    line, path.edge { stroke:#3d4450; stroke-width:1.4; fill:none; }
   </style>
 
-  <!-- recorder side -->
-  <rect x="24" y="34" width="215" height="112" class="box" rx="4"/>
-  <text x="36" y="54" class="lab">Recorder device</text>
-  <text x="36" y="71" class="sm">start.py · device.py</text>
-  <text x="36" y="86" class="sm">stdlib-only · spool + resume</text>
-  <text x="36" y="101" class="sm">microphone capture</text>
-  <text x="36" y="120" class="sm">device token + checksum</text>
+  <!-- PA2 capture and processing path (unchanged by PA3) -->
+  <rect x="24" y="36" width="200" height="92" class="box" rx="4"/>
+  <text x="36" y="60" class="lab">Recorder device</text>
+  <text x="36" y="80" class="sm">start.py · device.py</text>
+  <text x="36" y="97" class="sm">stdlib only · spool</text>
+  <text x="36" y="114" class="sm">sha256 + byte count</text>
 
-  <!-- processor pipeline -->
-  <rect x="288" y="34" width="238" height="112" class="box" rx="4"/>
-  <text x="300" y="54" class="lab">Processor pipeline</text>
-  <text x="300" y="71" class="sm">laptop.py · FFmpeg decode</text>
-  <text x="300" y="86" class="sm">faster-whisper base.en (local)</text>
-  <text x="300" y="101" class="sm">analysis: extractive notes</text>
-  <text x="300" y="120" class="sm">loopback review workspace</text>
+  <rect x="24" y="172" width="200" height="92" class="box" rx="4"/>
+  <text x="36" y="196" class="lab">Processor pipeline</text>
+  <text x="36" y="216" class="sm">FFmpeg → whisper base.en</text>
+  <text x="36" y="233" class="sm">extractive notes</text>
+  <text x="36" y="250" class="sm">queue + job state</text>
 
-  <!-- storage -->
-  <rect x="288" y="184" width="238" height="86" class="store" rx="4"/>
-  <text x="300" y="204" class="lab">Recording / transcript store</text>
-  <text x="300" y="221" class="sm">runs/&lt;id&gt;/transcript.json · audio hash</text>
-  <text x="300" y="236" class="sm">trash/ · note receipts</text>
-  <text x="300" y="255" class="sm">agent_corpus: sentence passages + spans</text>
+  <rect x="24" y="308" width="200" height="92" class="store" rx="4"/>
+  <text x="36" y="332" class="lab">Transcript store</text>
+  <text x="36" y="352" class="sm">runs/&lt;id&gt;/transcript.json</text>
+  <text x="36" y="369" class="sm">audio hash · trash</text>
+  <text x="36" y="386" class="sm">notes · receipts</text>
 
-  <rect x="288" y="308" width="238" height="72" class="box" rx="4"/>
-  <text x="300" y="328" class="lab">Local retrieval (lexical)</text>
-  <text x="300" y="345" class="sm">retrieval.py: TF-IDF / BM25 / per-source</text>
-  <text x="300" y="362" class="sm">date + recording scope filters</text>
+  <rect x="24" y="470" width="200" height="92" class="box" rx="4"/>
+  <text x="36" y="494" class="lab">Local retrieval</text>
+  <text x="36" y="514" class="sm">TF-IDF / BM25, lexical</text>
+  <text x="36" y="531" class="sm">date + recording scope</text>
+  <text x="36" y="548" class="sm">no embeddings shipped</text>
 
-  <!-- orchestrator -->
-  <rect x="578" y="184" width="262" height="196" class="det" rx="5"/>
-  <text x="592" y="206" class="lab">Orchestrator (deterministic)</text>
-  <text x="592" y="223" class="sm">routing · round + call budgets · deadlines</text>
-  <text x="592" y="238" class="sm">tool registry + ACL + op_id receipts</text>
-  <text x="592" y="253" class="sm">context budget per decision</text>
-  <text x="592" y="272" class="sm">publication policy:</text>
-  <text x="592" y="287" class="sm">re-derives status, confidence, citations</text>
-  <text x="592" y="306" class="sm">trace.jsonl (every decision, denial,</text>
-  <text x="592" y="321" class="sm">tier move, downgrade)</text>
-  <text x="592" y="344" class="sm">result.json · board.json · run-meta.json</text>
+  <!-- evidence layer -->
+  <rect x="300" y="100" width="300" height="140" class="store" rx="4"/>
+  <text x="314" y="124" class="lab">EvidenceBoard</text>
+  <text x="314" y="144" class="sm">versioned · candidate → selected</text>
+  <text x="314" y="161" class="sm">→ reviewed → cited</text>
+  <text x="314" y="178" class="sm">ids = hash(source, start, end)</text>
+  <text x="314" y="195" class="sm">provenance on every record</text>
+  <text x="314" y="212" class="sm">external tier: url · host · time</text>
 
-  <!-- agents -->
-  <rect x="578" y="420" width="126" height="96" class="box" rx="4"/>
-  <text x="590" y="440" class="lab">Archivist</text>
-  <text x="590" y="456" class="sm">retrieves, never</text>
-  <text x="590" y="470" class="sm">concludes</text>
-  <text x="590" y="488" class="sm">list · search · read_window</text>
-  <text x="590" y="502" class="sm">save_note · fetch_web</text>
-
-  <rect x="716" y="420" width="124" height="96" class="box" rx="4"/>
-  <text x="728" y="440" class="lab">Verifier</text>
-  <text x="728" y="456" class="sm">judges evidence only</text>
-  <text x="728" y="470" class="sm">no side effects</text>
-  <text x="728" y="488" class="sm">verdict: claims[] ·</text>
-  <text x="728" y="502" class="sm">citations · request (required)</text>
+  <!-- control layer -->
+  <rect x="300" y="290" width="300" height="150" class="det" rx="5"/>
+  <text x="314" y="314" class="lab">Orchestrator</text>
+  <text x="314" y="334" class="sm">deterministic: routing, budgets</text>
+  <text x="314" y="351" class="sm">tool registry + role ACL</text>
+  <text x="314" y="368" class="sm">idempotent write receipts</text>
+  <text x="314" y="385" class="sm">publication re-derives status,</text>
+  <text x="314" y="402" class="sm">confidence and citations</text>
+  <text x="314" y="419" class="sm">result.json · board.json · trace</text>
 
   <!-- model provider -->
-  <rect x="900" y="420" width="252" height="96" class="box" rx="4"/>
-  <text x="912" y="440" class="lab">Local model provider</text>
-  <text x="912" y="457" class="sm">OpenAI-compatible llama.cpp (loopback)</text>
-  <text x="912" y="472" class="sm">scripted provider · Ollama adapter</text>
-  <text x="912" y="491" class="sm">bounded call_model: 1 repair, 4 attempts,</text>
-  <text x="912" y="506" class="sm">150 s per decision · payload re-validated</text>
+  <rect x="700" y="300" width="260" height="140" class="box" rx="4"/>
+  <text x="712" y="324" class="lab">Model provider</text>
+  <text x="712" y="344" class="sm">OpenAI-compatible client</text>
+  <text x="712" y="361" class="sm">tested: llama.cpp, loopback</text>
+  <text x="712" y="378" class="sm">scripted · Ollama untested</text>
+  <text x="712" y="395" class="sm">1 repair, 4 attempts, deadline</text>
+  <text x="712" y="412" class="sm">payload re-validated locally</text>
 
-  <!-- evidence board -->
-  <rect x="900" y="184" width="252" height="196" class="store" rx="4"/>
-  <text x="912" y="206" class="lab">EvidenceBoard (versioned)</text>
-  <text x="912" y="225" class="sm">candidate</text>
-  <text x="912" y="243" class="sm">→ selected</text>
-  <text x="912" y="261" class="sm">→ reviewed</text>
-  <text x="912" y="279" class="sm">→ cited</text>
-  <text x="912" y="300" class="sm">ids = hash(source_id, start, end)</text>
-  <text x="912" y="315" class="sm">provenance on every record</text>
-  <text x="912" y="334" class="sm">external tier: url · host · retrieved_at</text>
+  <!-- external knowledge -->
+  <rect x="700" y="500" width="260" height="140" class="ext" rx="4"/>
+  <text x="712" y="524" class="lab">Wikipedia service</text>
+  <text x="712" y="544" class="sm">Action API · en.wikipedia.org</text>
+  <text x="712" y="561" class="sm">opt-in · host allow-list</text>
+  <text x="712" y="578" class="sm">≤ 12 terms · approved per query</text>
+  <text x="712" y="595" class="sm">retry · jitter · breaker</text>
+  <text x="712" y="612" class="sm">HTTP redirects refused</text>
 
-  <!-- external -->
-  <rect x="900" y="34" width="252" height="112" class="ext" rx="4"/>
-  <text x="912" y="54" class="lab">External knowledge service</text>
-  <text x="912" y="71" class="sm">Wikipedia Action API (en.wikipedia.org)</text>
-  <text x="912" y="86" class="sm">OutboundPolicy: opt-in · host allow-list</text>
-  <text x="912" y="101" class="sm">≤ 12 terms · per-query approval</text>
-  <text x="912" y="120" class="sm">retry + jitter + breaker · redirects refused</text>
+  <!-- agents -->
+  <rect x="300" y="560" width="180" height="110" class="box" rx="4"/>
+  <text x="312" y="584" class="lab">Archivist</text>
+  <text x="312" y="604" class="sm">retrieves,</text>
+  <text x="312" y="621" class="sm">never concludes</text>
+  <text x="312" y="638" class="sm">list · search · read</text>
+  <text x="312" y="655" class="sm">save_note · fetch_web</text>
 
-  <!-- edges -->
-  <line x1="239" y1="90" x2="286" y2="90" marker-end="url(#a)"/>
-  <text x="243" y="80" class="proto">HTTP multipart</text>
-  <text x="243" y="104" class="proto">token + sha256</text>
-  <line x1="407" y1="146" x2="407" y2="182" marker-end="url(#a)"/>
-  <text x="414" y="168" class="proto">filesystem write</text>
-  <line x1="407" y1="270" x2="407" y2="306" marker-end="url(#a)"/>
-  <text x="414" y="292" class="proto">corpus load</text>
-  <line x1="526" y1="344" x2="576" y2="300" marker-end="url(#a)"/>
-  <text x="528" y="330" class="proto">tool call (in-proc)</text>
-  <line x1="840" y1="282" x2="898" y2="282" marker-end="url(#a)"/>
-  <text x="846" y="272" class="proto">tier write</text>
-  <line x1="898" y1="230" x2="840" y2="230" marker-end="url(#a)"/>
-  <text x="846" y="222" class="proto">evidence view</text>
-  <line x1="704" y1="282" x2="704" y2="418" marker-end="url(#a)"/>
-  <text x="710" y="368" class="proto">handoff schema</text>
-  <line x1="778" y1="418" x2="778" y2="282" marker-end="url(#a)" stroke-dasharray="4 3"/>
-  <text x="784" y="368" class="proto">verdict + claims</text>
-  <line x1="704" y1="516" x2="704" y2="560" marker-end="url(#a)"/>
-  <line x1="704" y1="560" x2="898" y2="500" marker-end="url(#a)"/>
-  <line x1="840" y1="468" x2="898" y2="468" marker-end="url(#a)"/>
-  <text x="844" y="458" class="proto">POST /v1/chat/completions</text>
-  <text x="844" y="482" class="proto">JSON over loopback</text>
-  <line x1="704" y1="184" x2="704" y2="146" marker-end="url(#a)"/>
-  <path class="edge" d="M704,146 L900,110" marker-end="url(#w)"/>
-  <text x="712" y="164" class="proto">fetch_web</text>
-  <text x="712" y="132" class="proto">HTTPS GET (only socket)</text>
-  <line x1="1026" y1="146" x2="1026" y2="182" marker-end="url(#a)"/>
-  <text x="1032" y="168" class="proto">sanitized record</text>
+  <rect x="520" y="560" width="180" height="110" class="box" rx="4"/>
+  <text x="532" y="584" class="lab">Verifier</text>
+  <text x="532" y="604" class="sm">judges evidence only</text>
+  <text x="532" y="621" class="sm">no side effects</text>
+  <text x="532" y="638" class="sm">claims[] · citations</text>
+  <text x="532" y="655" class="sm">request (required)</text>
 
-  <!-- failure boundaries -->
-  <rect x="880" y="404" width="290" height="130" class="bnd" rx="6"/>
-  <text x="886" y="398" class="blab">B1 model boundary: schema re-validation, repair once, 4 attempts, deadlines</text>
-  <rect x="880" y="20" width="290" height="30" class="bnd" rx="6"/>
-  <text x="886" y="16" class="blab">B3 outbound boundary: policy → adapter allow-list → retry/breaker</text>
-  <rect x="562" y="404" width="290" height="130" class="bnd" rx="6"/>
-  <text x="568" y="398" class="blab">B2 tool-ACL boundary: role permissions enforced in code</text>
-  <rect x="562" y="170" width="608" height="30" class="bnd" rx="6"/>
-  <text x="1168" y="164" text-anchor="end" class="blab">B4 publication boundary: claims re-checked against reviewed ids</text>
+  <!-- connections: each stays local except the external knowledge lookup -->
+  <line x1="124" y1="128" x2="124" y2="170" marker-end="url(#a)"/>
+  <text x="30" y="158" class="proto">HTTP POST</text>
+  <line x1="124" y1="264" x2="124" y2="306" marker-end="url(#a)"/>
+  <text x="40" y="290" class="proto">files</text>
+  <line x1="124" y1="400" x2="124" y2="468" marker-end="url(#a)"/>
+  <text x="30" y="442" class="proto">corpus load</text>
 
-  <!-- legend -->
-  <rect x="24" y="440" width="510" height="180" class="box" rx="4"/>
-  <text x="36" y="462" class="lab">Failure boundaries (annotated)</text>
-  <text x="36" y="482" class="sm"><tspan class="blab">B1</tspan> model: every payload re-validated locally; token escalation ≤ 2, one repair prompt</text>
-  <text x="36" y="499" class="sm">carrying the field-level reason, hard 4-attempt cap, 150 s per decision + task deadline.</text>
-  <text x="36" y="519" class="sm"><tspan class="blab">B2</tspan> tool ACL: Archivist cannot write a Verdict, Verifier cannot retrieve or write.</text>
-  <text x="36" y="536" class="sm">Denial is a named code in the trace, never a prompt request. Proven in tests.</text>
-  <text x="36" y="556" class="sm"><tspan class="blab">B3</tspan> outbound: two independent allow-lists (policy + adapter), term limit, per-query</text>
-  <text x="36" y="573" class="sm">approver, 1 call per task, retry/jitter/breaker, redirects refused, size and type caps.</text>
-  <text x="36" y="593" class="sm"><tspan class="blab">B4</tspan> publication: claims citing non-reviewed ids lose the citation and get capped;</text>
-  <text x="36" y="610" class="sm">unresolved conflicts are published as a stated disagreement, never as one settled side.</text>
+  <line x1="460" y1="240" x2="460" y2="288" marker-end="url(#a)"/>
+  <text x="470" y="258" class="proto">tier write</text>
+  <line x1="560" y1="288" x2="560" y2="242" marker-end="url(#a)"/>
+  <text x="566" y="258" class="proto">view</text>
 
-  <rect x="24" y="640" width="1128" height="96" class="box" rx="4"/>
-  <text x="36" y="662" class="lab">Reading the diagram honestly</text>
-  <text x="36" y="682" class="sm">Solid arrows are paths that execute today. The external edge is the only socket in the whole system and it is</text>
-  <text x="36" y="699" class="sm">off by default. The recorder-to-processor transfer, transcription, storage and review workspace are the pre-PA3</text>
-  <text x="36" y="716" class="sm">product, unchanged; the box marked Ollama adapter is implemented but <tspan class="fail">not validated on a second model</tspan>.</text>
+  <line x1="600" y1="370" x2="698" y2="370" marker-end="url(#a)"/>
+  <text x="615" y="362" class="proto">JSON POST</text>
+
+  <line x1="390" y1="440" x2="390" y2="558" marker-end="url(#a)"/>
+  <text x="300" y="500" class="proto">handoff →</text>
+  <line x1="580" y1="558" x2="580" y2="442" marker-end="url(#a)"/>
+  <text x="590" y="500" class="proto">verdict</text>
+
+  <path class="edge" d="M224,516 L296,596" marker-end="url(#a)"/>
+  <text x="200" y="580" class="proto">search</text>
+
+  <path class="edge" d="M390,670 L390,700 L830,700 L830,642" marker-end="url(#w)"/>
+  <text x="470" y="688" class="proto">fetch_web</text>
+
+  <path class="edge" d="M960,570 L985,570 L985,170 L602,170" marker-end="url(#a)"/>
+  <text x="800" y="162" class="proto">sanitized record</text>
+
+  <!-- four annotated failure boundaries -->
+  <rect x="288" y="264" width="324" height="192" class="bnd" rx="6"/>
+  <text x="294" y="282" class="blab">B4 publication</text>
+
+  <rect x="688" y="274" width="284" height="194" class="bnd" rx="6"/>
+  <text x="968" y="294" class="blab" text-anchor="end">B1 model</text>
+
+  <rect x="688" y="474" width="284" height="194" class="bnd" rx="6"/>
+  <text x="968" y="494" class="blab" text-anchor="end">B3 outbound</text>
+
+  <rect x="288" y="534" width="424" height="162" class="bnd" rx="6"/>
+  <text x="686" y="554" class="blab" text-anchor="end">B2 ACL</text>
 </svg>
-<div class="cap">Figure 1 — components, protocol labels and four annotated failure boundaries
-(B1 model, B2 tool ACL, B3 outbound, B4 publication). Same diagram, with the legend, at
+<div class="cap"><b>Figure 1</b> — components, connection protocols and the four
+annotated failure boundaries. The same diagram as a standalone file:
 <code>docs/DIAGRAM_PA3.svg</code>.</div>
+<div class="bnotes">
+<b>Connections, as implemented.</b> Recorder → processor:
+<code>POST /v1/recordings</code> and <code>POST /v1/levels/&lt;id&gt;</code>, a bearer
+token header plus a base64 manifest header carrying <code>sha256</code> and the byte
+count, loopback HTTP (TLS enforced for any non-loopback target). Processor → store:
+filesystem write, staging + <code>fsync</code> + atomic rename. Store → review
+workspace: <code>GET</code> on a server bound to <code>127.0.0.1</code>; mutations
+also require a CSRF header and a same-origin <code>Origin</code>. Agents → provider:
+<code>POST {base_url}/v1/chat/completions</code> as JSON, on loopback in every
+recorded run. Archivist → Wikipedia service: one HTTPS <code>GET /w/api.php</code>
+to one allow-listed host, off unless enabled and approved per query. Nothing in the
+agent plane contacts a cloud service — the model server is your own process, and the
+knowledge host is the only third-party destination agent-facing code can reach. (The
+one-time PA2 setup downloads model weights, before any agent exists.)<br>
+<b>B1 model</b> — replies re-validated locally against the schemas; token escalation
+≤ 2, <b>one</b> repair prompt carrying the field-level reason, a hard 4-attempt cap,
+150 s per decision plus a task deadline; a rejection records the schema path, never
+reply text.<br>
+<b>B2 tool ACL</b> — permissions in <code>ToolSpec.allowed_roles</code>, not prompt
+wording: the Archivist cannot write a Verdict or cite, the Verifier cannot retrieve
+or fetch; denials are named codes in the trace, proven by tests.<br>
+<b>B3 outbound</b> — two independent allow-lists (policy + adapter), ≤ 12 terms,
+per-query approval defaulting to deny, 1 external call per task, retry with jitter
+inside a deadline, breaker, HTTP redirects refused, size and content-type caps.<br>
+<b>B4 publication</b> — claims citing non-reviewed ids lose the citation and get
+capped; unresolved conflicts publish as a stated disagreement, never one settled
+side; the answer sentence is assembled from claim grounding, not copied from the model.<br>
+<b>Reading it honestly:</b> solid arrows execute today; the left column is the
+unchanged PA2 product; the Ollama adapter inside the provider box is implemented but
+<span class="fail">untested and unreachable from the demo path</span>.</div>
 </div>
 
 <h2>4.2 The two agents, and context management</h2>
@@ -423,7 +457,6 @@ does all capture and spooling, while transcription and the whole agent plane sta
 <b>A Raspberry Pi capture has never been run here</b> — that constraint is verified only by keeping the
 imports stdlib-only, and it stays labelled that way.</p>
 
-<div class="pagebreak"></div>
 <h2>6. Failure-injection report</h2>
 <p class="kv">Five injections below, across three of the four categories; ≥ 1 produces incorrect semantic
 output with no exception (P-2). <b>INJECTED</b> means the fault was deliberately caused for this report;
@@ -541,7 +574,6 @@ answer instead of voiding the verdict.
 </div>
 
 <h2>7. Reflection</h2>
-<p class="sub"><em>Drafted from the artifacts for the lead's own revision in their voice; under one page.</em></p>
 
 <h3>Where the boundary between deterministic code and model judgment moved, PA2 → PA3</h3>
 <p>In PA2 the model never decided anything about the pipeline: Whisper transcribed, <code>analysis.py</code>
