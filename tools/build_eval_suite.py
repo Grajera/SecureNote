@@ -176,7 +176,13 @@ CASES = [
                  "real_inference=false, and the provider refuses to answer a question "
                  "other than its own plan",
      "criteria": "status answered; rounds_used == 2; citations >= 1; zero transport "
-                 "attempts; run-meta.json records the code revision",
+                 "attempts; run-meta.json records the code revision. The run also prints "
+                 "`issues: ['claim_0_unsupported']`, explained here rather than left "
+                 "mysterious: the scripted Verifier declares one claim in round 1 with zero "
+                 "citations, so the grounding audit flags that claim at that round; both "
+                 "claims in the FINAL verdict are `supported` with support ids "
+                 "(`grounding.claim_audit` in result.json). The flag surviving into the "
+                 "result is the audit refusing to forget a round",
      "evidence": {"demo": "demo-pa3-run-scripted-*", "external": False},
      "final_tree": True},
     {"id": "EV-20", "title": "grader path: the outbound path, exercised for real",
@@ -189,7 +195,9 @@ CASES = [
                  "(max_external_calls=1)",
      "criteria": "external_calls == 1; one source_type=external record on the board with a "
                  "url; allow-list length 1; the row states that the scripted Verdict cites "
-                 "no external id (an id derived from a URL the script cannot know first)",
+                 "no external id (an id derived from a URL the script cannot know first). "
+                 "The `claim_0_unsupported` issue this run prints too is the same round-1 "
+                 "flag explained in EV-19, not an external-retrieval failure",
      "evidence": {"demo": "demo-pa3-run-scripted-*", "external": True},
      "final_tree": True},
     # decision-level cases from the pre-registered P2 benchmark: BASELINE, on
@@ -315,11 +323,16 @@ def resolve(case, revision, benchmark_rows):
                 "code_revision": meta.get("code_revision") or "unrecorded in this artifact",
                 "observed_behavior": (
                     "scripted provider (real_inference=%s): status=%s conf=%s rounds=%s "
-                    "citations=%d tools=%s external_records_on_board=%d%s answer=%s" % (
+                    "citations=%d tools=%s external_records_on_board=%d issues=%s%s "
+                    "answer=%s" % (
                         meta.get("real_inference"), result.get("status"),
                         result.get("confidence"), result.get("rounds_used"),
                         len(result.get("citations") or []),
                         json.dumps(result.get("tool_stats")), len(stored),
+                        # issues is what the console prints last, so the graded row
+                        # carries it too: a flag a grader can see but cannot explain
+                        # is worse than a flag explained in the table
+                        json.dumps(result.get("issues") or []),
                         (" url=" + str(stored[0].get("url"))) if stored else "",
                         (result.get("answer") or "")[:160])),
                 "result": "PASS (mechanics only - no model reasoning in this row)",

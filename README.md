@@ -129,6 +129,17 @@ limitations, then writes `result.json`, `board.json` and `trace.jsonl` into a
 new folder. The trace lists every model decision, tool call, denial, tier move
 and confidence downgrade.
 
+One line in that first run needs explaining before it is read as a failure:
+`issues: ['claim_0_unsupported']`. The scripted Verifier declares one claim in
+round 1 with **zero** citations, so the grounding audit flags that claim at that
+round, and the flag survives into the result — the audit refuses to forget a
+round because a later one went better. In the same `result.json`,
+`grounding.claim_audit` shows both claims of the **final** verdict `supported`,
+each with the evidence id that supports it, and the published answer is grounded
+(the trace shows round 1 with `claims: 1, citations: 0` and round 2 with
+`claims: 2, citations: 2`). `eval/PA3_EVAL_SUITE.md` EV-19/EV-20 carry the same
+explanation next to the row.
+
 What is honest about that first command: the scripted provider is a fixed
 script, so it proves the plumbing (ACLs, evidence tiers, a feedback round,
 grounding, publication) and prints `real_inference=False`. It is **not**
