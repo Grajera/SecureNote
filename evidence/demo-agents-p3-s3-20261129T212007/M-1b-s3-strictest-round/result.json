@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.1",
+  "task_id": "965326e32d59",
+  "status": "abstain",
+  "answer": "I could not ground an answer in the available evidence.",
+  "confidence": "LOW",
+  "citations": [],
+  "issues": [
+    "archivist_gap:No transcript passages were retrieved, so the team's decision about the revised budget cannot be settled.",
+    "archivist_gap:No transcript passages were retrieved, so the lecture's statement about what controls how much future rewards matter cannot be settled."
+  ],
+  "limitations": [
+    "no evidence was retrieved, so there was nothing to judge"
+  ],
+  "rounds_used": 1,
+  "budget_used": {
+    "tool_calls": 1,
+    "external_calls": 0,
+    "attempts": 1
+  },
+  "tool_stats": {
+    "attempted": 1,
+    "authorized": 1,
+    "executed": 1,
+    "succeeded": 1,
+    "duplicate_receipts": 0,
+    "repeat_attempts": 0,
+    "denied": {}
+  },
+  "model": {
+    "provider": "openai-compatible",
+    "real_inference": true
+  },
+  "evidence_count": 0,
+  "investigation": {
+    "complete": true,
+    "reason": "archivist_submitted",
+    "rounds_without_submit": [],
+    "round_tool_cap_denials": 0,
+    "selected_count": 0,
+    "candidate_count": 0,
+    "dropped_candidates": 0
+  },
+  "evidence_ledger": {
+    "candidate_ids": [],
+    "selected_ids": [],
+    "reviewed_ids": [],
+    "cited_ids": [],
+    "cited_candidates": []
+  },
+  "grounding": {
+    "verifier_contract": "ok",
+    "definitive": false,
+    "conflicts": 0,
+    "resolved_conflicts": 0,
+    "confidence_cap": "HIGH",
+    "claim_audit": []
+  },
+  "generated_at": "2026-11-29T21:25:33+00:00"
+}

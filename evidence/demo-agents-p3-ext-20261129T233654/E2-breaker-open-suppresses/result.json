@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.1",
+  "task_id": "97451fccb548",
+  "status": "failed_model",
+  "answer": "",
+  "confidence": "LOW",
+  "citations": [],
+  "issues": [
+    "archivist_gap:Outside reference not retrieved: fetch_web was denied (query_not_a_term, circuit_open), so the external name for the idea could not be cited from outside sources.",
+    "claim_1_unsupported",
+    "model_failure_archivist:deadline"
+  ],
+  "limitations": [],
+  "rounds_used": 1,
+  "budget_used": {
+    "tool_calls": 5,
+    "external_calls": 1,
+    "attempts": 7
+  },
+  "tool_stats": {
+    "attempted": 7,
+    "authorized": 6,
+    "executed": 5,
+    "succeeded": 4,
+    "duplicate_receipts": 0,
+    "repeat_attempts": 2,
+    "denied": {
+      "query_not_a_term": 1,
+      "circuit_open": 1,
+      "budget_exhausted": 1
+    }
+  },
+  "model": {
+    "provider": "openai-compatible",
+    "real_inference": true
+  },
+  "evidence_count": 1,
+  "investigation": {
+    "complete": false,
+    "reason": "not_started"
+  },
+  "evidence_ledger": {},
+  "grounding": {
+    "verifier_contract": "ok",
+    "definitive": false,
+    "conflicts": 0,
+    "resolved_conflicts": 0,
+    "confidence_cap": "HIGH",
+    "claim_audit": []
+  },
+  "generated_at": "2026-11-30T00:36:27+00:00"
+}

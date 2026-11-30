@@ -1,0 +1,16 @@
+{
+  "code_revision": "234e64d",
+  "provider": "scripted",
+  "real_inference": false,
+  "question": "When will Alice send the revised budget, and what controls how much future rewards matter?",
+  "external_enabled": true,
+  "allow_list": [
+    "en.wikipedia.org"
+  ],
+  "approved_terms": [
+    "discount",
+    "factor"
+  ],
+  "fixture_recordings": 3,
+  "run_utc": "20261130T054414"
+}

@@ -1,0 +1,160 @@
+{
+  "schema_version": "1.1",
+  "task_id": "39ce3aa8ff51",
+  "status": "abstain",
+  "answer": "I could not ground an answer in the available evidence.",
+  "confidence": "LOW",
+  "citations": [],
+  "issues": [
+    "verifier_contract_unmet:schema"
+  ],
+  "limitations": [
+    "the Verifier never produced its required claim grounding (schema), so nothing on the board was judged"
+  ],
+  "rounds_used": 1,
+  "budget_used": {
+    "tool_calls": 2,
+    "external_calls": 0,
+    "attempts": 2
+  },
+  "tool_stats": {
+    "attempted": 2,
+    "authorized": 2,
+    "executed": 2,
+    "succeeded": 2,
+    "duplicate_receipts": 0,
+    "repeat_attempts": 0,
+    "denied": {}
+  },
+  "model": {
+    "provider": "openai-compatible",
+    "real_inference": true
+  },
+  "evidence_count": 2,
+  "investigation": {
+    "complete": true,
+    "reason": "archivist_submitted",
+    "rounds_without_submit": [],
+    "round_tool_cap_denials": 0,
+    "selected_count": 2,
+    "candidate_count": 10,
+    "dropped_candidates": 0
+  },
+  "evidence_ledger": {
+    "candidate_ids": [
+      "02c4f1a1a4d0",
+      "166b8d76a8e1",
+      "28e42a1ce9d7",
+      "3a7a08aab2b4",
+      "610787a899a1",
+      "6d7478916beb",
+      "6e38dcbe4380",
+      "c0897b151e5f",
+      "dd38a9c331c5",
+      "e620b5525b03"
+    ],
+    "selected_ids": [
+      "28e42a1ce9d7",
+      "e620b5525b03"
+    ],
+    "reviewed_ids": [
+      "02c4f1a1a4d0",
+      "166b8d76a8e1",
+      "28e42a1ce9d7",
+      "3a7a08aab2b4",
+      "610787a899a1",
+      "6d7478916beb",
+      "6e38dcbe4380",
+      "c0897b151e5f",
+      "dd38a9c331c5",
+      "e620b5525b03"
+    ],
+    "cited_ids": [],
+    "cited_candidates": []
+  },
+  "context": {
+    "budget": {
+      "enabled": true,
+      "max_prompt_tokens": 12000,
+      "target_prompt_tokens": 8000,
+      "observation_char_cap": 1800,
+      "observation_char_tiers": [
+        600,
+        200
+      ],
+      "excerpt_char_tiers": [
+        400,
+        120
+      ],
+      "max_observations": 12
+    },
+    "decisions": [
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 437,
+        "before_compression": 437,
+        "actual_prompt_tokens": 346,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 956,
+        "before_compression": 956,
+        "actual_prompt_tokens": 1169,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 1566,
+        "before_compression": 1566,
+        "actual_prompt_tokens": 2197,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "verifier_pass",
+        "estimated_prompt_tokens": 2309,
+        "before_compression": 2308,
+        "actual_prompt_tokens": null,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      }
+    ],
+    "refused_stages": [],
+    "calibration": {
+      "pairs": 3,
+      "estimate_total": 2959,
+      "actual_total": 3712,
+      "ratio_est_to_actual": 0.797,
+      "conservative": false,
+      "underestimated_cases": 2
+    }
+  },
+  "grounding": {
+    "verifier_contract": "unmet:schema",
+    "definitive": false,
+    "conflicts": 0,
+    "resolved_conflicts": 0,
+    "confidence_cap": "HIGH",
+    "claim_audit": []
+  },
+  "generated_at": "2026-11-30T02:52:21+00:00"
+}

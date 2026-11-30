@@ -1,0 +1,97 @@
+{
+  "schema_version": "1.1",
+  "task_id": "56ae41731beb",
+  "status": "abstain",
+  "answer": "I could not ground an answer in the available evidence.",
+  "confidence": "LOW",
+  "citations": [],
+  "issues": [
+    "archivist_gap:No lecture passage was retrieved about what controls how much future rewards matter.",
+    "archivist_gap:The retrieved meeting passage only states that Alice will send the revised budget by Friday; it does not explicitly state a team decision about the revised budget itself.",
+    "claim_0_unsupported",
+    "claim_1_unsupported"
+  ],
+  "limitations": [
+    "a claim was left conflicting or unsupported: no single value is presented as settled for it"
+  ],
+  "rounds_used": 1,
+  "budget_used": {
+    "tool_calls": 2,
+    "external_calls": 0,
+    "attempts": 2
+  },
+  "tool_stats": {
+    "attempted": 2,
+    "authorized": 2,
+    "executed": 2,
+    "succeeded": 2,
+    "duplicate_receipts": 0,
+    "repeat_attempts": 0,
+    "denied": {}
+  },
+  "model": {
+    "provider": "openai-compatible",
+    "real_inference": true
+  },
+  "evidence_count": 1,
+  "investigation": {
+    "complete": true,
+    "reason": "archivist_submitted",
+    "rounds_without_submit": [],
+    "round_tool_cap_denials": 0,
+    "selected_count": 1,
+    "candidate_count": 6,
+    "dropped_candidates": 0
+  },
+  "evidence_ledger": {
+    "candidate_ids": [
+      "1d7c448be1f7",
+      "4513966c19e8",
+      "6d7478916beb",
+      "7bdc5b1d36d3",
+      "a6f4f4ff4e0e",
+      "c0897b151e5f"
+    ],
+    "selected_ids": [
+      "7bdc5b1d36d3"
+    ],
+    "reviewed_ids": [
+      "1d7c448be1f7",
+      "4513966c19e8",
+      "6d7478916beb",
+      "7bdc5b1d36d3",
+      "a6f4f4ff4e0e",
+      "c0897b151e5f"
+    ],
+    "cited_ids": [],
+    "cited_candidates": []
+  },
+  "grounding": {
+    "verifier_contract": "ok",
+    "definitive": false,
+    "conflicts": 0,
+    "resolved_conflicts": 0,
+    "confidence_cap": "MED",
+    "claim_audit": [
+      {
+        "claim": "The evidence does not state what the team decided about the revised budget.",
+        "status": "unsupported",
+        "support_ids": [],
+        "contradicting_ids": [],
+        "resolution": "none",
+        "resolution_ids": [],
+        "grounds": "claim_not_defensible"
+      },
+      {
+        "claim": "The evidence does not state what the lecture said controls how much future rewards matter.",
+        "status": "unsupported",
+        "support_ids": [],
+        "contradicting_ids": [],
+        "resolution": "none",
+        "resolution_ids": [],
+        "grounds": "claim_not_defensible"
+      }
+    ]
+  },
+  "generated_at": "2026-11-29T21:24:12+00:00"
+}

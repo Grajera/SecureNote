@@ -1,0 +1,145 @@
+{
+  "schema_version": "1.1",
+  "task_id": "59de4612b85c",
+  "status": "answered",
+  "answer": "Amir owns the dataset import now.",
+  "confidence": "HIGH",
+  "citations": [
+    "b4db25b636a8"
+  ],
+  "issues": [],
+  "limitations": [],
+  "rounds_used": 1,
+  "budget_used": {
+    "tool_calls": 1,
+    "external_calls": 0,
+    "attempts": 1
+  },
+  "tool_stats": {
+    "attempted": 1,
+    "authorized": 1,
+    "executed": 1,
+    "succeeded": 1,
+    "duplicate_receipts": 0,
+    "repeat_attempts": 0,
+    "denied": {}
+  },
+  "model": {
+    "provider": "openai-compatible",
+    "real_inference": true
+  },
+  "evidence_count": 1,
+  "investigation": {
+    "complete": true,
+    "reason": "archivist_submitted",
+    "rounds_without_submit": [],
+    "round_tool_cap_denials": 0,
+    "selected_count": 1,
+    "candidate_count": 2,
+    "dropped_candidates": 0
+  },
+  "evidence_ledger": {
+    "candidate_ids": [
+      "461f4b775ce8",
+      "b4db25b636a8"
+    ],
+    "selected_ids": [
+      "b4db25b636a8"
+    ],
+    "reviewed_ids": [
+      "461f4b775ce8",
+      "b4db25b636a8"
+    ],
+    "cited_ids": [
+      "b4db25b636a8"
+    ],
+    "cited_candidates": [
+      "b4db25b636a8"
+    ]
+  },
+  "context": {
+    "budget": {
+      "enabled": true,
+      "max_prompt_tokens": 12000,
+      "target_prompt_tokens": 8000,
+      "observation_char_cap": 1800,
+      "observation_char_tiers": [
+        600,
+        200
+      ],
+      "excerpt_char_tiers": [
+        400,
+        120
+      ],
+      "max_observations": 12
+    },
+    "decisions": [
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 404,
+        "before_compression": 404,
+        "actual_prompt_tokens": 339,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 712,
+        "before_compression": 712,
+        "actual_prompt_tokens": 614,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "verifier_pass",
+        "estimated_prompt_tokens": 1295,
+        "before_compression": 1294,
+        "actual_prompt_tokens": 1078,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      }
+    ],
+    "refused_stages": [],
+    "calibration": {
+      "pairs": 3,
+      "estimate_total": 2411,
+      "actual_total": 2031,
+      "ratio_est_to_actual": 1.187,
+      "conservative": true,
+      "underestimated_cases": 0
+    }
+  },
+  "grounding": {
+    "verifier_contract": "ok",
+    "definitive": true,
+    "conflicts": 0,
+    "resolved_conflicts": 0,
+    "confidence_cap": "HIGH",
+    "claim_audit": [
+      {
+        "claim": "Amir currently owns the dataset import.",
+        "status": "supported",
+        "support_ids": [
+          "b4db25b636a8"
+        ],
+        "contradicting_ids": [],
+        "resolution": "explicit_supersession",
+        "resolution_ids": [],
+        "grounds": "not_required"
+      }
+    ]
+  },
+  "generated_at": "2026-11-30T04:00:17+00:00"
+}

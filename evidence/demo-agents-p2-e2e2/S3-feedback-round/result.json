@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "task_id": "5314efb90618",
+  "status": "abstain",
+  "answer": "I could not ground an answer in the available evidence.",
+  "confidence": "LOW",
+  "citations": [],
+  "issues": [
+    "no_evidence_submitted_round_1"
+  ],
+  "rounds_used": 1,
+  "budget_used": {
+    "tool_calls": 2,
+    "external_calls": 0,
+    "attempts": 2
+  },
+  "tool_stats": {
+    "attempted": 2,
+    "authorized": 2,
+    "executed": 2,
+    "succeeded": 2,
+    "duplicate_receipts": 0,
+    "repeat_attempts": 0,
+    "denied": {}
+  },
+  "model": {
+    "provider": "openai-compatible",
+    "real_inference": true
+  },
+  "evidence_count": 0,
+  "generated_at": "2026-11-29T16:34:01+00:00"
+}

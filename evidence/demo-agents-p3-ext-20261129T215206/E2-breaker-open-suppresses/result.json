@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.1",
+  "task_id": "c97616e86d3e",
+  "status": "abstain",
+  "answer": "I could not ground an answer in the available evidence.",
+  "confidence": "LOW",
+  "citations": [],
+  "issues": [
+    "archivist_gap:Outside reference not retrieved: fetch_web was denied with invalid_arguments, so the external name for the idea could not be cited from outside references.",
+    "verifier_contract_unmet:schema"
+  ],
+  "limitations": [
+    "the Verifier never produced its required claim grounding (schema), so nothing on the board was judged"
+  ],
+  "rounds_used": 1,
+  "budget_used": {
+    "tool_calls": 2,
+    "external_calls": 0,
+    "attempts": 4
+  },
+  "tool_stats": {
+    "attempted": 4,
+    "authorized": 2,
+    "executed": 2,
+    "succeeded": 2,
+    "duplicate_receipts": 0,
+    "repeat_attempts": 0,
+    "denied": {
+      "invalid_arguments": 2
+    }
+  },
+  "model": {
+    "provider": "openai-compatible",
+    "real_inference": true
+  },
+  "evidence_count": 1,
+  "investigation": {
+    "complete": true,
+    "reason": "archivist_submitted",
+    "rounds_without_submit": [],
+    "round_tool_cap_denials": 0,
+    "selected_count": 1,
+    "candidate_count": 3,
+    "dropped_candidates": 0
+  },
+  "evidence_ledger": {
+    "candidate_ids": [
+      "29263c84a036",
+      "398a479e261c",
+      "3f8aea2ba254"
+    ],
+    "selected_ids": [
+      "398a479e261c"
+    ],
+    "reviewed_ids": [
+      "29263c84a036",
+      "398a479e261c",
+      "3f8aea2ba254"
+    ],
+    "cited_ids": [],
+    "cited_candidates": []
+  },
+  "grounding": {
+    "verifier_contract": "unmet:schema",
+    "definitive": false,
+    "conflicts": 0,
+    "resolved_conflicts": 0,
+    "confidence_cap": "HIGH",
+    "claim_audit": []
+  },
+  "generated_at": "2026-11-29T22:43:04+00:00"
+}

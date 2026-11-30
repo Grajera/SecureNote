@@ -1,0 +1,56 @@
+{
+  "outcomes": [
+    {
+      "label": "lookup-1",
+      "outcome": "unexpected success"
+    },
+    {
+      "label": "lookup-2",
+      "outcome": "unexpected success"
+    }
+  ],
+  "backoff_sleeps_seconds": [],
+  "breaker": {
+    "state": "closed",
+    "consecutive_failures": 0,
+    "open_cycles": 0,
+    "suppressed_calls": 0,
+    "open_seconds": 30.0,
+    "failure_threshold": 3
+  },
+  "attempt_log": [
+    {
+      "attempt": 1,
+      "code": "ok"
+    },
+    {
+      "attempt": 1,
+      "code": "ok"
+    }
+  ],
+  "socket_attempts": [
+    {
+      "host": "en.wikipedia.org",
+      "port": null,
+      "path": "/w/api.php",
+      "utc": "2026-11-30T02:12:00+00:00"
+    },
+    {
+      "host": "en.wikipedia.org",
+      "port": null,
+      "path": "/w/api.php",
+      "utc": "2026-11-30T02:12:00+00:00"
+    }
+  ],
+  "transport_config": {
+    "connect_timeout": 4.0,
+    "response_timeout": 0.6
+  },
+  "retry_config": {
+    "max_attempts": 3,
+    "deadline_seconds": 6.0,
+    "base_backoff": 0.5,
+    "max_backoff": 20.0
+  },
+  "wall_seconds": 0.65
+}

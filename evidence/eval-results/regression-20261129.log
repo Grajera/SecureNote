@@ -1,0 +1,17 @@
+..................................................................................................................\.venv\Lib\site-packages\ctranslate2\__init__.py:8: UserWarning: pkg_resources is deprecated as an API. See http.//setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  import pkg_resources
+...................
+----------------------------------------------------------------------
+Ran 132 tests in 9.123s
+
+OK
+segment chunk000.wav -> 41f9447a delivered
+segment chunk001.wav -> 36e02e3d delivered
+segment chunk002.wav -> 31928df8 delivered
+segment chunk003.wav -> 0f469f5a delivered
+segment chunk004.wav -> 07d5dd80 delivered
+segment chunk005.wav -> 61926457 delivered
+segment chunk006.wav -> b18fa29d delivered
+segment chunk000.wav -> 17a01eae delivered
+segment chunk001.wav -> fe5f1d0a delivered
+segment chunk000.wav -> 0a6644d3 delivered

@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "task_id": "388f633a6a1d",
+  "version": 1,
+  "updated_at": "2026-11-29T09:11:30+00:00",
+  "records": [
+    {
+      "evidence_id": "7bdc5b1d36d3",
+      "source_type": "recording",
+      "source_id": "20261023T061347-9a082267",
+      "excerpt": "Alice will send the revised budget by Friday.",
+      "start": 7.04,
+      "end": 10.38,
+      "retrieved_at": "2026-11-29T09:11:30+00:00"
+    }
+  ]
+}

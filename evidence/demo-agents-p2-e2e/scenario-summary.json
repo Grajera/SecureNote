@@ -1,0 +1,57 @@
+{
+  "finished_utc": "2026-11-29T16:25:48+00:00",
+  "provider": "strata",
+  "model": "qwen3.8-flash-next-iq3_s",
+  "rows": [
+    {
+      "scenario": "S1-single-recording",
+      "intent": "straightforward question answered from one recording",
+      "question": "When will Alice send the revised budget?",
+      "status": "answered",
+      "confidence": "HIGH",
+      "answer": "Alice will send the revised budget by Friday.",
+      "citations": [
+        "7bdc5b1d36d3"
+      ],
+      "rounds_used": 1,
+      "issues": [],
+      "budget_used": {
+        "tool_calls": 1,
+        "external_calls": 0,
+        "attempts": 1
+      },
+      "tool_stats": {
+        "attempted": 1,
+        "authorized": 1,
+        "executed": 1,
+        "succeeded": 1,
+        "duplicate_receipts": 0,
+        "repeat_attempts": 0,
+        "denied": {}
+      },
+      "real_inference": true,
+      "provider": "openai-compatible",
+      "model_ids_seen": [
+        "qwen3.8-flash-next-iq3_s"
+      ],
+      "totals": {
+        "model_calls": 4,
+        "prompt_tokens": 998,
+        "completion_tokens": 490,
+        "reasoning_tokens": 0,
+        "provider_errors": 0,
+        "capability_downgrades": 0,
+        "models": [
+          "qwen3.8-flash-next-iq3_s"
+        ]
+      },
+      "wall_ms": 152825.8,
+      "checks": {
+        "status in answered/partial": true,
+        "citations >= 1": true
+      },
+      "all_checks_passed": true,
+      "artifacts": "demo-agents-p2-e2e\\S1-single-recording"
+    }
+  ]
+}

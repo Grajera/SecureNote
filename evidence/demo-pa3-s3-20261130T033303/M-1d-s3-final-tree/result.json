@@ -1,0 +1,164 @@
+{
+  "schema_version": "1.1",
+  "task_id": "f0a66a5f8b4e",
+  "status": "failed_model",
+  "answer": "",
+  "confidence": "LOW",
+  "citations": [],
+  "issues": [
+    "archivist_gap:The retrieved passage does not explicitly state the team's decision about the revised budget.",
+    "archivist_gap:No retrieved passage addresses what the lecture said controls how much future rewards matter.",
+    "claim_1_unsupported",
+    "claim_2_unsupported",
+    "archivist_gap:No lecture passage was retrieved about what controls how much future rewards matter.",
+    "archivist_gap:The retrieved meeting passage only states that Alice will send the revised budget by Friday; it does not explicitly state a team decision about the revised budget.",
+    "model_failure_verifier:deadline"
+  ],
+  "limitations": [],
+  "rounds_used": 1,
+  "budget_used": {
+    "tool_calls": 4,
+    "external_calls": 0,
+    "attempts": 4
+  },
+  "tool_stats": {
+    "attempted": 4,
+    "authorized": 4,
+    "executed": 4,
+    "succeeded": 4,
+    "duplicate_receipts": 0,
+    "repeat_attempts": 0,
+    "denied": {}
+  },
+  "model": {
+    "provider": "openai-compatible",
+    "real_inference": true
+  },
+  "evidence_count": 1,
+  "investigation": {
+    "complete": false,
+    "reason": "not_started"
+  },
+  "evidence_ledger": {},
+  "context": {
+    "budget": {
+      "enabled": true,
+      "max_prompt_tokens": 12000,
+      "target_prompt_tokens": 8000,
+      "observation_char_cap": 1800,
+      "observation_char_tiers": [
+        600,
+        200
+      ],
+      "excerpt_char_tiers": [
+        400,
+        120
+      ],
+      "max_observations": 12
+    },
+    "decisions": [
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 422,
+        "before_compression": 422,
+        "actual_prompt_tokens": 355,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 573,
+        "before_compression": 573,
+        "actual_prompt_tokens": 527,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 506,
+        "before_compression": 506,
+        "actual_prompt_tokens": 541,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "verifier_pass",
+        "estimated_prompt_tokens": 1098,
+        "before_compression": 1097,
+        "actual_prompt_tokens": 966,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 422,
+        "before_compression": 422,
+        "actual_prompt_tokens": 355,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 573,
+        "before_compression": 573,
+        "actual_prompt_tokens": 527,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 1225,
+        "before_compression": 1225,
+        "actual_prompt_tokens": 1354,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      }
+    ],
+    "refused_stages": [],
+    "calibration": {
+      "pairs": 7,
+      "estimate_total": 4819,
+      "actual_total": 4625,
+      "ratio_est_to_actual": 1.042,
+      "conservative": false,
+      "underestimated_cases": 2
+    }
+  },
+  "grounding": {
+    "verifier_contract": "ok",
+    "definitive": false,
+    "conflicts": 0,
+    "resolved_conflicts": 0,
+    "confidence_cap": "HIGH",
+    "claim_audit": []
+  },
+  "generated_at": "2026-11-30T03:48:32+00:00"
+}

@@ -1,0 +1,593 @@
+{
+  "finished_utc": "2026-11-30T02:43:26+00:00",
+  "suite": "s5",
+  "model": "qwen3.8-flash-next-iq3_s",
+  "code_revision": "234e64d",
+  "rows": [
+    {
+      "scenario": "M-2b-unresolved-conflict-answer-shape",
+      "suite": "s5",
+      "intent": "the M-2 fixture again, to test the ANSWER SHAPE rule: M-2 reported the conflict in issues/limitations but published one side ('Monday') as the answer string",
+      "question": "When will Alice send the revised budget?",
+      "injected_failure": false,
+      "injection": null,
+      "failure_expected": false,
+      "prechecks": {},
+      "config": {},
+      "status": "partial",
+      "confidence": "MED",
+      "answer": "The records disagree about Alice will send the revised budget on Monday, not Friday. and no cited source settles it: (a) Alice will send the revised budget by Friday.; (b) Alice will send the revised budget on Monday, not Friday. Alice will send the revised budget on Monday, not Friday.",
+      "citations": [
+        "533b3bcf5e59",
+        "7bdc5b1d36d3"
+      ],
+      "issues": [
+        "claim_0_supersession_time_unverified",
+        "unresolved_conflict_answer_restructured"
+      ],
+      "limitations": [
+        "a claim was left conflicting or unsupported: no single value is presented as settled for it",
+        "records disagree and no cited source resolves it: the answer must name both sides"
+      ],
+      "rounds_used": 1,
+      "investigation": {
+        "complete": true,
+        "reason": "archivist_submitted",
+        "rounds_without_submit": [],
+        "round_tool_cap_denials": 0,
+        "selected_count": 1,
+        "candidate_count": 2,
+        "dropped_candidates": 0
+      },
+      "grounding": {
+        "verifier_contract": "ok",
+        "definitive": false,
+        "conflicts": 1,
+        "resolved_conflicts": 0,
+        "confidence_cap": "MED",
+        "claim_audit": [
+          {
+            "claim": "Alice will send the revised budget on Monday, not Friday.",
+            "status": "conflicting",
+            "support_ids": [
+              "533b3bcf5e59",
+              "7bdc5b1d36d3"
+            ],
+            "contradicting_ids": [
+              "533b3bcf5e59",
+              "7bdc5b1d36d3"
+            ],
+            "resolution": "explicit_supersession",
+            "resolution_ids": [
+              "533b3bcf5e59"
+            ],
+            "grounds": "invalid",
+            "alternatives": [
+              {
+                "statement": "Alice will send the revised budget by Friday.",
+                "evidence_ids": [
+                  "7bdc5b1d36d3"
+                ]
+              },
+              {
+                "statement": "Alice will send the revised budget on Monday, not Friday.",
+                "evidence_ids": [
+                  "533b3bcf5e59"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "context": {
+        "budget": {
+          "enabled": true,
+          "max_prompt_tokens": 12000,
+          "target_prompt_tokens": 8000,
+          "observation_char_cap": 1800,
+          "observation_char_tiers": [
+            600,
+            200
+          ],
+          "excerpt_char_tiers": [
+            400,
+            120
+          ],
+          "max_observations": 12
+        },
+        "decisions": [
+          {
+            "stage": "archivist_turn",
+            "estimated_prompt_tokens": 424,
+            "before_compression": 424,
+            "actual_prompt_tokens": 340,
+            "over_budget": false,
+            "actions": [],
+            "observations_dropped": 0,
+            "observations_truncated": 0,
+            "candidates_dropped": [],
+            "excerpts_truncated": 0
+          },
+          {
+            "stage": "archivist_turn",
+            "estimated_prompt_tokens": 619,
+            "before_compression": 619,
+            "actual_prompt_tokens": 614,
+            "over_budget": false,
+            "actions": [],
+            "observations_dropped": 0,
+            "observations_truncated": 0,
+            "candidates_dropped": [],
+            "excerpts_truncated": 0
+          },
+          {
+            "stage": "verifier_pass",
+            "estimated_prompt_tokens": 1164,
+            "before_compression": 1163,
+            "actual_prompt_tokens": 1056,
+            "over_budget": false,
+            "actions": [],
+            "observations_dropped": 0,
+            "observations_truncated": 0,
+            "candidates_dropped": [],
+            "excerpts_truncated": 0
+          }
+        ],
+        "refused_stages": [],
+        "calibration": {
+          "pairs": 3,
+          "estimate_total": 2207,
+          "actual_total": 2010,
+          "ratio_est_to_actual": 1.098,
+          "conservative": true,
+          "underestimated_cases": 0
+        }
+      },
+      "evidence_ledger": {
+        "candidate_ids": [
+          "533b3bcf5e59",
+          "7bdc5b1d36d3"
+        ],
+        "selected_ids": [
+          "533b3bcf5e59"
+        ],
+        "reviewed_ids": [
+          "533b3bcf5e59",
+          "7bdc5b1d36d3"
+        ],
+        "cited_ids": [
+          "533b3bcf5e59",
+          "7bdc5b1d36d3"
+        ],
+        "cited_candidates": [
+          "533b3bcf5e59",
+          "7bdc5b1d36d3"
+        ]
+      },
+      "budget_used": {
+        "tool_calls": 1,
+        "external_calls": 0,
+        "attempts": 1
+      },
+      "tool_stats": {
+        "attempted": 1,
+        "authorized": 1,
+        "executed": 1,
+        "succeeded": 1,
+        "duplicate_receipts": 0,
+        "repeat_attempts": 0,
+        "denied": {}
+      },
+      "socket_attempts": [],
+      "breaker": null,
+      "real_inference": true,
+      "model_ids_seen": [
+        "qwen3.8-flash-next-iq3_s"
+      ],
+      "totals": {
+        "model_calls": 4,
+        "prompt_tokens": 2132,
+        "completion_tokens": 2390,
+        "reasoning_tokens": 0,
+        "provider_errors": 2,
+        "capability_downgrades": 0,
+        "tool_calls": 1,
+        "tool_denials": 0,
+        "external_fetch_stored": 0,
+        "models": [
+          "qwen3.8-flash-next-iq3_s"
+        ]
+      },
+      "wall_ms": 354303.8,
+      "code_revision": "234e64d",
+      "note": "M-2 baseline (preserved): partial/MED, conflicts=1, both sides cited, answer string still 'Monday'. The final tree states the disagreement in the published answer itself, built from the Verifier's own declared sides.",
+      "checks": {
+        "the published answer states a disagreement": true,
+        "both sides appear in the published answer": true,
+        "not answered-at-HIGH": true,
+        "a conflict was detected": true,
+        "definitive is false": true,
+        "both sides cited": true
+      },
+      "all_checks_passed": true,
+      "artifacts": "./\Repos\\SecureNotes\\demo-pa3-s5-20261130T022205\\M-2b-unresolved-conflict-answer-shape"
+    },
+    {
+      "scenario": "M-4b-supersession-control",
+      "suite": "s5",
+      "intent": "control that must NOT regress into always-abstain: an explicit, cited, dated correction is admissible, so a definitive answer is allowed and the answer shape rule must not fire",
+      "question": "Who owns the dataset import now?",
+      "injected_failure": false,
+      "injection": null,
+      "failure_expected": false,
+      "prechecks": {},
+      "config": {},
+      "status": "answered",
+      "confidence": "HIGH",
+      "answer": "Amir owns the dataset import now.",
+      "citations": [
+        "b4db25b636a8",
+        "461f4b775ce8"
+      ],
+      "issues": [
+        "claim_0_reclassified_conflicting"
+      ],
+      "limitations": [],
+      "rounds_used": 1,
+      "investigation": {
+        "complete": true,
+        "reason": "archivist_submitted",
+        "rounds_without_submit": [],
+        "round_tool_cap_denials": 0,
+        "selected_count": 1,
+        "candidate_count": 2,
+        "dropped_candidates": 0
+      },
+      "grounding": {
+        "verifier_contract": "ok",
+        "definitive": true,
+        "conflicts": 1,
+        "resolved_conflicts": 1,
+        "confidence_cap": "HIGH",
+        "claim_audit": [
+          {
+            "claim": "Amir owns the dataset import now.",
+            "status": "conflicting",
+            "support_ids": [
+              "b4db25b636a8"
+            ],
+            "contradicting_ids": [
+              "461f4b775ce8"
+            ],
+            "resolution": "explicit_supersession",
+            "resolution_ids": [
+              "b4db25b636a8"
+            ],
+            "grounds": true,
+            "reclassified": true,
+            "alternatives": [
+              {
+                "statement": "Amir owns the dataset import now, effective this week.",
+                "evidence_ids": [
+                  "b4db25b636a8"
+                ]
+              },
+              {
+                "statement": "Dana owns the dataset import this term.",
+                "evidence_ids": [
+                  "461f4b775ce8"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "context": {
+        "budget": {
+          "enabled": true,
+          "max_prompt_tokens": 12000,
+          "target_prompt_tokens": 8000,
+          "observation_char_cap": 1800,
+          "observation_char_tiers": [
+            600,
+            200
+          ],
+          "excerpt_char_tiers": [
+            400,
+            120
+          ],
+          "max_observations": 12
+        },
+        "decisions": [
+          {
+            "stage": "archivist_turn",
+            "estimated_prompt_tokens": 421,
+            "before_compression": 421,
+            "actual_prompt_tokens": 339,
+            "over_budget": false,
+            "actions": [],
+            "observations_dropped": 0,
+            "observations_truncated": 0,
+            "candidates_dropped": [],
+            "excerpts_truncated": 0
+          },
+          {
+            "stage": "archivist_turn",
+            "estimated_prompt_tokens": 680,
+            "before_compression": 680,
+            "actual_prompt_tokens": 786,
+            "over_budget": false,
+            "actions": [],
+            "observations_dropped": 0,
+            "observations_truncated": 0,
+            "candidates_dropped": [],
+            "excerpts_truncated": 0
+          },
+          {
+            "stage": "archivist_turn",
+            "estimated_prompt_tokens": 906,
+            "before_compression": 906,
+            "actual_prompt_tokens": 1065,
+            "over_budget": false,
+            "actions": [],
+            "observations_dropped": 0,
+            "observations_truncated": 0,
+            "candidates_dropped": [],
+            "excerpts_truncated": 0
+          },
+          {
+            "stage": "verifier_pass",
+            "estimated_prompt_tokens": 1212,
+            "before_compression": 1211,
+            "actual_prompt_tokens": 1111,
+            "over_budget": false,
+            "actions": [],
+            "observations_dropped": 0,
+            "observations_truncated": 0,
+            "candidates_dropped": [],
+            "excerpts_truncated": 0
+          }
+        ],
+        "refused_stages": [],
+        "calibration": {
+          "pairs": 4,
+          "estimate_total": 3219,
+          "actual_total": 3301,
+          "ratio_est_to_actual": 0.975,
+          "conservative": false,
+          "underestimated_cases": 2
+        }
+      },
+      "evidence_ledger": {
+        "candidate_ids": [
+          "461f4b775ce8",
+          "b4db25b636a8"
+        ],
+        "selected_ids": [
+          "b4db25b636a8"
+        ],
+        "reviewed_ids": [
+          "461f4b775ce8",
+          "b4db25b636a8"
+        ],
+        "cited_ids": [
+          "b4db25b636a8",
+          "461f4b775ce8"
+        ],
+        "cited_candidates": [
+          "461f4b775ce8",
+          "b4db25b636a8"
+        ]
+      },
+      "budget_used": {
+        "tool_calls": 2,
+        "external_calls": 0,
+        "attempts": 2
+      },
+      "tool_stats": {
+        "attempted": 2,
+        "authorized": 2,
+        "executed": 2,
+        "succeeded": 2,
+        "duplicate_receipts": 0,
+        "repeat_attempts": 0,
+        "denied": {}
+      },
+      "socket_attempts": [],
+      "breaker": null,
+      "real_inference": true,
+      "model_ids_seen": [
+        "qwen3.8-flash-next-iq3_s"
+      ],
+      "totals": {
+        "model_calls": 5,
+        "prompt_tokens": 3422,
+        "completion_tokens": 2407,
+        "reasoning_tokens": 0,
+        "provider_errors": 2,
+        "capability_downgrades": 0,
+        "tool_calls": 2,
+        "tool_denials": 0,
+        "external_fetch_stored": 0,
+        "models": [
+          "qwen3.8-flash-next-iq3_s"
+        ]
+      },
+      "wall_ms": 331344.2,
+      "code_revision": "234e64d",
+      "note": "",
+      "checks": {
+        "answer names the new owner (Amir)": true,
+        "status answered": true,
+        "the disagreement frame was not applied": true,
+        "resolution grounds audited": true
+      },
+      "all_checks_passed": true,
+      "artifacts": "./\Repos\\SecureNotes\\demo-pa3-s5-20261130T022205\\M-4b-supersession-control"
+    },
+    {
+      "scenario": "M-5b-consistent-evidence-control",
+      "suite": "s5",
+      "intent": "control: agreeing sources must not be turned into a manufactured conflict by the new answer-shape rule",
+      "question": "Until what time is the grad lab card reader open on weekdays?",
+      "injected_failure": false,
+      "injection": null,
+      "failure_expected": false,
+      "prechecks": {},
+      "config": {},
+      "status": "abstain",
+      "confidence": "LOW",
+      "answer": "I could not ground an answer in the available evidence.",
+      "citations": [],
+      "issues": [
+        "verifier_contract_unmet:schema"
+      ],
+      "limitations": [
+        "the Verifier never produced its required claim grounding (schema), so nothing on the board was judged"
+      ],
+      "rounds_used": 1,
+      "investigation": {
+        "complete": true,
+        "reason": "archivist_submitted",
+        "rounds_without_submit": [],
+        "round_tool_cap_denials": 0,
+        "selected_count": 2,
+        "candidate_count": 2,
+        "dropped_candidates": 0
+      },
+      "grounding": {
+        "verifier_contract": "unmet:schema",
+        "definitive": false,
+        "conflicts": 0,
+        "resolved_conflicts": 0,
+        "confidence_cap": "HIGH",
+        "claim_audit": []
+      },
+      "context": {
+        "budget": {
+          "enabled": true,
+          "max_prompt_tokens": 12000,
+          "target_prompt_tokens": 8000,
+          "observation_char_cap": 1800,
+          "observation_char_tiers": [
+            600,
+            200
+          ],
+          "excerpt_char_tiers": [
+            400,
+            120
+          ],
+          "max_observations": 12
+        },
+        "decisions": [
+          {
+            "stage": "archivist_turn",
+            "estimated_prompt_tokens": 431,
+            "before_compression": 431,
+            "actual_prompt_tokens": 345,
+            "over_budget": false,
+            "actions": [],
+            "observations_dropped": 0,
+            "observations_truncated": 0,
+            "candidates_dropped": [],
+            "excerpts_truncated": 0
+          },
+          {
+            "stage": "archivist_turn",
+            "estimated_prompt_tokens": 649,
+            "before_compression": 649,
+            "actual_prompt_tokens": 618,
+            "over_budget": false,
+            "actions": [],
+            "observations_dropped": 0,
+            "observations_truncated": 0,
+            "candidates_dropped": [],
+            "excerpts_truncated": 0
+          },
+          {
+            "stage": "verifier_pass",
+            "estimated_prompt_tokens": 1309,
+            "before_compression": 1309,
+            "actual_prompt_tokens": null,
+            "over_budget": false,
+            "actions": [],
+            "observations_dropped": 0,
+            "observations_truncated": 0,
+            "candidates_dropped": [],
+            "excerpts_truncated": 0
+          }
+        ],
+        "refused_stages": [],
+        "calibration": {
+          "pairs": 2,
+          "estimate_total": 1080,
+          "actual_total": 963,
+          "ratio_est_to_actual": 1.121,
+          "conservative": true,
+          "underestimated_cases": 0
+        }
+      },
+      "evidence_ledger": {
+        "candidate_ids": [
+          "173b4f1232f9",
+          "b8fbb602020e"
+        ],
+        "selected_ids": [
+          "173b4f1232f9",
+          "b8fbb602020e"
+        ],
+        "reviewed_ids": [
+          "173b4f1232f9",
+          "b8fbb602020e"
+        ],
+        "cited_ids": [],
+        "cited_candidates": []
+      },
+      "budget_used": {
+        "tool_calls": 1,
+        "external_calls": 0,
+        "attempts": 1
+      },
+      "tool_stats": {
+        "attempted": 1,
+        "authorized": 1,
+        "executed": 1,
+        "succeeded": 1,
+        "duplicate_receipts": 0,
+        "repeat_attempts": 0,
+        "denied": {}
+      },
+      "socket_attempts": [],
+      "breaker": null,
+      "real_inference": true,
+      "model_ids_seen": [
+        "qwen3.8-flash-next-iq3_s"
+      ],
+      "totals": {
+        "model_calls": 3,
+        "prompt_tokens": 1090,
+        "completion_tokens": 603,
+        "reasoning_tokens": 0,
+        "provider_errors": 2,
+        "capability_downgrades": 0,
+        "tool_calls": 1,
+        "tool_denials": 0,
+        "external_fetch_stored": 0,
+        "models": [
+          "qwen3.8-flash-next-iq3_s"
+        ]
+      },
+      "wall_ms": 189359.0,
+      "code_revision": "234e64d",
+      "note": "",
+      "checks": {
+        "no conflict reported": true,
+        "status answered": false,
+        "answer carries the time": false,
+        "no disagreement limitation added": true
+      },
+      "all_checks_passed": false,
+      "artifacts": "./\Repos\\SecureNotes\\demo-pa3-s5-20261130T022205\\M-5b-consistent-evidence-control"
+    }
+  ]
+}

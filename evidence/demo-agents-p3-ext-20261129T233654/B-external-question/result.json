@@ -1,0 +1,112 @@
+{
+  "schema_version": "1.1",
+  "task_id": "5a424160e537",
+  "status": "answered",
+  "answer": "Differential privacy is a mathematically rigorous framework for releasing aggregate statistical information about a dataset while limiting what can be inferred about any individual in that dataset. It typically works by adding carefully calibrated noise to computations so that useful group-level patterns can be shared without singling out specific individuals.",
+  "confidence": "HIGH",
+  "citations": [
+    "6829fdb4e8b3"
+  ],
+  "issues": [
+    "evidence_rejected"
+  ],
+  "limitations": [],
+  "rounds_used": 1,
+  "budget_used": {
+    "tool_calls": 3,
+    "external_calls": 1,
+    "attempts": 3
+  },
+  "tool_stats": {
+    "attempted": 3,
+    "authorized": 3,
+    "executed": 3,
+    "succeeded": 2,
+    "duplicate_receipts": 0,
+    "repeat_attempts": 0,
+    "denied": {
+      "tool_error": 1
+    }
+  },
+  "model": {
+    "provider": "openai-compatible",
+    "real_inference": true
+  },
+  "evidence_count": 1,
+  "investigation": {
+    "complete": true,
+    "reason": "archivist_submitted",
+    "rounds_without_submit": [],
+    "round_tool_cap_denials": 0,
+    "selected_count": 1,
+    "candidate_count": 0,
+    "dropped_candidates": 0
+  },
+  "evidence_ledger": {
+    "candidate_ids": [],
+    "selected_ids": [
+      "6829fdb4e8b3"
+    ],
+    "reviewed_ids": [
+      "6829fdb4e8b3"
+    ],
+    "cited_ids": [
+      "6829fdb4e8b3"
+    ],
+    "cited_candidates": []
+  },
+  "grounding": {
+    "verifier_contract": "ok",
+    "definitive": true,
+    "conflicts": 0,
+    "resolved_conflicts": 0,
+    "confidence_cap": "HIGH",
+    "claim_audit": [
+      {
+        "claim": "Differential privacy is a mathematically rigorous framework for releasing statistical information about datasets while protecting individual privacy.",
+        "status": "supported",
+        "support_ids": [
+          "6829fdb4e8b3"
+        ],
+        "contradicting_ids": [],
+        "resolution": "none",
+        "resolution_ids": [],
+        "grounds": "not_required"
+      },
+      {
+        "claim": "Differential privacy enables sharing aggregate patterns while limiting information that singles out specific individuals.",
+        "status": "supported",
+        "support_ids": [
+          "6829fdb4e8b3"
+        ],
+        "contradicting_ids": [],
+        "resolution": "none",
+        "resolution_ids": [],
+        "grounds": "not_required"
+      },
+      {
+        "claim": "Differential privacy is achieved by injecting carefully calibrated noise into statistical computations to preserve utility while limiting inference about individuals.",
+        "status": "supported",
+        "support_ids": [
+          "6829fdb4e8b3"
+        ],
+        "contradicting_ids": [],
+        "resolution": "none",
+        "resolution_ids": [],
+        "grounds": "not_required"
+      },
+      {
+        "claim": "Differential privacy can be described as a constraint on algorithms used to publish aggregate information, limiting disclosure of private information about records in a database.",
+        "status": "supported",
+        "support_ids": [
+          "6829fdb4e8b3"
+        ],
+        "contradicting_ids": [],
+        "resolution": "none",
+        "resolution_ids": [],
+        "grounds": "not_required"
+      }
+    ]
+  },
+  "generated_at": "2026-11-29T23:52:29+00:00"
+}

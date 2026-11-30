@@ -1,0 +1,960 @@
+{
+  "generated_utc": "2026-11-30T07:15:45+00:00",
+  "tool": "tools/export_submission_evidence.py",
+  "written": [
+    {
+      "target": "evidence/demo-agents-m1/agent-runs/20261128T223050-47100553/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-m1/agent-runs/20261128T223050-47100553/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-m1/agent-runs/20261128T223050-47100553/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-m1/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-m1/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-m1/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p2-e2e/S1-single-recording/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p2-e2e/S1-single-recording/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p2-e2e/S1-single-recording/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p2-e2e/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-agents-p2-e2e/scenario-summary.json"
+    },
+    {
+      "target": "evidence/demo-agents-p2-e2e2/S1-single-recording/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p2-e2e2/S1-single-recording/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p2-e2e2/S1-single-recording/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p2-e2e2/S2-multi-recording/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p2-e2e2/S2-multi-recording/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p2-e2e2/S2-multi-recording/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p2-e2e2/S3-feedback-round/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p2-e2e2/S3-feedback-round/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p2-e2e2/S3-feedback-round/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p2-e2e2/S4-no-evidence/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p2-e2e2/S4-no-evidence/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p2-e2e2/S4-no-evidence/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p2-e2e2/S5-contradiction/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p2-e2e2/S5-contradiction/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p2-e2e2/S5-contradiction/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p2-e2e2/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-agents-p2-e2e2/scenario-summary.json"
+    },
+    {
+      "target": "evidence/demo-agents-p2-full/S1-single-recording/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p2-full/S1-single-recording/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p2-full/S1-single-recording/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/A-local-only-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/A-local-only/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/A-local-only/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/A-local-only/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/B-external-question-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/B-external-question/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/B-external-question/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/B-external-question/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/C-combined-local-external-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/C-combined-local-external/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/C-combined-local-external/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/C-combined-local-external/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/CONFIG_DISCLOSURE.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/D-approval-denied-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/D-approval-denied/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/D-approval-denied/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/D-approval-denied/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/E-service-failure-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/E-service-failure/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/E-service-failure/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/E-service-failure/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/E2-breaker-open-suppresses-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/E2-breaker-open-suppresses/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/E2-breaker-open-suppresses/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/E2-breaker-open-suppresses/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T215206/scenario-summary.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T225936/A-local-only-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T225936/A-local-only/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T225936/A-local-only/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T225936/A-local-only/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T225936/B-external-question-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T225936/B-external-question/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T225936/B-external-question/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T225936/B-external-question/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T225936/C-combined-local-external-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T225936/C-combined-local-external/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T225936/C-combined-local-external/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T225936/C-combined-local-external/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T225936/CONFIG_DISCLOSURE.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T225936/D-approval-denied-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T225936/D-approval-denied/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T225936/D-approval-denied/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T225936/D-approval-denied/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T225936/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T225936/scenario-summary.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/A-local-only-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/A-local-only/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/A-local-only/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/A-local-only/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/B-external-question-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/B-external-question/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/B-external-question/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/B-external-question/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/C-combined-local-external-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/C-combined-local-external/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/C-combined-local-external/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/C-combined-local-external/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/CONFIG_DISCLOSURE.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/D-approval-denied-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/D-approval-denied/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/D-approval-denied/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/D-approval-denied/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/E-service-failure-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/E-service-failure/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/E-service-failure/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/E-service-failure/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/E2-breaker-open-suppresses-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/E2-breaker-open-suppresses/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/E2-breaker-open-suppresses/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/E2-breaker-open-suppresses/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-agents-p3-ext-20261129T233654/scenario-summary.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s3-20261129T212007/CONFIG_DISCLOSURE.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s3-20261129T212007/M-1a-s3-original-config/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s3-20261129T212007/M-1a-s3-original-config/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s3-20261129T212007/M-1a-s3-original-config/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s3-20261129T212007/M-1b-s3-strictest-round/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s3-20261129T212007/M-1b-s3-strictest-round/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s3-20261129T212007/M-1b-s3-strictest-round/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s3-20261129T212007/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s3-20261129T212007/scenario-summary.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s3-20261129T224308/CONFIG_DISCLOSURE.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s3-20261129T224308/M-1a-s3-original-config/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s3-20261129T224308/M-1a-s3-original-config/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s3-20261129T224308/M-1a-s3-original-config/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s3-20261129T224308/M-1b-s3-strictest-round/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s3-20261129T224308/M-1b-s3-strictest-round/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s3-20261129T224308/M-1b-s3-strictest-round/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s3-20261129T224308/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s3-20261129T224308/scenario-summary.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s5-20261129T212007/CONFIG_DISCLOSURE.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s5-20261129T212007/M-2-s5-original-fixture/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s5-20261129T212007/M-2-s5-original-fixture/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s5-20261129T212007/M-2-s5-original-fixture/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s5-20261129T212007/M-3-s5-unresolved-contradiction/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s5-20261129T212007/M-3-s5-unresolved-contradiction/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s5-20261129T212007/M-3-s5-unresolved-contradiction/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s5-20261129T212007/M-4-s5-explicit-supersession/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s5-20261129T212007/M-4-s5-explicit-supersession/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s5-20261129T212007/M-4-s5-explicit-supersession/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s5-20261129T212007/M-5-s5-consistent-evidence/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s5-20261129T212007/M-5-s5-consistent-evidence/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s5-20261129T212007/M-5-s5-consistent-evidence/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s5-20261129T212007/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s5-20261129T212007/scenario-summary.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s5-20261129T214926/CONFIG_DISCLOSURE.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s5-20261129T214926/M-5-s5-consistent-evidence/board.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s5-20261129T214926/M-5-s5-consistent-evidence/result.json"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s5-20261129T214926/M-5-s5-consistent-evidence/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s5-20261129T214926/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-agents-p3-s5-20261129T214926/scenario-summary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-ctx-20261130T022205/C-1-context-budget-real-model/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-ctx-20261130T022205/C-1-context-budget-real-model/result.json"
+    },
+    {
+      "target": "evidence/demo-pa3-ctx-20261130T022205/C-1-context-budget-real-model/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-pa3-ctx-20261130T022205/CONFIG_DISCLOSURE.json"
+    },
+    {
+      "target": "evidence/demo-pa3-ctx-20261130T022205/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-pa3-ctx-20261130T022205/scenario-summary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-ctx-20261130T033303/C-1-context-budget-real-model/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-ctx-20261130T033303/C-1-context-budget-real-model/result.json"
+    },
+    {
+      "target": "evidence/demo-pa3-ctx-20261130T033303/C-1-context-budget-real-model/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-pa3-ctx-20261130T033303/CONFIG_DISCLOSURE.json"
+    },
+    {
+      "target": "evidence/demo-pa3-ctx-20261130T033303/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-pa3-ctx-20261130T033303/scenario-summary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-ctx-20261130T042529/C-1-context-budget-real-model/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-ctx-20261130T042529/C-1-context-budget-real-model/result.json"
+    },
+    {
+      "target": "evidence/demo-pa3-ctx-20261130T042529/C-1-context-budget-real-model/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-pa3-ctx-20261130T042529/CONFIG_DISCLOSURE.json"
+    },
+    {
+      "target": "evidence/demo-pa3-ctx-20261130T042529/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-pa3-ctx-20261130T042529/scenario-summary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T021200/CONFIG_DISCLOSURE.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T021200/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T021200/T-1-real-timeout-injection-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T021200/scenario-summary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T021406/CONFIG_DISCLOSURE.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T021406/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T021406/T-1-real-timeout-injection-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T021406/scenario-summary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T021541/CONFIG_DISCLOSURE.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T021541/F-1-permanent-host-config-injection-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T021541/F-1-permanent-host-config-injection/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T021541/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T021541/T-1-real-timeout-injection-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T021541/scenario-summary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T022003/CONFIG_DISCLOSURE.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T022003/F-1-permanent-host-config-injection-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T022003/F-1-permanent-host-config-injection/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T022003/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T022003/T-1-real-timeout-injection-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T022003/scenario-summary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T022104/CONFIG_DISCLOSURE.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T022104/F-1-permanent-host-config-injection-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T022104/F-1-permanent-host-config-injection/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T022104/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T022104/T-1-real-timeout-injection-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T022104/scenario-summary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T033303/CONFIG_DISCLOSURE.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T033303/F-1-permanent-host-config-injection-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T033303/F-1-permanent-host-config-injection/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T033303/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T033303/T-1-real-timeout-injection-adapter-boundary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-inj-20261130T033303/scenario-summary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-run-scripted-20261130T040745/20261130T040745-c09ff2f9/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-run-scripted-20261130T040745/20261130T040745-c09ff2f9/result.json"
+    },
+    {
+      "target": "evidence/demo-pa3-run-scripted-20261130T040745/20261130T040745-c09ff2f9/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-pa3-run-scripted-20261130T054000/20261130T054000-6e54a0b6/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-run-scripted-20261130T054000/20261130T054000-6e54a0b6/result.json"
+    },
+    {
+      "target": "evidence/demo-pa3-run-scripted-20261130T054000/20261130T054000-6e54a0b6/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-pa3-run-scripted-20261130T054059/20261130T054059-39f787b1/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-run-scripted-20261130T054059/20261130T054059-39f787b1/result.json"
+    },
+    {
+      "target": "evidence/demo-pa3-run-scripted-20261130T054059/20261130T054059-39f787b1/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-pa3-run-scripted-20261130T054150/20261130T054150-57ee7080/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-run-scripted-20261130T054150/20261130T054150-57ee7080/result.json"
+    },
+    {
+      "target": "evidence/demo-pa3-run-scripted-20261130T054150/20261130T054150-57ee7080/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-pa3-run-scripted-20261130T054151/20261130T054151-58516255/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-run-scripted-20261130T054151/20261130T054151-58516255/result.json"
+    },
+    {
+      "target": "evidence/demo-pa3-run-scripted-20261130T054151/20261130T054151-58516255/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-pa3-run-scripted-20261130T054414/20261130T054414-24112e6a/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-run-scripted-20261130T054414/20261130T054414-24112e6a/result.json"
+    },
+    {
+      "target": "evidence/demo-pa3-run-scripted-20261130T054414/20261130T054414-24112e6a/run-meta.json"
+    },
+    {
+      "target": "evidence/demo-pa3-run-scripted-20261130T054414/20261130T054414-24112e6a/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-pa3-run-scripted-20261130T054415/20261130T054415-b41ebb3e/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-run-scripted-20261130T054415/20261130T054415-b41ebb3e/result.json"
+    },
+    {
+      "target": "evidence/demo-pa3-run-scripted-20261130T054415/20261130T054415-b41ebb3e/run-meta.json"
+    },
+    {
+      "target": "evidence/demo-pa3-run-scripted-20261130T054415/20261130T054415-b41ebb3e/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-pa3-s3-20261130T022205/CONFIG_DISCLOSURE.json"
+    },
+    {
+      "target": "evidence/demo-pa3-s3-20261130T022205/M-1d-s3-final-tree/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-s3-20261130T022205/M-1d-s3-final-tree/result.json"
+    },
+    {
+      "target": "evidence/demo-pa3-s3-20261130T022205/M-1d-s3-final-tree/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-pa3-s3-20261130T022205/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-pa3-s3-20261130T022205/scenario-summary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-s3-20261130T033303/CONFIG_DISCLOSURE.json"
+    },
+    {
+      "target": "evidence/demo-pa3-s3-20261130T033303/M-1d-s3-final-tree/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-s3-20261130T033303/M-1d-s3-final-tree/result.json"
+    },
+    {
+      "target": "evidence/demo-pa3-s3-20261130T033303/M-1d-s3-final-tree/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-pa3-s3-20261130T033303/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-pa3-s3-20261130T033303/scenario-summary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-s5-20261130T022205/CONFIG_DISCLOSURE.json"
+    },
+    {
+      "target": "evidence/demo-pa3-s5-20261130T022205/M-2b-unresolved-conflict-answer-shape/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-s5-20261130T022205/M-2b-unresolved-conflict-answer-shape/result.json"
+    },
+    {
+      "target": "evidence/demo-pa3-s5-20261130T022205/M-2b-unresolved-conflict-answer-shape/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-pa3-s5-20261130T022205/M-4b-supersession-control/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-s5-20261130T022205/M-4b-supersession-control/result.json"
+    },
+    {
+      "target": "evidence/demo-pa3-s5-20261130T022205/M-4b-supersession-control/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-pa3-s5-20261130T022205/M-5b-consistent-evidence-control/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-s5-20261130T022205/M-5b-consistent-evidence-control/result.json"
+    },
+    {
+      "target": "evidence/demo-pa3-s5-20261130T022205/M-5b-consistent-evidence-control/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-pa3-s5-20261130T022205/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-pa3-s5-20261130T022205/scenario-summary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-s5-20261130T033303/CONFIG_DISCLOSURE.json"
+    },
+    {
+      "target": "evidence/demo-pa3-s5-20261130T033303/M-2b-unresolved-conflict-answer-shape/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-s5-20261130T033303/M-2b-unresolved-conflict-answer-shape/result.json"
+    },
+    {
+      "target": "evidence/demo-pa3-s5-20261130T033303/M-2b-unresolved-conflict-answer-shape/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-pa3-s5-20261130T033303/M-4b-supersession-control/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-s5-20261130T033303/M-4b-supersession-control/result.json"
+    },
+    {
+      "target": "evidence/demo-pa3-s5-20261130T033303/M-4b-supersession-control/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-pa3-s5-20261130T033303/M-5b-consistent-evidence-control/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-s5-20261130T033303/M-5b-consistent-evidence-control/result.json"
+    },
+    {
+      "target": "evidence/demo-pa3-s5-20261130T033303/M-5b-consistent-evidence-control/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-pa3-s5-20261130T033303/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-pa3-s5-20261130T033303/scenario-summary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T022205/CONFIG_DISCLOSURE.json"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T022205/P-1-planted-contradiction/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T022205/P-1-planted-contradiction/result.json"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T022205/P-1-planted-contradiction/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T022205/P-2-planted-unique-fact/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T022205/P-2-planted-unique-fact/result.json"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T022205/P-2-planted-unique-fact/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T022205/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T022205/scenario-summary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T033303/CONFIG_DISCLOSURE.json"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T033303/P-1-planted-contradiction/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T033303/P-1-planted-contradiction/result.json"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T033303/P-1-planted-contradiction/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T033303/P-2-planted-unique-fact/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T033303/P-2-planted-unique-fact/result.json"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T033303/P-2-planted-unique-fact/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T033303/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T033303/scenario-summary.json"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T042529/CONFIG_DISCLOSURE.json"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T042529/P-1-planted-contradiction/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T042529/P-1-planted-contradiction/result.json"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T042529/P-1-planted-contradiction/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T042529/P-2-planted-unique-fact/board.json"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T042529/P-2-planted-unique-fact/result.json"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T042529/P-2-planted-unique-fact/trace.jsonl"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T042529/SCENARIO_SUMMARY.md"
+    },
+    {
+      "target": "evidence/demo-pa3-sem-20261130T042529/scenario-summary.json"
+    },
+    {
+      "target": "evidence/eval-results/merged-summary.json"
+    },
+    {
+      "target": "evidence/eval-results/regression-20261129-final.log"
+    },
+    {
+      "target": "evidence/eval-results/regression-20261129-p3-final.log"
+    },
+    {
+      "target": "evidence/eval-results/regression-20261129-p3.log"
+    },
+    {
+      "target": "evidence/eval-results/regression-20261129-p3b.log"
+    },
+    {
+      "target": "evidence/eval-results/regression-20261129.log"
+    },
+    {
+      "target": "evidence/eval-results/regression-20261130T055030.log"
+    },
+    {
+      "target": "evidence/eval-results/regression-20261130T0600.log"
+    },
+    {
+      "target": "evidence/eval-results/retrieval-20261129T205131/RETRIEVAL_REPORT.md"
+    },
+    {
+      "target": "evidence/eval-results/retrieval-20261129T205131/per-query.json"
+    },
+    {
+      "target": "evidence/eval-results/retrieval-20261129T205131/summary.json"
+    },
+    {
+      "target": "evidence/eval-results/retrieval-20261129T210050/RETRIEVAL_REPORT.md"
+    },
+    {
+      "target": "evidence/eval-results/retrieval-20261129T210050/per-query.json"
+    },
+    {
+      "target": "evidence/eval-results/retrieval-20261129T210050/summary.json"
+    },
+    {
+      "target": "evidence/eval-results/retrieval-20261130T022914/RETRIEVAL_REPORT.md"
+    },
+    {
+      "target": "evidence/eval-results/retrieval-20261130T022914/per-query.json"
+    },
+    {
+      "target": "evidence/eval-results/retrieval-20261130T022914/summary.json"
+    },
+    {
+      "target": "evidence/INDEX.md"
+    }
+  ],
+  "refused": [],
+  "skipped": [
+    {
+      "path": "demo-agents-m1/scenario.json",
+      "reason": "not an evidence summary artifact"
+    },
+    {
+      "path": "demo-agents-p2-full/run.log",
+      "reason": "not an evidence summary artifact"
+    },
+    {
+      "path": "demo-agents-p3-ext-20261129T215206/boundary-probe.json",
+      "reason": "not an evidence summary artifact"
+    },
+    {
+      "path": "demo-agents-p3-ext-20261129T233654/boundary-probe.json",
+      "reason": "not an evidence summary artifact"
+    },
+    {
+      "path": "eval-results/retrieval-20261129T205131/config.json",
+      "reason": "not an evidence summary artifact"
+    },
+    {
+      "path": "eval-results/retrieval-20261129T210050/config.json",
+      "reason": "not an evidence summary artifact"
+    },
+    {
+      "path": "eval-results/retrieval-20261130T022914/config.json",
+      "reason": "not an evidence summary artifact"
+    },
+    {
+      "path": "eval-results/bench-full.log",
+      "reason": "recorded log has no 'Ran N tests' / OK / FAILED line (7108 bytes) - exporting it would look like evidence and prove nothing"
+    },
+    {
+      "path": "eval-results/bench-retry.log",
+      "reason": "recorded log has no 'Ran N tests' / OK / FAILED line (5364 bytes) - exporting it would look like evidence and prove nothing"
+    },
+    {
+      "path": "eval-results/e2e-20261129.log",
+      "reason": "recorded log has no 'Ran N tests' / OK / FAILED line (811 bytes) - exporting it would look like evidence and prove nothing"
+    },
+    {
+      "path": "eval-results/e2e-20261129b.log",
+      "reason": "recorded log has no 'Ran N tests' / OK / FAILED line (1889 bytes) - exporting it would look like evidence and prove nothing"
+    },
+    {
+      "path": "eval-results/run-p3-ext-b-20261129T225936.log",
+      "reason": "recorded log has no 'Ran N tests' / OK / FAILED line (2960 bytes) - exporting it would look like evidence and prove nothing"
+    },
+    {
+      "path": "eval-results/run-p3-ext-c-20261129T233654.log",
+      "reason": "recorded log has no 'Ran N tests' / OK / FAILED line (5036 bytes) - exporting it would look like evidence and prove nothing"
+    },
+    {
+      "path": "eval-results/run-p3-real-20261129T212007.log",
+      "reason": "recorded log has no 'Ran N tests' / OK / FAILED line (3335 bytes) - exporting it would look like evidence and prove nothing"
+    },
+    {
+      "path": "eval-results/run-p3-real-b-20261129T214926.log",
+      "reason": "recorded log has no 'Ran N tests' / OK / FAILED line (6759 bytes) - exporting it would look like evidence and prove nothing"
+    }
+  ]
+}

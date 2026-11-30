@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.1",
+  "task_id": "2831baa433ec",
+  "version": 3,
+  "updated_at": "2026-11-29T21:29:29+00:00",
+  "records": [
+    {
+      "evidence_id": "8d61727a7429",
+      "source_type": "recording",
+      "source_id": "synth-owner-nov12",
+      "excerpt": "Priya asked Dana to hand the dataset import to Amir.",
+      "start": 0.0,
+      "end": 6.0,
+      "recorded_at": "2026-11-12T09:00:00+00:00",
+      "retrieved_at": "2026-11-29T21:29:29+00:00"
+    }
+  ],
+  "candidates": [
+    {
+      "evidence_id": "44115a26b0de",
+      "source_type": "recording",
+      "source_id": "synth-owner-nov05",
+      "excerpt": "Sam said the dataset import belongs to Dana this term.",
+      "start": 0.0,
+      "end": 6.0,
+      "recorded_at": "2026-11-05T09:00:00+00:00",
+      "retrieved_at": "2026-11-29T21:27:12+00:00",
+      "retrieval": {
+        "tool": "search_recordings",
+        "score": 0.495152,
+        "round": 1
+      }
+    },
+    {
+      "evidence_id": "8d61727a7429",
+      "source_type": "recording",
+      "source_id": "synth-owner-nov12",
+      "excerpt": "Priya asked Dana to hand the dataset import to Amir.",
+      "start": 0.0,
+      "end": 6.0,
+      "recorded_at": "2026-11-12T09:00:00+00:00",
+      "retrieved_at": "2026-11-29T21:27:12+00:00",
+      "retrieval": {
+        "tool": "search_recordings",
+        "score": 0.495152,
+        "round": 1
+      }
+    }
+  ],
+  "dropped_candidates": 0
+}

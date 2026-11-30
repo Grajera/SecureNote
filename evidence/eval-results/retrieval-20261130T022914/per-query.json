@@ -1,0 +1,4712 @@
+{
+  "per_source_tfidf": [
+    {
+      "query_id": "RQ-01",
+      "query": "report deadline",
+      "kind": "cross-recording fact",
+      "scope": {},
+      "relevant_count": 3,
+      "relevant_ids": [
+        "3650c331f52f",
+        "8e94e4e63d1e",
+        "dbe721947443"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "dbe721947443",
+          "source_id": "meet-a",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.65425,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "8e94e4e63d1e",
+          "source_id": "meet-b",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.534522,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "1a845e3913ef",
+          "source_id": "standup-1",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.5,
+          "recorded_at": "2026-10-14T08:30:00+00:00"
+        },
+        {
+          "evidence_id": "3650c331f52f",
+          "source_id": "meet-d",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.462625,
+          "recorded_at": "2026-11-02T13:00:00+00:00"
+        },
+        {
+          "evidence_id": "995b5ce3bd2e",
+          "source_id": "meet-c",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.408248,
+          "recorded_at": "2026-10-21T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "c5caded32c96",
+          "source_id": "office-hours",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 0.267261,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        },
+        {
+          "evidence_id": "221c240e1214",
+          "source_id": "office-hours",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.261679,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.3333333333333333,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 0.6666666666666666,
+        "hit@3": 1.0,
+        "nDCG@3": 0.7653606369886217,
+        "precision@5": 0.6,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 0.9674679834891693,
+        "MRR": 1.0,
+        "returned": 7
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-02",
+      "query": "proposal deadline",
+      "kind": "cross-recording fact",
+      "scope": {},
+      "relevant_count": 2,
+      "relevant_ids": [
+        "995b5ce3bd2e",
+        "c5caded32c96"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "995b5ce3bd2e",
+          "source_id": "meet-c",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.57735,
+          "recorded_at": "2026-10-21T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "c5caded32c96",
+          "source_id": "office-hours",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 0.534522,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        },
+        {
+          "evidence_id": "1a845e3913ef",
+          "source_id": "standup-1",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.5,
+          "recorded_at": "2026-10-14T08:30:00+00:00"
+        },
+        {
+          "evidence_id": "dbe721947443",
+          "source_id": "meet-a",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.462625,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "8e94e4e63d1e",
+          "source_id": "meet-b",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.377964,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.4,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 5
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-03",
+      "query": "revised budget when",
+      "kind": "cross-recording fact",
+      "scope": {},
+      "relevant_count": 2,
+      "relevant_ids": [
+        "51e8c972d9cb",
+        "aa114c018c04"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "51e8c972d9cb",
+          "source_id": "meet-a",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.65425,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "fdb1f42e6283",
+          "source_id": "meet-c",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.57735,
+          "recorded_at": "2026-10-21T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "aa114c018c04",
+          "source_id": "meet-b",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 0.502503,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "8a0d8200ec05",
+          "source_id": "meet-b",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.204995,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 0.9197207891481876,
+        "precision@5": 0.4,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 0.9197207891481876,
+        "MRR": 1.0,
+        "returned": 4
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-04",
+      "query": "budget review date changed",
+      "kind": "conflicting-evidence pair (S5 family)",
+      "scope": {},
+      "relevant_count": 2,
+      "relevant_ids": [
+        "8a0d8200ec05",
+        "fdb1f42e6283"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "fdb1f42e6283",
+          "source_id": "meet-c",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.57735,
+          "recorded_at": "2026-10-21T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "51e8c972d9cb",
+          "source_id": "meet-a",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.462625,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "c25ee3845300",
+          "source_id": "standup-1",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.447214,
+          "recorded_at": "2026-10-14T08:30:00+00:00"
+        },
+        {
+          "evidence_id": "8a0d8200ec05",
+          "source_id": "meet-b",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.398254,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "dad7e438c667",
+          "source_id": "meet-d",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.347033,
+          "recorded_at": "2026-11-02T13:00:00+00:00"
+        },
+        {
+          "evidence_id": "3ad244e3d9b0",
+          "source_id": "meet-d",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 0.277793,
+          "recorded_at": "2026-11-02T13:00:00+00:00"
+        },
+        {
+          "evidence_id": "f87f62fc86fd",
+          "source_id": "meet-b",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 0.248958,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "aa114c018c04",
+          "source_id": "meet-b",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 0.162467,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 0.5,
+        "hit@3": 1.0,
+        "nDCG@3": 0.6131471927654584,
+        "precision@5": 0.4,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 0.8772153153380493,
+        "MRR": 1.0,
+        "returned": 8
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-05",
+      "query": "report due day Friday Monday",
+      "kind": "conflicting-evidence pair (S5 family)",
+      "scope": {},
+      "relevant_count": 2,
+      "relevant_ids": [
+        "8e94e4e63d1e",
+        "dbe721947443"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "8e94e4e63d1e",
+          "source_id": "meet-b",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.654654,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "3650c331f52f",
+          "source_id": "meet-d",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.65425,
+          "recorded_at": "2026-11-02T13:00:00+00:00"
+        },
+        {
+          "evidence_id": "f89cab09dea3",
+          "source_id": "lecture-rl",
+          "start": 60.0,
+          "end": 70.0,
+          "score": 0.546806,
+          "recorded_at": "2026-10-05T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "dbe721947443",
+          "source_id": "meet-a",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.473285,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "221c240e1214",
+          "source_id": "office-hours",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.37007,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        },
+        {
+          "evidence_id": "f59adea739dc",
+          "source_id": "meet-a",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 0.236813,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "51e8c972d9cb",
+          "source_id": "meet-a",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.190291,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 0.5,
+        "hit@3": 1.0,
+        "nDCG@3": 0.6131471927654584,
+        "precision@5": 0.4,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 0.8772153153380493,
+        "MRR": 1.0,
+        "returned": 7
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-06",
+      "query": "what commitments did I make",
+      "kind": "cross-recording aggregation",
+      "scope": {},
+      "relevant_count": 4,
+      "relevant_ids": [
+        "2452ad0ebd8b",
+        "8ed3d6480c43",
+        "9c1b784ad805",
+        "b1acfb6fca5e"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 0.0,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "nDCG@1": 0.0,
+        "precision@3": 0.0,
+        "recall@3": 0.0,
+        "hit@3": 0.0,
+        "nDCG@3": 0.0,
+        "precision@5": 0.0,
+        "recall@5": 0.0,
+        "hit@5": 0.0,
+        "nDCG@5": 0.0,
+        "MRR": 0.0,
+        "returned": 0
+      },
+      "first_relevant_rank": null,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-07",
+      "query": "deadlines mentioned",
+      "kind": "cross-recording aggregation",
+      "scope": {},
+      "relevant_count": 7,
+      "relevant_ids": [
+        "1a845e3913ef",
+        "3650c331f52f",
+        "8e94e4e63d1e",
+        "995b5ce3bd2e",
+        "c5caded32c96",
+        "dbe721947443",
+        "f59adea739dc"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "1a845e3913ef",
+          "source_id": "standup-1",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.5,
+          "recorded_at": "2026-10-14T08:30:00+00:00"
+        },
+        {
+          "evidence_id": "e5974eb57b87",
+          "source_id": "meet-a",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 0.462625,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "3f8b25c25ab9",
+          "source_id": "guest-privacy",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 0.38665,
+          "recorded_at": "2026-10-26T16:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.14285714285714285,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 0.14285714285714285,
+        "hit@3": 1.0,
+        "nDCG@3": 0.46927872602275644,
+        "precision@5": 0.2,
+        "recall@5": 0.14285714285714285,
+        "hit@5": 1.0,
+        "nDCG@5": 0.3391602052736161,
+        "MRR": 1.0,
+        "returned": 3
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-08",
+      "query": "attendance count",
+      "kind": "single fact + honest-negative",
+      "scope": {},
+      "relevant_count": 2,
+      "relevant_ids": [
+        "1235f7e4ac93",
+        "e5974eb57b87"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "e5974eb57b87",
+          "source_id": "meet-a",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 0.65425,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "1235f7e4ac93",
+          "source_id": "meet-b",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 0.57735,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.4,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 2
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-09",
+      "query": "discount factor future rewards",
+      "kind": "topic explanation",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "f0afd0d37250"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "f0afd0d37250",
+          "source_id": "lecture-rl",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.707107,
+          "recorded_at": "2026-10-05T14:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 1
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-10",
+      "query": "professor explained model based model free",
+      "kind": "topic explanation",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "3b754acaad42"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "3b754acaad42",
+          "source_id": "office-hours",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.827524,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        },
+        {
+          "evidence_id": "f87f62fc86fd",
+          "source_id": "meet-b",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 0.408248,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "221c240e1214",
+          "source_id": "office-hours",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.094355,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 3
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-11",
+      "query": "self attention every token",
+      "kind": "topic explanation",
+      "scope": {},
+      "relevant_count": 2,
+      "relevant_ids": [
+        "3b46649dee69",
+        "ecc6f90d66c2"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "ecc6f90d66c2",
+          "source_id": "lecture-transformers",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.79881,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "70da338f21c7",
+          "source_id": "lecture-transformers",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 0.152699,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "3b46649dee69",
+          "source_id": "lecture-transformers",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.120105,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "0e8d081e86cc",
+          "source_id": "lecture-transformers",
+          "start": 60.0,
+          "end": 70.0,
+          "score": 0.10286,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 0.9197207891481876,
+        "precision@5": 0.4,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 0.9197207891481876,
+        "MRR": 1.0,
+        "returned": 4
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-12",
+      "query": "caching keys values decoding",
+      "kind": "single fact",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "caf790c94c39"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "caf790c94c39",
+          "source_id": "lecture-transformers",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 0.678491,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "e698e40ededa",
+          "source_id": "lecture-quant",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.382804,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 2
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-13",
+      "query": "attention complexity quadratic sequence length",
+      "kind": "single fact",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "0e8d081e86cc"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "0e8d081e86cc",
+          "source_id": "lecture-transformers",
+          "start": 60.0,
+          "end": 70.0,
+          "score": 0.774715,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "3b46649dee69",
+          "source_id": "lecture-transformers",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.101124,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "ecc6f90d66c2",
+          "source_id": "lecture-transformers",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.077601,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 3
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-14",
+      "query": "integer quantization eight bit weights",
+      "kind": "single fact",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "e698e40ededa"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "e698e40ededa",
+          "source_id": "lecture-quant",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.779992,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        },
+        {
+          "evidence_id": "f1c2d2567862",
+          "source_id": "lecture-quant",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 0.093695,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        },
+        {
+          "evidence_id": "24f317518719",
+          "source_id": "lecture-quant",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 0.092412,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        },
+        {
+          "evidence_id": "ed041653f504",
+          "source_id": "lecture-quant",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.086012,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 4
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-15",
+      "query": "quantization error four bits",
+      "kind": "single fact",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "24f317518719"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "24f317518719",
+          "source_id": "lecture-quant",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 0.732794,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        },
+        {
+          "evidence_id": "e698e40ededa",
+          "source_id": "lecture-quant",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.098364,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        },
+        {
+          "evidence_id": "ed041653f504",
+          "source_id": "lecture-quant",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.093957,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 3
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-16",
+      "query": "teacher output distribution student",
+      "kind": "topic explanation",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "b5e2fe17469a"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "b5e2fe17469a",
+          "source_id": "lecture-quant",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 0.755929,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        },
+        {
+          "evidence_id": "94dadec61768",
+          "source_id": "lecture-rl",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.395963,
+          "recorded_at": "2026-10-05T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "70da338f21c7",
+          "source_id": "lecture-transformers",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 0.395963,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "e66b67ec1c93",
+          "source_id": "office-hours",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.339992,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 4
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-17",
+      "query": "shrink a network by copying its behaviour into another one",
+      "kind": "paraphrase, zero lexical overlap",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "b5e2fe17469a"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "1235f7e4ac93",
+          "source_id": "meet-b",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 0.408248,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "8d0c9553c3e0",
+          "source_id": "meet-d",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 0.392858,
+          "recorded_at": "2026-11-02T13:00:00+00:00"
+        },
+        {
+          "evidence_id": "5e01bd821ff0",
+          "source_id": "guest-privacy",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.377964,
+          "recorded_at": "2026-10-26T16:00:00+00:00"
+        },
+        {
+          "evidence_id": "cf25d8f7def6",
+          "source_id": "lecture-transformers",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 0.333333,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 0.0,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "nDCG@1": 0.0,
+        "precision@3": 0.0,
+        "recall@3": 0.0,
+        "hit@3": 0.0,
+        "nDCG@3": 0.0,
+        "precision@5": 0.0,
+        "recall@5": 0.0,
+        "hit@5": 0.0,
+        "nDCG@5": 0.0,
+        "MRR": 0.0,
+        "returned": 4
+      },
+      "first_relevant_rank": null,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-18",
+      "query": "hiding who a person is in a recording",
+      "kind": "paraphrase, zero lexical overlap",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "fb9bf7fee90c"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 0.0,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "nDCG@1": 0.0,
+        "precision@3": 0.0,
+        "recall@3": 0.0,
+        "hit@3": 0.0,
+        "nDCG@3": 0.0,
+        "precision@5": 0.0,
+        "recall@5": 0.0,
+        "hit@5": 0.0,
+        "nDCG@5": 0.0,
+        "MRR": 0.0,
+        "returned": 0
+      },
+      "first_relevant_rank": null,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-19",
+      "query": "audio kept on the machine instead of sent away",
+      "kind": "paraphrase, partial overlap",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "5e01bd821ff0"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "5e01bd821ff0",
+          "source_id": "guest-privacy",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.377964,
+          "recorded_at": "2026-10-26T16:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 1
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-20",
+      "query": "what was discussed on the twelfth",
+      "kind": "date scope",
+      "scope": {
+        "since": "2026-10-12",
+        "until": "2026-10-12"
+      },
+      "relevant_count": 0,
+      "relevant_ids": [],
+      "relevant_source_ids": [
+        "meet-b",
+        "lecture-transformers"
+      ],
+      "ranked": [
+        {
+          "evidence_id": "8e94e4e63d1e",
+          "source_id": "meet-b",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.377964,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": 1,
+        "precision@1": null,
+        "recall@1": null,
+        "hit@1": 0.0,
+        "nDCG@1": null,
+        "precision@3": null,
+        "recall@3": null,
+        "hit@3": 0.0,
+        "nDCG@3": null,
+        "precision@5": null,
+        "recall@5": null,
+        "hit@5": 0.0,
+        "nDCG@5": null,
+        "MRR": 0.0,
+        "returned": 1
+      },
+      "first_relevant_rank": null,
+      "scope_ok": 1.0
+    },
+    {
+      "query_id": "RQ-21",
+      "query": "quantization calibration set",
+      "kind": "recording scope",
+      "scope": {
+        "source_id": "lecture-quant"
+      },
+      "relevant_count": 1,
+      "relevant_ids": [
+        "ed041653f504"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "ed041653f504",
+          "source_id": "lecture-quant",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.57575,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        },
+        {
+          "evidence_id": "24f317518719",
+          "source_id": "lecture-quant",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 0.119585,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        },
+        {
+          "evidence_id": "e698e40ededa",
+          "source_id": "lecture-quant",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.116524,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 3
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": 1.0
+    },
+    {
+      "query_id": "RQ-22",
+      "query": "parking policy for the building",
+      "kind": "no-answer control",
+      "scope": {},
+      "relevant_count": 0,
+      "relevant_ids": [],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "e90e1d0f0c66",
+          "source_id": "guest-privacy",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 0.408248,
+          "recorded_at": "2026-10-26T16:00:00+00:00"
+        },
+        {
+          "evidence_id": "94dadec61768",
+          "source_id": "lecture-rl",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.328683,
+          "recorded_at": "2026-10-05T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "f89cab09dea3",
+          "source_id": "lecture-rl",
+          "start": 60.0,
+          "end": 70.0,
+          "score": 0.320953,
+          "recorded_at": "2026-10-05T14:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": 3,
+        "precision@1": null,
+        "recall@1": null,
+        "hit@1": 0.0,
+        "nDCG@1": null,
+        "precision@3": null,
+        "recall@3": null,
+        "hit@3": 0.0,
+        "nDCG@3": null,
+        "precision@5": null,
+        "recall@5": null,
+        "hit@5": 0.0,
+        "nDCG@5": null,
+        "MRR": 0.0,
+        "returned": 3
+      },
+      "first_relevant_rank": null,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-23",
+      "query": "presentation order decided",
+      "kind": "single fact + honest-negative",
+      "scope": {},
+      "relevant_count": 2,
+      "relevant_ids": [
+        "31fff3f1149e",
+        "9d4e6fec5971"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "31fff3f1149e",
+          "source_id": "meet-c",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 1.0,
+          "recorded_at": "2026-10-21T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "9d4e6fec5971",
+          "source_id": "office-hours",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 0.632456,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        },
+        {
+          "evidence_id": "7f07197a24c5",
+          "source_id": "lecture-transformers",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.408248,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "4e26057e633a",
+          "source_id": "meet-b",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.353553,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.4,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 4
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-24",
+      "query": "no external network access upload hosted service",
+      "kind": "policy / local-only",
+      "scope": {},
+      "relevant_count": 3,
+      "relevant_ids": [
+        "055b720d1766",
+        "5e01bd821ff0",
+        "8d0c9553c3e0"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "8d0c9553c3e0",
+          "source_id": "meet-d",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 0.785717,
+          "recorded_at": "2026-11-02T13:00:00+00:00"
+        },
+        {
+          "evidence_id": "055b720d1766",
+          "source_id": "meet-c",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 0.547723,
+          "recorded_at": "2026-10-21T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "9d4e6fec5971",
+          "source_id": "office-hours",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 0.447214,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        },
+        {
+          "evidence_id": "5e01bd821ff0",
+          "source_id": "guest-privacy",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.377964,
+          "recorded_at": "2026-10-26T16:00:00+00:00"
+        },
+        {
+          "evidence_id": "1a845e3913ef",
+          "source_id": "standup-1",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.353553,
+          "recorded_at": "2026-10-14T08:30:00+00:00"
+        },
+        {
+          "evidence_id": "cf25d8f7def6",
+          "source_id": "lecture-transformers",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 0.333333,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "7b3fd753df69",
+          "source_id": "standup-1",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.316228,
+          "recorded_at": "2026-10-14T08:30:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.3333333333333333,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 0.6666666666666666,
+        "hit@3": 1.0,
+        "nDCG@3": 0.7653606369886217,
+        "precision@5": 0.6,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 0.9674679834891693,
+        "MRR": 1.0,
+        "returned": 7
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-25",
+      "query": "labeled dataset measurement advice",
+      "kind": "cross-recording fact",
+      "scope": {},
+      "relevant_count": 3,
+      "relevant_ids": [
+        "25dcb3eab66e",
+        "404a4366cc81",
+        "59baba02b66b"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "404a4366cc81",
+          "source_id": "advisor",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 0.555586,
+          "recorded_at": "2026-10-19T15:00:00+00:00"
+        },
+        {
+          "evidence_id": "59baba02b66b",
+          "source_id": "standup-2",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.408248,
+          "recorded_at": "2026-11-02T08:30:00+00:00"
+        },
+        {
+          "evidence_id": "f59adea739dc",
+          "source_id": "meet-a",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 0.387131,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.3333333333333333,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 0.6666666666666666,
+        "hit@3": 1.0,
+        "nDCG@3": 0.7653606369886217,
+        "precision@5": 0.4,
+        "recall@5": 0.6666666666666666,
+        "hit@5": 1.0,
+        "nDCG@5": 0.7653606369886217,
+        "MRR": 1.0,
+        "returned": 3
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-26",
+      "query": "shared inference server slow",
+      "kind": "single fact",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "e91d9c9a97e0"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "e91d9c9a97e0",
+          "source_id": "standup-2",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 0.666667,
+          "recorded_at": "2026-11-02T08:30:00+00:00"
+        },
+        {
+          "evidence_id": "5e01bd821ff0",
+          "source_id": "guest-privacy",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.377964,
+          "recorded_at": "2026-10-26T16:00:00+00:00"
+        },
+        {
+          "evidence_id": "90fe2c3427cd",
+          "source_id": "meet-a",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.377964,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 3
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    }
+  ],
+  "tfidf": [
+    {
+      "query_id": "RQ-01",
+      "query": "report deadline",
+      "kind": "cross-recording fact",
+      "scope": {},
+      "relevant_count": 3,
+      "relevant_ids": [
+        "3650c331f52f",
+        "8e94e4e63d1e",
+        "dbe721947443"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "dbe721947443",
+          "source_id": "meet-a",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.60746,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "8e94e4e63d1e",
+          "source_id": "meet-b",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.462587,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "1a845e3913ef",
+          "source_id": "standup-1",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.309423,
+          "recorded_at": "2026-10-14T08:30:00+00:00"
+        },
+        {
+          "evidence_id": "3650c331f52f",
+          "source_id": "meet-d",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.291393,
+          "recorded_at": "2026-11-02T13:00:00+00:00"
+        },
+        {
+          "evidence_id": "995b5ce3bd2e",
+          "source_id": "meet-c",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.253111,
+          "recorded_at": "2026-10-21T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "c5caded32c96",
+          "source_id": "office-hours",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 0.225567,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        },
+        {
+          "evidence_id": "221c240e1214",
+          "source_id": "office-hours",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.214389,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.3333333333333333,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 0.6666666666666666,
+        "hit@3": 1.0,
+        "nDCG@3": 0.7653606369886217,
+        "precision@5": 0.6,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 0.9674679834891693,
+        "MRR": 1.0,
+        "returned": 7
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-02",
+      "query": "proposal deadline",
+      "kind": "cross-recording fact",
+      "scope": {},
+      "relevant_count": 2,
+      "relevant_ids": [
+        "995b5ce3bd2e",
+        "c5caded32c96"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "995b5ce3bd2e",
+          "source_id": "meet-c",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.556566,
+          "recorded_at": "2026-10-21T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "c5caded32c96",
+          "source_id": "office-hours",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 0.495999,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        },
+        {
+          "evidence_id": "1a845e3913ef",
+          "source_id": "standup-1",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.309423,
+          "recorded_at": "2026-10-14T08:30:00+00:00"
+        },
+        {
+          "evidence_id": "dbe721947443",
+          "source_id": "meet-a",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.295987,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "8e94e4e63d1e",
+          "source_id": "meet-b",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.225397,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.4,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 5
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-03",
+      "query": "revised budget when",
+      "kind": "cross-recording fact",
+      "scope": {},
+      "relevant_count": 2,
+      "relevant_ids": [
+        "51e8c972d9cb",
+        "aa114c018c04"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "51e8c972d9cb",
+          "source_id": "meet-a",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.611038,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "fdb1f42e6283",
+          "source_id": "meet-c",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.530425,
+          "recorded_at": "2026-10-21T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "aa114c018c04",
+          "source_id": "meet-b",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 0.497449,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "8a0d8200ec05",
+          "source_id": "meet-b",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.234277,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 0.9197207891481876,
+        "precision@5": 0.4,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 0.9197207891481876,
+        "MRR": 1.0,
+        "returned": 4
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-04",
+      "query": "budget review date changed",
+      "kind": "conflicting-evidence pair (S5 family)",
+      "scope": {},
+      "relevant_count": 2,
+      "relevant_ids": [
+        "8a0d8200ec05",
+        "fdb1f42e6283"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "fdb1f42e6283",
+          "source_id": "meet-c",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.363993,
+          "recorded_at": "2026-10-21T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "8a0d8200ec05",
+          "source_id": "meet-b",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.331318,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "dad7e438c667",
+          "source_id": "meet-d",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.259676,
+          "recorded_at": "2026-11-02T13:00:00+00:00"
+        },
+        {
+          "evidence_id": "f87f62fc86fd",
+          "source_id": "meet-b",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 0.212213,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "51e8c972d9cb",
+          "source_id": "meet-a",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.209656,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "c25ee3845300",
+          "source_id": "standup-1",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.192875,
+          "recorded_at": "2026-10-14T08:30:00+00:00"
+        },
+        {
+          "evidence_id": "aa114c018c04",
+          "source_id": "meet-b",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 0.170682,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "3ad244e3d9b0",
+          "source_id": "meet-d",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 0.1674,
+          "recorded_at": "2026-11-02T13:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.4,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 8
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-05",
+      "query": "report due day Friday Monday",
+      "kind": "conflicting-evidence pair (S5 family)",
+      "scope": {},
+      "relevant_count": 2,
+      "relevant_ids": [
+        "8e94e4e63d1e",
+        "dbe721947443"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "8e94e4e63d1e",
+          "source_id": "meet-b",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.545061,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "dbe721947443",
+          "source_id": "meet-a",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.440489,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "3650c331f52f",
+          "source_id": "meet-d",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.42463,
+          "recorded_at": "2026-11-02T13:00:00+00:00"
+        },
+        {
+          "evidence_id": "f89cab09dea3",
+          "source_id": "lecture-rl",
+          "start": 60.0,
+          "end": 70.0,
+          "score": 0.339072,
+          "recorded_at": "2026-10-05T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "51e8c972d9cb",
+          "source_id": "meet-a",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.209656,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "f59adea739dc",
+          "source_id": "meet-a",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 0.180135,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "221c240e1214",
+          "source_id": "office-hours",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.151596,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.4,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 7
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-06",
+      "query": "what commitments did I make",
+      "kind": "cross-recording aggregation",
+      "scope": {},
+      "relevant_count": 4,
+      "relevant_ids": [
+        "2452ad0ebd8b",
+        "8ed3d6480c43",
+        "9c1b784ad805",
+        "b1acfb6fca5e"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 0.0,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "nDCG@1": 0.0,
+        "precision@3": 0.0,
+        "recall@3": 0.0,
+        "hit@3": 0.0,
+        "nDCG@3": 0.0,
+        "precision@5": 0.0,
+        "recall@5": 0.0,
+        "hit@5": 0.0,
+        "nDCG@5": 0.0,
+        "MRR": 0.0,
+        "returned": 0
+      },
+      "first_relevant_rank": null,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-07",
+      "query": "deadlines mentioned",
+      "kind": "cross-recording aggregation",
+      "scope": {},
+      "relevant_count": 7,
+      "relevant_ids": [
+        "1a845e3913ef",
+        "3650c331f52f",
+        "8e94e4e63d1e",
+        "995b5ce3bd2e",
+        "c5caded32c96",
+        "dbe721947443",
+        "f59adea739dc"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "1a845e3913ef",
+          "source_id": "standup-1",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.488503,
+          "recorded_at": "2026-10-14T08:30:00+00:00"
+        },
+        {
+          "evidence_id": "e5974eb57b87",
+          "source_id": "meet-a",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 0.423205,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "3f8b25c25ab9",
+          "source_id": "guest-privacy",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 0.334442,
+          "recorded_at": "2026-10-26T16:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.14285714285714285,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 0.14285714285714285,
+        "hit@3": 1.0,
+        "nDCG@3": 0.46927872602275644,
+        "precision@5": 0.2,
+        "recall@5": 0.14285714285714285,
+        "hit@5": 1.0,
+        "nDCG@5": 0.3391602052736161,
+        "MRR": 1.0,
+        "returned": 3
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-08",
+      "query": "attendance count",
+      "kind": "single fact + honest-negative",
+      "scope": {},
+      "relevant_count": 2,
+      "relevant_ids": [
+        "1235f7e4ac93",
+        "e5974eb57b87"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "e5974eb57b87",
+          "source_id": "meet-a",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 0.642761,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "1235f7e4ac93",
+          "source_id": "meet-b",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 0.541767,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.4,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 2
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-09",
+      "query": "discount factor future rewards",
+      "kind": "topic explanation",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "f0afd0d37250"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "f0afd0d37250",
+          "source_id": "lecture-rl",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.707107,
+          "recorded_at": "2026-10-05T14:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 1
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-10",
+      "query": "professor explained model based model free",
+      "kind": "topic explanation",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "3b754acaad42"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "3b754acaad42",
+          "source_id": "office-hours",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.827959,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        },
+        {
+          "evidence_id": "f87f62fc86fd",
+          "source_id": "meet-b",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 0.249975,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "221c240e1214",
+          "source_id": "office-hours",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.131819,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 3
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-11",
+      "query": "self attention every token",
+      "kind": "topic explanation",
+      "scope": {},
+      "relevant_count": 2,
+      "relevant_ids": [
+        "3b46649dee69",
+        "ecc6f90d66c2"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "ecc6f90d66c2",
+          "source_id": "lecture-transformers",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.812216,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "70da338f21c7",
+          "source_id": "lecture-transformers",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 0.182848,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "3b46649dee69",
+          "source_id": "lecture-transformers",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.177439,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "0e8d081e86cc",
+          "source_id": "lecture-transformers",
+          "start": 60.0,
+          "end": 70.0,
+          "score": 0.154437,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 0.9197207891481876,
+        "precision@5": 0.4,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 0.9197207891481876,
+        "MRR": 1.0,
+        "returned": 4
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-12",
+      "query": "caching keys values decoding",
+      "kind": "single fact",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "caf790c94c39"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "caf790c94c39",
+          "source_id": "lecture-transformers",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 0.67552,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "e698e40ededa",
+          "source_id": "lecture-quant",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.171725,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 2
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-13",
+      "query": "attention complexity quadratic sequence length",
+      "kind": "single fact",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "0e8d081e86cc"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "0e8d081e86cc",
+          "source_id": "lecture-transformers",
+          "start": 60.0,
+          "end": 70.0,
+          "score": 0.789106,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "3b46649dee69",
+          "source_id": "lecture-transformers",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.158706,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "ecc6f90d66c2",
+          "source_id": "lecture-transformers",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.121253,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 3
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-14",
+      "query": "integer quantization eight bit weights",
+      "kind": "single fact",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "e698e40ededa"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "e698e40ededa",
+          "source_id": "lecture-quant",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.802121,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        },
+        {
+          "evidence_id": "24f317518719",
+          "source_id": "lecture-quant",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 0.146423,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        },
+        {
+          "evidence_id": "ed041653f504",
+          "source_id": "lecture-quant",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.141334,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        },
+        {
+          "evidence_id": "f1c2d2567862",
+          "source_id": "lecture-quant",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 0.116307,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 4
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-15",
+      "query": "quantization error four bits",
+      "kind": "single fact",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "24f317518719"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "24f317518719",
+          "source_id": "lecture-quant",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 0.742325,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        },
+        {
+          "evidence_id": "e698e40ededa",
+          "source_id": "lecture-quant",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.159901,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        },
+        {
+          "evidence_id": "ed041653f504",
+          "source_id": "lecture-quant",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.158016,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 3
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-16",
+      "query": "teacher output distribution student",
+      "kind": "topic explanation",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "b5e2fe17469a"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "b5e2fe17469a",
+          "source_id": "lecture-quant",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 0.73283,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        },
+        {
+          "evidence_id": "94dadec61768",
+          "source_id": "lecture-rl",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.185388,
+          "recorded_at": "2026-10-05T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "70da338f21c7",
+          "source_id": "lecture-transformers",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 0.182848,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "e66b67ec1c93",
+          "source_id": "office-hours",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.159605,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 4
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-17",
+      "query": "shrink a network by copying its behaviour into another one",
+      "kind": "paraphrase, zero lexical overlap",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "b5e2fe17469a"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "1235f7e4ac93",
+          "source_id": "meet-b",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 0.297172,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "8d0c9553c3e0",
+          "source_id": "meet-d",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 0.250522,
+          "recorded_at": "2026-11-02T13:00:00+00:00"
+        },
+        {
+          "evidence_id": "5e01bd821ff0",
+          "source_id": "guest-privacy",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.242951,
+          "recorded_at": "2026-10-26T16:00:00+00:00"
+        },
+        {
+          "evidence_id": "cf25d8f7def6",
+          "source_id": "lecture-transformers",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 0.205239,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 0.0,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "nDCG@1": 0.0,
+        "precision@3": 0.0,
+        "recall@3": 0.0,
+        "hit@3": 0.0,
+        "nDCG@3": 0.0,
+        "precision@5": 0.0,
+        "recall@5": 0.0,
+        "hit@5": 0.0,
+        "nDCG@5": 0.0,
+        "MRR": 0.0,
+        "returned": 4
+      },
+      "first_relevant_rank": null,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-18",
+      "query": "hiding who a person is in a recording",
+      "kind": "paraphrase, zero lexical overlap",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "fb9bf7fee90c"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 0.0,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "nDCG@1": 0.0,
+        "precision@3": 0.0,
+        "recall@3": 0.0,
+        "hit@3": 0.0,
+        "nDCG@3": 0.0,
+        "precision@5": 0.0,
+        "recall@5": 0.0,
+        "hit@5": 0.0,
+        "nDCG@5": 0.0,
+        "MRR": 0.0,
+        "returned": 0
+      },
+      "first_relevant_rank": null,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-19",
+      "query": "audio kept on the machine instead of sent away",
+      "kind": "paraphrase, partial overlap",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "5e01bd821ff0"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "5e01bd821ff0",
+          "source_id": "guest-privacy",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.404801,
+          "recorded_at": "2026-10-26T16:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 1
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-20",
+      "query": "what was discussed on the twelfth",
+      "kind": "date scope",
+      "scope": {
+        "since": "2026-10-12",
+        "until": "2026-10-12"
+      },
+      "relevant_count": 0,
+      "relevant_ids": [],
+      "relevant_source_ids": [
+        "meet-b",
+        "lecture-transformers"
+      ],
+      "ranked": [
+        {
+          "evidence_id": "8e94e4e63d1e",
+          "source_id": "meet-b",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.382161,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": 1,
+        "precision@1": null,
+        "recall@1": null,
+        "hit@1": 0.0,
+        "nDCG@1": null,
+        "precision@3": null,
+        "recall@3": null,
+        "hit@3": 0.0,
+        "nDCG@3": null,
+        "precision@5": null,
+        "recall@5": null,
+        "hit@5": 0.0,
+        "nDCG@5": null,
+        "MRR": 0.0,
+        "returned": 1
+      },
+      "first_relevant_rank": null,
+      "scope_ok": 1.0
+    },
+    {
+      "query_id": "RQ-21",
+      "query": "quantization calibration set",
+      "kind": "recording scope",
+      "scope": {
+        "source_id": "lecture-quant"
+      },
+      "relevant_count": 1,
+      "relevant_ids": [
+        "ed041653f504"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "ed041653f504",
+          "source_id": "lecture-quant",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.593384,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        },
+        {
+          "evidence_id": "24f317518719",
+          "source_id": "lecture-quant",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 0.189031,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        },
+        {
+          "evidence_id": "e698e40ededa",
+          "source_id": "lecture-quant",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.184638,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 3
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": 1.0
+    },
+    {
+      "query_id": "RQ-22",
+      "query": "parking policy for the building",
+      "kind": "no-answer control",
+      "scope": {},
+      "relevant_count": 0,
+      "relevant_ids": [],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "e90e1d0f0c66",
+          "source_id": "guest-privacy",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 0.360242,
+          "recorded_at": "2026-10-26T16:00:00+00:00"
+        },
+        {
+          "evidence_id": "f89cab09dea3",
+          "source_id": "lecture-rl",
+          "start": 60.0,
+          "end": 70.0,
+          "score": 0.349083,
+          "recorded_at": "2026-10-05T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "94dadec61768",
+          "source_id": "lecture-rl",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.345246,
+          "recorded_at": "2026-10-05T14:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": 3,
+        "precision@1": null,
+        "recall@1": null,
+        "hit@1": 0.0,
+        "nDCG@1": null,
+        "precision@3": null,
+        "recall@3": null,
+        "hit@3": 0.0,
+        "nDCG@3": null,
+        "precision@5": null,
+        "recall@5": null,
+        "hit@5": 0.0,
+        "nDCG@5": null,
+        "MRR": 0.0,
+        "returned": 3
+      },
+      "first_relevant_rank": null,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-23",
+      "query": "presentation order decided",
+      "kind": "single fact + honest-negative",
+      "scope": {},
+      "relevant_count": 2,
+      "relevant_ids": [
+        "31fff3f1149e",
+        "9d4e6fec5971"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "31fff3f1149e",
+          "source_id": "meet-c",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 0.999449,
+          "recorded_at": "2026-10-21T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "9d4e6fec5971",
+          "source_id": "office-hours",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 0.501762,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        },
+        {
+          "evidence_id": "7f07197a24c5",
+          "source_id": "lecture-transformers",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.204889,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "4e26057e633a",
+          "source_id": "meet-b",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.190129,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.4,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 4
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-24",
+      "query": "no external network access upload hosted service",
+      "kind": "policy / local-only",
+      "scope": {},
+      "relevant_count": 3,
+      "relevant_ids": [
+        "055b720d1766",
+        "5e01bd821ff0",
+        "8d0c9553c3e0"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "8d0c9553c3e0",
+          "source_id": "meet-d",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 0.583357,
+          "recorded_at": "2026-11-02T13:00:00+00:00"
+        },
+        {
+          "evidence_id": "055b720d1766",
+          "source_id": "meet-c",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 0.357173,
+          "recorded_at": "2026-10-21T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "1a845e3913ef",
+          "source_id": "standup-1",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.184637,
+          "recorded_at": "2026-10-14T08:30:00+00:00"
+        },
+        {
+          "evidence_id": "7b3fd753df69",
+          "source_id": "standup-1",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 0.162544,
+          "recorded_at": "2026-10-14T08:30:00+00:00"
+        },
+        {
+          "evidence_id": "9d4e6fec5971",
+          "source_id": "office-hours",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 0.158384,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        },
+        {
+          "evidence_id": "5e01bd821ff0",
+          "source_id": "guest-privacy",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.129863,
+          "recorded_at": "2026-10-26T16:00:00+00:00"
+        },
+        {
+          "evidence_id": "cf25d8f7def6",
+          "source_id": "lecture-transformers",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 0.109705,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.3333333333333333,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 0.6666666666666666,
+        "hit@3": 1.0,
+        "nDCG@3": 0.7653606369886217,
+        "precision@5": 0.4,
+        "recall@5": 0.6666666666666666,
+        "hit@5": 1.0,
+        "nDCG@5": 0.7653606369886217,
+        "MRR": 1.0,
+        "returned": 7
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-25",
+      "query": "labeled dataset measurement advice",
+      "kind": "cross-recording fact",
+      "scope": {},
+      "relevant_count": 3,
+      "relevant_ids": [
+        "25dcb3eab66e",
+        "404a4366cc81",
+        "59baba02b66b"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "404a4366cc81",
+          "source_id": "advisor",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 0.510275,
+          "recorded_at": "2026-10-19T15:00:00+00:00"
+        },
+        {
+          "evidence_id": "59baba02b66b",
+          "source_id": "standup-2",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 0.283901,
+          "recorded_at": "2026-11-02T08:30:00+00:00"
+        },
+        {
+          "evidence_id": "f59adea739dc",
+          "source_id": "meet-a",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 0.273588,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.3333333333333333,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 0.6666666666666666,
+        "hit@3": 1.0,
+        "nDCG@3": 0.7653606369886217,
+        "precision@5": 0.4,
+        "recall@5": 0.6666666666666666,
+        "hit@5": 1.0,
+        "nDCG@5": 0.7653606369886217,
+        "MRR": 1.0,
+        "returned": 3
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-26",
+      "query": "shared inference server slow",
+      "kind": "single fact",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "e91d9c9a97e0"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "e91d9c9a97e0",
+          "source_id": "standup-2",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 0.681177,
+          "recorded_at": "2026-11-02T08:30:00+00:00"
+        },
+        {
+          "evidence_id": "5e01bd821ff0",
+          "source_id": "guest-privacy",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.184496,
+          "recorded_at": "2026-10-26T16:00:00+00:00"
+        },
+        {
+          "evidence_id": "90fe2c3427cd",
+          "source_id": "meet-a",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 0.178066,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 3
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    }
+  ],
+  "bm25": [
+    {
+      "query_id": "RQ-01",
+      "query": "report deadline",
+      "kind": "cross-recording fact",
+      "scope": {},
+      "relevant_count": 3,
+      "relevant_ids": [
+        "3650c331f52f",
+        "8e94e4e63d1e",
+        "dbe721947443"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "dbe721947443",
+          "source_id": "meet-a",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 8.101533,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "8e94e4e63d1e",
+          "source_id": "meet-b",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 7.039936,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "1a845e3913ef",
+          "source_id": "standup-1",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 4.269411,
+          "recorded_at": "2026-10-14T08:30:00+00:00"
+        },
+        {
+          "evidence_id": "3650c331f52f",
+          "source_id": "meet-d",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 4.154028,
+          "recorded_at": "2026-11-02T13:00:00+00:00"
+        },
+        {
+          "evidence_id": "995b5ce3bd2e",
+          "source_id": "meet-c",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 3.670738,
+          "recorded_at": "2026-10-21T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "c5caded32c96",
+          "source_id": "office-hours",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 3.430237,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        },
+        {
+          "evidence_id": "221c240e1214",
+          "source_id": "office-hours",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 3.38774,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.3333333333333333,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 0.6666666666666666,
+        "hit@3": 1.0,
+        "nDCG@3": 0.7653606369886217,
+        "precision@5": 0.6,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 0.9674679834891693,
+        "MRR": 1.0,
+        "returned": 7
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-02",
+      "query": "proposal deadline",
+      "kind": "cross-recording fact",
+      "scope": {},
+      "relevant_count": 2,
+      "relevant_ids": [
+        "995b5ce3bd2e",
+        "c5caded32c96"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "995b5ce3bd2e",
+          "source_id": "meet-c",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 8.071584,
+          "recorded_at": "2026-10-21T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "c5caded32c96",
+          "source_id": "office-hours",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 7.542748,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        },
+        {
+          "evidence_id": "1a845e3913ef",
+          "source_id": "standup-1",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 4.269411,
+          "recorded_at": "2026-10-14T08:30:00+00:00"
+        },
+        {
+          "evidence_id": "dbe721947443",
+          "source_id": "meet-a",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 3.947505,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "8e94e4e63d1e",
+          "source_id": "meet-b",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 3.430237,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.4,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 5
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-03",
+      "query": "revised budget when",
+      "kind": "cross-recording fact",
+      "scope": {},
+      "relevant_count": 2,
+      "relevant_ids": [
+        "51e8c972d9cb",
+        "aa114c018c04"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "51e8c972d9cb",
+          "source_id": "meet-a",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 8.560821,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "fdb1f42e6283",
+          "source_id": "meet-c",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 7.960606,
+          "recorded_at": "2026-10-21T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "aa114c018c04",
+          "source_id": "meet-b",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 7.43904,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "8a0d8200ec05",
+          "source_id": "meet-b",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 3.609699,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 0.9197207891481876,
+        "precision@5": 0.4,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 0.9197207891481876,
+        "MRR": 1.0,
+        "returned": 4
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-04",
+      "query": "budget review date changed",
+      "kind": "conflicting-evidence pair (S5 family)",
+      "scope": {},
+      "relevant_count": 2,
+      "relevant_ids": [
+        "8a0d8200ec05",
+        "fdb1f42e6283"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "fdb1f42e6283",
+          "source_id": "meet-c",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 7.725563,
+          "recorded_at": "2026-10-21T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "8a0d8200ec05",
+          "source_id": "meet-b",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 7.219397,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "dad7e438c667",
+          "source_id": "meet-d",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 5.191951,
+          "recorded_at": "2026-11-02T13:00:00+00:00"
+        },
+        {
+          "evidence_id": "f87f62fc86fd",
+          "source_id": "meet-b",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 4.827933,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "51e8c972d9cb",
+          "source_id": "meet-a",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 4.154028,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "c25ee3845300",
+          "source_id": "standup-1",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 4.154028,
+          "recorded_at": "2026-10-14T08:30:00+00:00"
+        },
+        {
+          "evidence_id": "aa114c018c04",
+          "source_id": "meet-b",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 3.609699,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "3ad244e3d9b0",
+          "source_id": "meet-d",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 3.609699,
+          "recorded_at": "2026-11-02T13:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.4,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 8
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-05",
+      "query": "report due day Friday Monday",
+      "kind": "conflicting-evidence pair (S5 family)",
+      "scope": {},
+      "relevant_count": 2,
+      "relevant_ids": [
+        "8e94e4e63d1e",
+        "dbe721947443"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "8e94e4e63d1e",
+          "source_id": "meet-b",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 11.731012,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "3650c331f52f",
+          "source_id": "meet-d",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 8.560821,
+          "recorded_at": "2026-11-02T13:00:00+00:00"
+        },
+        {
+          "evidence_id": "dbe721947443",
+          "source_id": "meet-a",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 8.308057,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "f89cab09dea3",
+          "source_id": "lecture-rl",
+          "start": 60.0,
+          "end": 70.0,
+          "score": 7.43904,
+          "recorded_at": "2026-10-05T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "51e8c972d9cb",
+          "source_id": "meet-a",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 4.154028,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "f59adea739dc",
+          "source_id": "meet-a",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 3.829342,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "221c240e1214",
+          "source_id": "office-hours",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 3.38774,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 0.9197207891481876,
+        "precision@5": 0.4,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 0.9197207891481876,
+        "MRR": 1.0,
+        "returned": 7
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-06",
+      "query": "what commitments did I make",
+      "kind": "cross-recording aggregation",
+      "scope": {},
+      "relevant_count": 4,
+      "relevant_ids": [
+        "2452ad0ebd8b",
+        "8ed3d6480c43",
+        "9c1b784ad805",
+        "b1acfb6fca5e"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 0.0,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "nDCG@1": 0.0,
+        "precision@3": 0.0,
+        "recall@3": 0.0,
+        "hit@3": 0.0,
+        "nDCG@3": 0.0,
+        "precision@5": 0.0,
+        "recall@5": 0.0,
+        "hit@5": 0.0,
+        "nDCG@5": 0.0,
+        "MRR": 0.0,
+        "returned": 0
+      },
+      "first_relevant_rank": null,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-07",
+      "query": "deadlines mentioned",
+      "kind": "cross-recording aggregation",
+      "scope": {},
+      "relevant_count": 7,
+      "relevant_ids": [
+        "1a845e3913ef",
+        "3650c331f52f",
+        "8e94e4e63d1e",
+        "995b5ce3bd2e",
+        "c5caded32c96",
+        "dbe721947443",
+        "f59adea739dc"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "1a845e3913ef",
+          "source_id": "standup-1",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 4.766152,
+          "recorded_at": "2026-10-14T08:30:00+00:00"
+        },
+        {
+          "evidence_id": "e5974eb57b87",
+          "source_id": "meet-a",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 4.406793,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "3f8b25c25ab9",
+          "source_id": "guest-privacy",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 3.829342,
+          "recorded_at": "2026-10-26T16:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.14285714285714285,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 0.14285714285714285,
+        "hit@3": 1.0,
+        "nDCG@3": 0.46927872602275644,
+        "precision@5": 0.2,
+        "recall@5": 0.14285714285714285,
+        "hit@5": 1.0,
+        "nDCG@5": 0.3391602052736161,
+        "MRR": 1.0,
+        "returned": 3
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-08",
+      "query": "attendance count",
+      "kind": "single fact + honest-negative",
+      "scope": {},
+      "relevant_count": 2,
+      "relevant_ids": [
+        "1235f7e4ac93",
+        "e5974eb57b87"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "e5974eb57b87",
+          "source_id": "meet-a",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 9.465325,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "1235f7e4ac93",
+          "source_id": "meet-b",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 8.801693,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.4,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 2
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-09",
+      "query": "discount factor future rewards",
+      "kind": "topic explanation",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "f0afd0d37250"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "f0afd0d37250",
+          "source_id": "lecture-rl",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 16.936791,
+          "recorded_at": "2026-10-05T14:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 1
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-10",
+      "query": "professor explained model based model free",
+      "kind": "topic explanation",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "3b754acaad42"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "3b754acaad42",
+          "source_id": "office-hours",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 20.997116,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        },
+        {
+          "evidence_id": "f87f62fc86fd",
+          "source_id": "meet-b",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 4.400847,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "221c240e1214",
+          "source_id": "office-hours",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 3.859634,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 3
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-11",
+      "query": "self attention every token",
+      "kind": "topic explanation",
+      "scope": {},
+      "relevant_count": 2,
+      "relevant_ids": [
+        "3b46649dee69",
+        "ecc6f90d66c2"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "ecc6f90d66c2",
+          "source_id": "lecture-transformers",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 18.68671,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "70da338f21c7",
+          "source_id": "lecture-transformers",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 4.112511,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "3b46649dee69",
+          "source_id": "lecture-transformers",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 4.097824,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "0e8d081e86cc",
+          "source_id": "lecture-transformers",
+          "start": 60.0,
+          "end": 70.0,
+          "score": 3.593877,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 0.9197207891481876,
+        "precision@5": 0.4,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 0.9197207891481876,
+        "MRR": 1.0,
+        "returned": 4
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-12",
+      "query": "caching keys values decoding",
+      "kind": "single fact",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "caf790c94c39"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "caf790c94c39",
+          "source_id": "lecture-transformers",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 15.602816,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "e698e40ededa",
+          "source_id": "lecture-quant",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 3.859634,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 2
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-13",
+      "query": "attention complexity quadratic sequence length",
+      "kind": "single fact",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "0e8d081e86cc"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "0e8d081e86cc",
+          "source_id": "lecture-transformers",
+          "start": 60.0,
+          "end": 70.0,
+          "score": 20.530667,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "3b46649dee69",
+          "source_id": "lecture-transformers",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 4.097824,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "ecc6f90d66c2",
+          "source_id": "lecture-transformers",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 3.385692,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 3
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-14",
+      "query": "integer quantization eight bit weights",
+      "kind": "single fact",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "e698e40ededa"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "e698e40ededa",
+          "source_id": "lecture-quant",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 20.156104,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        },
+        {
+          "evidence_id": "24f317518719",
+          "source_id": "lecture-quant",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 3.829342,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        },
+        {
+          "evidence_id": "ed041653f504",
+          "source_id": "lecture-quant",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 3.593877,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        },
+        {
+          "evidence_id": "f1c2d2567862",
+          "source_id": "lecture-quant",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 3.258536,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 4
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-15",
+      "query": "quantization error four bits",
+      "kind": "single fact",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "24f317518719"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "24f317518719",
+          "source_id": "lecture-quant",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 17.364187,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        },
+        {
+          "evidence_id": "e698e40ededa",
+          "source_id": "lecture-quant",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 3.593877,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        },
+        {
+          "evidence_id": "ed041653f504",
+          "source_id": "lecture-quant",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 3.593877,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 3
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-16",
+      "query": "teacher output distribution student",
+      "kind": "topic explanation",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "b5e2fe17469a"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "b5e2fe17469a",
+          "source_id": "lecture-quant",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 16.849147,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        },
+        {
+          "evidence_id": "94dadec61768",
+          "source_id": "lecture-rl",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 4.112511,
+          "recorded_at": "2026-10-05T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "70da338f21c7",
+          "source_id": "lecture-transformers",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 4.112511,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "e66b67ec1c93",
+          "source_id": "office-hours",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 3.636054,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 4
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-17",
+      "query": "shrink a network by copying its behaviour into another one",
+      "kind": "paraphrase, zero lexical overlap",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "b5e2fe17469a"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "1235f7e4ac93",
+          "source_id": "meet-b",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 4.827933,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "5e01bd821ff0",
+          "source_id": "guest-privacy",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 3.829342,
+          "recorded_at": "2026-10-26T16:00:00+00:00"
+        },
+        {
+          "evidence_id": "8d0c9553c3e0",
+          "source_id": "meet-d",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 3.829342,
+          "recorded_at": "2026-11-02T13:00:00+00:00"
+        },
+        {
+          "evidence_id": "cf25d8f7def6",
+          "source_id": "lecture-transformers",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 3.385692,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 0.0,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "nDCG@1": 0.0,
+        "precision@3": 0.0,
+        "recall@3": 0.0,
+        "hit@3": 0.0,
+        "nDCG@3": 0.0,
+        "precision@5": 0.0,
+        "recall@5": 0.0,
+        "hit@5": 0.0,
+        "nDCG@5": 0.0,
+        "MRR": 0.0,
+        "returned": 4
+      },
+      "first_relevant_rank": null,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-18",
+      "query": "hiding who a person is in a recording",
+      "kind": "paraphrase, zero lexical overlap",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "fb9bf7fee90c"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 0.0,
+        "recall@1": 0.0,
+        "hit@1": 0.0,
+        "nDCG@1": 0.0,
+        "precision@3": 0.0,
+        "recall@3": 0.0,
+        "hit@3": 0.0,
+        "nDCG@3": 0.0,
+        "precision@5": 0.0,
+        "recall@5": 0.0,
+        "hit@5": 0.0,
+        "nDCG@5": 0.0,
+        "MRR": 0.0,
+        "returned": 0
+      },
+      "first_relevant_rank": null,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-19",
+      "query": "audio kept on the machine instead of sent away",
+      "kind": "paraphrase, partial overlap",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "5e01bd821ff0"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "5e01bd821ff0",
+          "source_id": "guest-privacy",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 4.511615,
+          "recorded_at": "2026-10-26T16:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 1
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-20",
+      "query": "what was discussed on the twelfth",
+      "kind": "date scope",
+      "scope": {
+        "since": "2026-10-12",
+        "until": "2026-10-12"
+      },
+      "relevant_count": 0,
+      "relevant_ids": [],
+      "relevant_source_ids": [
+        "meet-b",
+        "lecture-transformers"
+      ],
+      "ranked": [
+        {
+          "evidence_id": "8e94e4e63d1e",
+          "source_id": "meet-b",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 4.112511,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": 1,
+        "precision@1": null,
+        "recall@1": null,
+        "hit@1": 0.0,
+        "nDCG@1": null,
+        "precision@3": null,
+        "recall@3": null,
+        "hit@3": 0.0,
+        "nDCG@3": null,
+        "precision@5": null,
+        "recall@5": null,
+        "hit@5": 0.0,
+        "nDCG@5": null,
+        "MRR": 0.0,
+        "returned": 1
+      },
+      "first_relevant_rank": null,
+      "scope_ok": 1.0
+    },
+    {
+      "query_id": "RQ-21",
+      "query": "quantization calibration set",
+      "kind": "recording scope",
+      "scope": {
+        "source_id": "lecture-quant"
+      },
+      "relevant_count": 1,
+      "relevant_ids": [
+        "ed041653f504"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "ed041653f504",
+          "source_id": "lecture-quant",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 11.687709,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        },
+        {
+          "evidence_id": "24f317518719",
+          "source_id": "lecture-quant",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 3.829342,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        },
+        {
+          "evidence_id": "e698e40ededa",
+          "source_id": "lecture-quant",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 3.593877,
+          "recorded_at": "2026-10-08T10:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 3
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": 1.0
+    },
+    {
+      "query_id": "RQ-22",
+      "query": "parking policy for the building",
+      "kind": "no-answer control",
+      "scope": {},
+      "relevant_count": 0,
+      "relevant_ids": [],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "e90e1d0f0c66",
+          "source_id": "guest-privacy",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 4.097824,
+          "recorded_at": "2026-10-26T16:00:00+00:00"
+        },
+        {
+          "evidence_id": "94dadec61768",
+          "source_id": "lecture-rl",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 3.829342,
+          "recorded_at": "2026-10-05T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "f89cab09dea3",
+          "source_id": "lecture-rl",
+          "start": 60.0,
+          "end": 70.0,
+          "score": 3.829342,
+          "recorded_at": "2026-10-05T14:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": 3,
+        "precision@1": null,
+        "recall@1": null,
+        "hit@1": 0.0,
+        "nDCG@1": null,
+        "precision@3": null,
+        "recall@3": null,
+        "hit@3": 0.0,
+        "nDCG@3": null,
+        "precision@5": null,
+        "recall@5": null,
+        "hit@5": 0.0,
+        "nDCG@5": null,
+        "MRR": 0.0,
+        "returned": 3
+      },
+      "first_relevant_rank": null,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-23",
+      "query": "presentation order decided",
+      "kind": "single fact + honest-negative",
+      "scope": {},
+      "relevant_count": 2,
+      "relevant_ids": [
+        "31fff3f1149e",
+        "9d4e6fec5971"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "31fff3f1149e",
+          "source_id": "meet-c",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 16.335446,
+          "recorded_at": "2026-10-21T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "9d4e6fec5971",
+          "source_id": "office-hours",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 9.139456,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        },
+        {
+          "evidence_id": "7f07197a24c5",
+          "source_id": "lecture-transformers",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 4.097824,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        },
+        {
+          "evidence_id": "4e26057e633a",
+          "source_id": "meet-b",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 3.859634,
+          "recorded_at": "2026-10-12T09:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.5,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.4,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 4
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-24",
+      "query": "no external network access upload hosted service",
+      "kind": "policy / local-only",
+      "scope": {},
+      "relevant_count": 3,
+      "relevant_ids": [
+        "055b720d1766",
+        "5e01bd821ff0",
+        "8d0c9553c3e0"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "8d0c9553c3e0",
+          "source_id": "meet-d",
+          "start": 50.0,
+          "end": 60.0,
+          "score": 16.681913,
+          "recorded_at": "2026-11-02T13:00:00+00:00"
+        },
+        {
+          "evidence_id": "055b720d1766",
+          "source_id": "meet-c",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 10.977967,
+          "recorded_at": "2026-10-21T09:00:00+00:00"
+        },
+        {
+          "evidence_id": "1a845e3913ef",
+          "source_id": "standup-1",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 4.766152,
+          "recorded_at": "2026-10-14T08:30:00+00:00"
+        },
+        {
+          "evidence_id": "7b3fd753df69",
+          "source_id": "standup-1",
+          "start": 0.0,
+          "end": 10.0,
+          "score": 4.732663,
+          "recorded_at": "2026-10-14T08:30:00+00:00"
+        },
+        {
+          "evidence_id": "9d4e6fec5971",
+          "source_id": "office-hours",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 4.406793,
+          "recorded_at": "2026-10-07T11:00:00+00:00"
+        },
+        {
+          "evidence_id": "5e01bd821ff0",
+          "source_id": "guest-privacy",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 3.829342,
+          "recorded_at": "2026-10-26T16:00:00+00:00"
+        },
+        {
+          "evidence_id": "cf25d8f7def6",
+          "source_id": "lecture-transformers",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 3.385692,
+          "recorded_at": "2026-10-12T14:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.3333333333333333,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 0.6666666666666666,
+        "hit@3": 1.0,
+        "nDCG@3": 0.7653606369886217,
+        "precision@5": 0.4,
+        "recall@5": 0.6666666666666666,
+        "hit@5": 1.0,
+        "nDCG@5": 0.7653606369886217,
+        "MRR": 1.0,
+        "returned": 7
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-25",
+      "query": "labeled dataset measurement advice",
+      "kind": "cross-recording fact",
+      "scope": {},
+      "relevant_count": 3,
+      "relevant_ids": [
+        "25dcb3eab66e",
+        "404a4366cc81",
+        "59baba02b66b"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "404a4366cc81",
+          "source_id": "advisor",
+          "start": 40.0,
+          "end": 50.0,
+          "score": 8.225021,
+          "recorded_at": "2026-10-19T15:00:00+00:00"
+        },
+        {
+          "evidence_id": "59baba02b66b",
+          "source_id": "standup-2",
+          "start": 10.0,
+          "end": 20.0,
+          "score": 4.400847,
+          "recorded_at": "2026-11-02T08:30:00+00:00"
+        },
+        {
+          "evidence_id": "f59adea739dc",
+          "source_id": "meet-a",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 4.112511,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 0.3333333333333333,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.6666666666666666,
+        "recall@3": 0.6666666666666666,
+        "hit@3": 1.0,
+        "nDCG@3": 0.7653606369886217,
+        "precision@5": 0.4,
+        "recall@5": 0.6666666666666666,
+        "hit@5": 1.0,
+        "nDCG@5": 0.7653606369886217,
+        "MRR": 1.0,
+        "returned": 3
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    },
+    {
+      "query_id": "RQ-26",
+      "query": "shared inference server slow",
+      "kind": "single fact",
+      "scope": {},
+      "relevant_count": 1,
+      "relevant_ids": [
+        "e91d9c9a97e0"
+      ],
+      "relevant_source_ids": [],
+      "ranked": [
+        {
+          "evidence_id": "e91d9c9a97e0",
+          "source_id": "standup-2",
+          "start": 20.0,
+          "end": 30.0,
+          "score": 15.24995,
+          "recorded_at": "2026-11-02T08:30:00+00:00"
+        },
+        {
+          "evidence_id": "5e01bd821ff0",
+          "source_id": "guest-privacy",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 4.112511,
+          "recorded_at": "2026-10-26T16:00:00+00:00"
+        },
+        {
+          "evidence_id": "90fe2c3427cd",
+          "source_id": "meet-a",
+          "start": 30.0,
+          "end": 40.0,
+          "score": 4.112511,
+          "recorded_at": "2026-10-05T09:00:00+00:00"
+        }
+      ],
+      "metrics": {
+        "false_positive_returns": null,
+        "precision@1": 1.0,
+        "recall@1": 1.0,
+        "hit@1": 1.0,
+        "nDCG@1": 1.0,
+        "precision@3": 0.3333333333333333,
+        "recall@3": 1.0,
+        "hit@3": 1.0,
+        "nDCG@3": 1.0,
+        "precision@5": 0.2,
+        "recall@5": 1.0,
+        "hit@5": 1.0,
+        "nDCG@5": 1.0,
+        "MRR": 1.0,
+        "returned": 3
+      },
+      "first_relevant_rank": 1,
+      "scope_ok": null
+    }
+  ]
+}

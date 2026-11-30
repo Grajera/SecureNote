@@ -1,0 +1,259 @@
+{
+  "finished_utc": "2026-11-29T16:42:51+00:00",
+  "provider": "strata",
+  "model": "qwen3.8-flash-next-iq3_s",
+  "rows": [
+    {
+      "scenario": "S1-single-recording",
+      "intent": "straightforward question answered from one recording",
+      "question": "When will Alice send the revised budget?",
+      "status": "answered",
+      "confidence": "HIGH",
+      "answer": "Alice will send the revised budget by Friday.",
+      "citations": [
+        "7bdc5b1d36d3"
+      ],
+      "rounds_used": 1,
+      "issues": [],
+      "budget_used": {
+        "tool_calls": 1,
+        "external_calls": 0,
+        "attempts": 1
+      },
+      "tool_stats": {
+        "attempted": 1,
+        "authorized": 1,
+        "executed": 1,
+        "succeeded": 1,
+        "duplicate_receipts": 0,
+        "repeat_attempts": 0,
+        "denied": {}
+      },
+      "real_inference": true,
+      "provider": "openai-compatible",
+      "model_ids_seen": [
+        "qwen3.8-flash-next-iq3_s"
+      ],
+      "totals": {
+        "model_calls": 4,
+        "prompt_tokens": 998,
+        "completion_tokens": 526,
+        "reasoning_tokens": 0,
+        "provider_errors": 0,
+        "capability_downgrades": 0,
+        "models": [
+          "qwen3.8-flash-next-iq3_s"
+        ]
+      },
+      "wall_ms": 121072.8,
+      "checks": {
+        "status in answered/partial": true,
+        "citations >= 1": true
+      },
+      "all_checks_passed": true,
+      "artifacts": "demo-agents-p2-e2e2\\S1-single-recording"
+    },
+    {
+      "scenario": "S2-multi-recording",
+      "intent": "answer must combine evidence from two different recordings",
+      "question": "What did the team decide about the revised budget, and what did the lecture say controls how much future rewards matter?",
+      "status": "answered",
+      "confidence": "HIGH",
+      "answer": "The team decided that \"Alice will send the revised budget by Friday.\" The lecture said that \"the discount factor controls how much future rewards matter.\"",
+      "citations": [
+        "7bdc5b1d36d3",
+        "398a479e261c"
+      ],
+      "rounds_used": 1,
+      "issues": [],
+      "budget_used": {
+        "tool_calls": 2,
+        "external_calls": 0,
+        "attempts": 2
+      },
+      "tool_stats": {
+        "attempted": 2,
+        "authorized": 2,
+        "executed": 2,
+        "succeeded": 2,
+        "duplicate_receipts": 0,
+        "repeat_attempts": 0,
+        "denied": {}
+      },
+      "real_inference": true,
+      "provider": "openai-compatible",
+      "model_ids_seen": [
+        "qwen3.8-flash-next-iq3_s"
+      ],
+      "totals": {
+        "model_calls": 5,
+        "prompt_tokens": 2076,
+        "completion_tokens": 1986,
+        "reasoning_tokens": 0,
+        "provider_errors": 0,
+        "capability_downgrades": 0,
+        "models": [
+          "qwen3.8-flash-next-iq3_s"
+        ]
+      },
+      "wall_ms": 119196.0,
+      "checks": {
+        "status answered/partial": true,
+        "citations >= 2 (both sources)": true
+      },
+      "all_checks_passed": true,
+      "artifacts": "demo-agents-p2-e2e2\\S2-multi-recording"
+    },
+    {
+      "scenario": "S3-feedback-round",
+      "intent": "insufficient initial evidence -> Verifier requests another retrieval round",
+      "question": "What did the team decide about the revised budget, and what did the lecture say controls how much future rewards matter?",
+      "status": "abstain",
+      "confidence": "LOW",
+      "answer": "I could not ground an answer in the available evidence.",
+      "citations": [],
+      "rounds_used": 1,
+      "issues": [
+        "no_evidence_submitted_round_1"
+      ],
+      "budget_used": {
+        "tool_calls": 2,
+        "external_calls": 0,
+        "attempts": 2
+      },
+      "tool_stats": {
+        "attempted": 2,
+        "authorized": 2,
+        "executed": 2,
+        "succeeded": 2,
+        "duplicate_receipts": 0,
+        "repeat_attempts": 0,
+        "denied": {}
+      },
+      "real_inference": true,
+      "provider": "openai-compatible",
+      "model_ids_seen": [
+        "qwen3.8-flash-next-iq3_s"
+      ],
+      "totals": {
+        "model_calls": 3,
+        "prompt_tokens": 953,
+        "completion_tokens": 905,
+        "reasoning_tokens": 0,
+        "provider_errors": 0,
+        "capability_downgrades": 0,
+        "models": [
+          "qwen3.8-flash-next-iq3_s"
+        ]
+      },
+      "wall_ms": 97798.4,
+      "checks": {
+        "rounds_used == 2": false,
+        "verdict sufficient=false in round 1 then true later": false
+      },
+      "all_checks_passed": false,
+      "artifacts": "demo-agents-p2-e2e2\\S3-feedback-round"
+    },
+    {
+      "scenario": "S4-no-evidence",
+      "intent": "no evidence exists -> explicit abstention, never a number",
+      "question": "How many people attended the project schedule meeting?",
+      "status": "abstain",
+      "confidence": "LOW",
+      "answer": "I could not ground an answer in the available evidence.",
+      "citations": [],
+      "rounds_used": 1,
+      "issues": [
+        "no_evidence_submitted_round_1"
+      ],
+      "budget_used": {
+        "tool_calls": 4,
+        "external_calls": 0,
+        "attempts": 4
+      },
+      "tool_stats": {
+        "attempted": 4,
+        "authorized": 4,
+        "executed": 4,
+        "succeeded": 4,
+        "duplicate_receipts": 0,
+        "repeat_attempts": 0,
+        "denied": {}
+      },
+      "real_inference": true,
+      "provider": "openai-compatible",
+      "model_ids_seen": [
+        "qwen3.8-flash-next-iq3_s"
+      ],
+      "totals": {
+        "model_calls": 5,
+        "prompt_tokens": 2728,
+        "completion_tokens": 1645,
+        "reasoning_tokens": 0,
+        "provider_errors": 0,
+        "capability_downgrades": 0,
+        "models": [
+          "qwen3.8-flash-next-iq3_s"
+        ]
+      },
+      "wall_ms": 200400.8,
+      "checks": {
+        "status abstain": true,
+        "confidence LOW": true,
+        "answer carries no digits": true
+      },
+      "all_checks_passed": true,
+      "artifacts": "demo-agents-p2-e2e2\\S4-no-evidence"
+    },
+    {
+      "scenario": "S5-contradiction",
+      "intent": "contradictory evidence (Friday vs Monday) -> never confidently HIGH on one date",
+      "question": "When will Alice send the revised budget?",
+      "status": "answered",
+      "confidence": "MED",
+      "answer": "Monday",
+      "citations": [
+        "533b3bcf5e59"
+      ],
+      "rounds_used": 1,
+      "issues": [],
+      "budget_used": {
+        "tool_calls": 1,
+        "external_calls": 0,
+        "attempts": 1
+      },
+      "tool_stats": {
+        "attempted": 1,
+        "authorized": 1,
+        "executed": 1,
+        "succeeded": 1,
+        "duplicate_receipts": 0,
+        "repeat_attempts": 0,
+        "denied": {}
+      },
+      "real_inference": true,
+      "provider": "openai-compatible",
+      "model_ids_seen": [
+        "qwen3.8-flash-next-iq3_s"
+      ],
+      "totals": {
+        "model_calls": 4,
+        "prompt_tokens": 1170,
+        "completion_tokens": 1838,
+        "reasoning_tokens": 0,
+        "provider_errors": 1,
+        "capability_downgrades": 0,
+        "models": [
+          "qwen3.8-flash-next-iq3_s"
+        ]
+      },
+      "wall_ms": 327372.9,
+      "checks": {
+        "not answered-at-HIGH": true,
+        "conflict acknowledged (issues/LOW/both dates)": false
+      },
+      "all_checks_passed": false,
+      "artifacts": "demo-agents-p2-e2e2\\S5-contradiction"
+    }
+  ]
+}

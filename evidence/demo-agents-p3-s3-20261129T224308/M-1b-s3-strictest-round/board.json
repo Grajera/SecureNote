@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.1",
+  "task_id": "f48ae5d3627f",
+  "version": 2,
+  "updated_at": "2026-11-29T22:54:26+00:00",
+  "records": [
+    {
+      "evidence_id": "7bdc5b1d36d3",
+      "source_type": "recording",
+      "source_id": "20261023T061347-9a082267",
+      "excerpt": "Alice will send the revised budget by Friday.",
+      "start": 7.04,
+      "end": 10.38,
+      "recorded_at": "2026-10-23T06:13:47+00:00",
+      "retrieved_at": "2026-11-29T22:54:26+00:00"
+    }
+  ],
+  "candidates": [
+    {
+      "evidence_id": "7bdc5b1d36d3",
+      "source_type": "recording",
+      "source_id": "20261023T061347-9a082267",
+      "excerpt": "Alice will send the revised budget by Friday.",
+      "start": 7.04,
+      "end": 10.38,
+      "recorded_at": "2026-10-23T06:13:47+00:00",
+      "retrieved_at": "2026-11-29T22:53:42+00:00",
+      "retrieval": {
+        "tool": "search_recordings",
+        "score": 0.647556,
+        "round": 1
+      }
+    }
+  ],
+  "dropped_candidates": 0
+}

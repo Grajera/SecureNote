@@ -1,0 +1,30 @@
+{
+  "scenario": "E-service-failure",
+  "breaker": {
+    "state": "open",
+    "consecutive_failures": 3,
+    "open_cycles": 1,
+    "suppressed_calls": 0,
+    "open_seconds": 30.0,
+    "failure_threshold": 3
+  },
+  "attempt_log": [
+    {
+      "attempt": 1,
+      "code": "connection_reset",
+      "retryable": true
+    },
+    {
+      "attempt": 2,
+      "code": "connection_reset",
+      "retryable": true
+    },
+    {
+      "attempt": 3,
+      "code": "connection_reset",
+      "retryable": true
+    }
+  ],
+  "last_diagnostics": {},
+  "socket_attempts": 3
+}

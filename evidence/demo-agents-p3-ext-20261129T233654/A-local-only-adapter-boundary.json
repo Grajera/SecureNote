@@ -1,0 +1,14 @@
+{
+  "scenario": "A-local-only",
+  "breaker": {
+    "state": "closed",
+    "consecutive_failures": 0,
+    "open_cycles": 0,
+    "suppressed_calls": 0,
+    "open_seconds": 30.0,
+    "failure_threshold": 3
+  },
+  "attempt_log": [],
+  "last_diagnostics": {},
+  "socket_attempts": 0
+}

@@ -1,0 +1,94 @@
+{
+  "precheck_shipped_timeouts": {
+    "term": "differential privacy",
+    "transport_timeouts": {
+      "connect": 4.0,
+      "response": 8.0
+    },
+    "outcome": "answered",
+    "result_count": 3,
+    "sockets": 1,
+    "latency_seconds": 0.317
+  },
+  "outcomes": [
+    {
+      "label": "lookup-1",
+      "outcome": "refused",
+      "code": "attempts_exhausted",
+      "retryable": true,
+      "sockets_so_far": 3
+    },
+    {
+      "label": "lookup-2",
+      "outcome": "refused",
+      "code": "circuit_open",
+      "retryable": true,
+      "sockets_so_far": 3
+    }
+  ],
+  "backoff_sleeps_seconds": [
+    0.238,
+    0.561
+  ],
+  "breaker": {
+    "state": "open",
+    "consecutive_failures": 3,
+    "open_cycles": 1,
+    "suppressed_calls": 1,
+    "open_seconds": 30.0,
+    "failure_threshold": 3
+  },
+  "attempt_log": [
+    {
+      "attempt": 1,
+      "code": "read_timeout",
+      "retryable": true
+    },
+    {
+      "attempt": 2,
+      "code": "connect_timeout",
+      "retryable": true
+    },
+    {
+      "attempt": 3,
+      "code": "connect_timeout",
+      "retryable": true
+    },
+    {
+      "attempt": 1,
+      "code": "circuit_open",
+      "executed": false
+    }
+  ],
+  "socket_attempts": [
+    {
+      "host": "en.wikipedia.org",
+      "port": null,
+      "path": "/w/api.php",
+      "utc": "2026-11-30T02:14:06+00:00"
+    },
+    {
+      "host": "en.wikipedia.org",
+      "port": null,
+      "path": "/w/api.php",
+      "utc": "2026-11-30T02:14:06+00:00"
+    },
+    {
+      "host": "en.wikipedia.org",
+      "port": null,
+      "path": "/w/api.php",
+      "utc": "2026-11-30T02:14:07+00:00"
+    }
+  ],
+  "transport_config": {
+    "connect_timeout": 0.02,
+    "response_timeout": 0.02
+  },
+  "retry_config": {
+    "max_attempts": 3,
+    "deadline_seconds": 6.0,
+    "base_backoff": 0.5,
+    "max_backoff": 20.0
+  },
+  "wall_seconds": 1.39
+}

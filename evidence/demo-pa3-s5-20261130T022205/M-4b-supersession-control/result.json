@@ -1,0 +1,181 @@
+{
+  "schema_version": "1.1",
+  "task_id": "64788990e0d0",
+  "status": "answered",
+  "answer": "Amir owns the dataset import now.",
+  "confidence": "HIGH",
+  "citations": [
+    "b4db25b636a8",
+    "461f4b775ce8"
+  ],
+  "issues": [
+    "claim_0_reclassified_conflicting"
+  ],
+  "limitations": [],
+  "rounds_used": 1,
+  "budget_used": {
+    "tool_calls": 2,
+    "external_calls": 0,
+    "attempts": 2
+  },
+  "tool_stats": {
+    "attempted": 2,
+    "authorized": 2,
+    "executed": 2,
+    "succeeded": 2,
+    "duplicate_receipts": 0,
+    "repeat_attempts": 0,
+    "denied": {}
+  },
+  "model": {
+    "provider": "openai-compatible",
+    "real_inference": true
+  },
+  "evidence_count": 1,
+  "investigation": {
+    "complete": true,
+    "reason": "archivist_submitted",
+    "rounds_without_submit": [],
+    "round_tool_cap_denials": 0,
+    "selected_count": 1,
+    "candidate_count": 2,
+    "dropped_candidates": 0
+  },
+  "evidence_ledger": {
+    "candidate_ids": [
+      "461f4b775ce8",
+      "b4db25b636a8"
+    ],
+    "selected_ids": [
+      "b4db25b636a8"
+    ],
+    "reviewed_ids": [
+      "461f4b775ce8",
+      "b4db25b636a8"
+    ],
+    "cited_ids": [
+      "b4db25b636a8",
+      "461f4b775ce8"
+    ],
+    "cited_candidates": [
+      "461f4b775ce8",
+      "b4db25b636a8"
+    ]
+  },
+  "context": {
+    "budget": {
+      "enabled": true,
+      "max_prompt_tokens": 12000,
+      "target_prompt_tokens": 8000,
+      "observation_char_cap": 1800,
+      "observation_char_tiers": [
+        600,
+        200
+      ],
+      "excerpt_char_tiers": [
+        400,
+        120
+      ],
+      "max_observations": 12
+    },
+    "decisions": [
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 421,
+        "before_compression": 421,
+        "actual_prompt_tokens": 339,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 680,
+        "before_compression": 680,
+        "actual_prompt_tokens": 786,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 906,
+        "before_compression": 906,
+        "actual_prompt_tokens": 1065,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "verifier_pass",
+        "estimated_prompt_tokens": 1212,
+        "before_compression": 1211,
+        "actual_prompt_tokens": 1111,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      }
+    ],
+    "refused_stages": [],
+    "calibration": {
+      "pairs": 4,
+      "estimate_total": 3219,
+      "actual_total": 3301,
+      "ratio_est_to_actual": 0.975,
+      "conservative": false,
+      "underestimated_cases": 2
+    }
+  },
+  "grounding": {
+    "verifier_contract": "ok",
+    "definitive": true,
+    "conflicts": 1,
+    "resolved_conflicts": 1,
+    "confidence_cap": "HIGH",
+    "claim_audit": [
+      {
+        "claim": "Amir owns the dataset import now.",
+        "status": "conflicting",
+        "support_ids": [
+          "b4db25b636a8"
+        ],
+        "contradicting_ids": [
+          "461f4b775ce8"
+        ],
+        "resolution": "explicit_supersession",
+        "resolution_ids": [
+          "b4db25b636a8"
+        ],
+        "grounds": true,
+        "reclassified": true,
+        "alternatives": [
+          {
+            "statement": "Amir owns the dataset import now, effective this week.",
+            "evidence_ids": [
+              "b4db25b636a8"
+            ]
+          },
+          {
+            "statement": "Dana owns the dataset import this term.",
+            "evidence_ids": [
+              "461f4b775ce8"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "generated_at": "2026-11-30T02:40:15+00:00"
+}

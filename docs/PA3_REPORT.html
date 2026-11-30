@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SecureNote PA3 — agentic layer: architecture, failure injection, reflection</title>
+<style>
+  /* Print-first design record: dense on purpose, no filler. A4, 15mm margins. */
+  @page { size: A4; margin: 14mm 15mm 13mm 15mm; }
+  :root {
+    --ink: #14161a;
+    --muted: #5a6068;
+    --rule: #c8ccd2;
+    --accent: #1a4d7a;
+    --warn: #8a3324;
+    --ok: #1d6b3f;
+    --band: #f2f4f7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--ink);
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    font-size: 8.9pt; line-height: 1.34;
+  }
+  header { border-bottom: 2px solid var(--ink); padding-bottom: 5px; margin-bottom: 8px; }
+  h1 { font-size: 15pt; margin: 0 0 2px; letter-spacing: -0.01em; }
+  .sub { font-size: 8.4pt; color: var(--muted); }
+  .meta { font-size: 7.8pt; color: var(--muted); margin-top: 4px; }
+  h2 {
+    font-size: 10.6pt; margin: 13px 0 4px; padding-bottom: 2px;
+    border-bottom: 1px solid var(--rule); letter-spacing: 0.005em;
+  }
+  h3 { font-size: 9.3pt; margin: 9px 0 3px; color: var(--accent); }
+  h4 { font-size: 8.9pt; margin: 7px 0 2px; }
+  p { margin: 3px 0; }
+  ul { margin: 3px 0 3px 15px; padding: 0; }
+  li { margin: 1.5px 0; }
+  code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    font-size: 8.1pt; background: var(--band); padding: 0 2px; border-radius: 2px;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 5px 0 6px; font-size: 7.9pt; }
+  th, td { border: 1px solid var(--rule); padding: 3px 4px; vertical-align: top; text-align: left; }
+  th { background: var(--band); font-weight: 600; }
+  .cols { display: flex; gap: 10px; }
+  .cols > div { flex: 1; }
+  .fig { margin: 6px 0 4px; page-break-inside: avoid; }
+  .fig svg { width: 100%; height: auto; }
+  .cap { font-size: 7.6pt; color: var(--muted); margin-top: 2px; }
+  .fail { color: var(--warn); font-weight: 600; }
+  .pass { color: var(--ok); font-weight: 600; }
+  .note {
+    background: var(--band); border-left: 3px solid var(--accent);
+    padding: 4px 7px; margin: 6px 0; font-size: 8.3pt;
+  }
+  .honest { border-left-color: var(--warn); }
+  .case { page-break-inside: avoid; margin: 7px 0; }
+  .case h4 { margin-bottom: 1px; }
+  .kv { font-size: 8.2pt; }
+  .kv b { color: var(--accent); font-weight: 600; }
+  .tag {
+    display: inline-block; font-size: 7.2pt; padding: 0 4px; border: 1px solid var(--rule);
+    border-radius: 7px; background: var(--band); color: var(--muted); margin-left: 4px;
+  }
+  .pagebreak { page-break-before: always; }
+  footer { margin-top: 10px; border-top: 1px solid var(--rule); padding-top: 4px; font-size: 7.4pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>SecureNote: a two-agent evidence plane over private recordings</h1>
+  <div class="sub">PA3 design record (§4.1–§4.5), failure-injection report (§6) and reflection (§7).
+    The failure-mode analysis (§5) and the evaluation suite are separate artifacts:
+    <code>docs/PA3_FMA.csv</code> and <code>eval/PA3_EVAL_SUITE.md</code>.</div>
+  <div class="meta">ECE 6540 · Project Assignment 2, agentic extension · code line v0.5 + PA3 ·
+    tree <code>234e64d</code> + submission-readiness changes · gate 267/267 tests, exit 0 ·
+    every claim below is either <b>SEEN</b> (observed, with a dated artifact under
+    <code>evidence/</code>) or labelled <b>not implemented</b>.</div>
+</header>
+
+<h2>4.1 System overview</h2>
+<p>SecureNote already had two roles: a <b>recorder</b> (<code>start.py</code>, <code>device.py</code>,
+standard library only, built for a Pi-class board) that spools audio and uploads it to a
+<b>processor</b> (<code>laptop.py</code>) that FFmpeg-decodes, transcribes with faster-whisper
+<code>base.en</code> and stores <code>runs/&lt;id&gt;/transcript.json</code>. PA3 adds an agent plane
+on top of that store, in-process, on the processor side: a <b>deterministic Orchestrator</b> that plans,
+bounds and audits; two model-driven agents, an <b>Archivist</b> that retrieves and a <b>Verifier</b>
+that judges, with code-enforced disjoint tool permissions; a <b>versioned EvidenceBoard</b> with four
+tiers (candidate → selected → reviewed → cited); a <b>tool registry</b> with an ACL, attempt gate,
+budgets and write receipts; <b>cross-recording lexical retrieval</b> over the existing transcripts;
+one <b>external knowledge tool</b> (Wikipedia Action API) behind an opt-in <b>OutboundPolicy</b>;
+a pluggable <b>local model provider</b> (scripted / OpenAI-compatible / Ollama); and per-task
+<b>persistent state</b> (<code>result.json</code>, <code>board.json</code>, <code>trace.jsonl</code>).</p>
+
+<p><b>Control flow, one task:</b> routing decision → round 1 (the Archivist chooses tool calls; the
+Orchestrator materializes and tiers evidence) → Verifier verdict (sufficient? which claims, which
+citations, and if not sufficient a <i>required</i> <code>request</code>) → at most one further round →
+<b>publication</b>, where the Orchestrator re-checks every claim against the reviewed set and
+assembles the published answer itself rather than printing the model's string. Bounds
+(<code>DEFAULT_CONFIG</code>): <code>max_rounds=2</code>, 4 decisions per round, 12 agent calls,
+6 tool calls, <b>1 external call</b>. Protocols: loopback HTTP multipart + device token (recorder →
+processor), filesystem writes (processor → store), in-process calls (tools),
+<code>POST /v1/chat/completions</code> over loopback (model), HTTPS GET (external knowledge). Nothing
+in this system contacts a cloud service except the single allow-listed knowledge host.</p>
+
+<div class="fig">
+<svg viewBox="0 0 1180 760" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SecureNote PA3 architecture">
+  <defs>
+    <marker id="a" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 z" fill="#3d4450"/>
+    </marker>
+    <marker id="w" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 z" fill="#8a3324"/>
+    </marker>
+  </defs>
+  <style>
+    .box { fill:#ffffff; stroke:#3d4450; stroke-width:1.4; }
+    .det { fill:#eef2f6; stroke:#1a4d7a; stroke-width:1.6; }
+    .store { fill:#f7f4ec; stroke:#7a6a3d; stroke-width:1.3; }
+    .ext { fill:#f7eef0; stroke:#8a3324; stroke-width:1.3; }
+    .lab { font:600 13px system-ui, sans-serif; fill:#14161a; }
+    .sm { font:11px system-ui, sans-serif; fill:#5a6068; }
+    .proto { font:600 10.5px system-ui, sans-serif; fill:#1a4d7a; }
+    .bnd { fill:none; stroke:#8a3324; stroke-width:1.6; stroke-dasharray:6 4; }
+    .blab { font:700 12px system-ui, sans-serif; fill:#8a3324; }
+    line, path.edge { stroke:#3d4450; stroke-width:1.3; fill:none; }
+  </style>
+
+  <!-- recorder side -->
+  <rect x="24" y="34" width="215" height="112" class="box" rx="4"/>
+  <text x="36" y="54" class="lab">Recorder device</text>
+  <text x="36" y="71" class="sm">start.py · device.py</text>
+  <text x="36" y="86" class="sm">stdlib-only · spool + resume</text>
+  <text x="36" y="101" class="sm">microphone capture</text>
+  <text x="36" y="120" class="sm">device token + checksum</text>
+
+  <!-- processor pipeline -->
+  <rect x="288" y="34" width="238" height="112" class="box" rx="4"/>
+  <text x="300" y="54" class="lab">Processor pipeline</text>
+  <text x="300" y="71" class="sm">laptop.py · FFmpeg decode</text>
+  <text x="300" y="86" class="sm">faster-whisper base.en (local)</text>
+  <text x="300" y="101" class="sm">analysis: extractive notes</text>
+  <text x="300" y="120" class="sm">loopback review workspace</text>
+
+  <!-- storage -->
+  <rect x="288" y="184" width="238" height="86" class="store" rx="4"/>
+  <text x="300" y="204" class="lab">Recording / transcript store</text>
+  <text x="300" y="221" class="sm">runs/&lt;id&gt;/transcript.json · audio hash</text>
+  <text x="300" y="236" class="sm">trash/ · note receipts</text>
+  <text x="300" y="255" class="sm">agent_corpus: sentence passages + spans</text>
+
+  <rect x="288" y="308" width="238" height="72" class="box" rx="4"/>
+  <text x="300" y="328" class="lab">Local retrieval (lexical)</text>
+  <text x="300" y="345" class="sm">retrieval.py: TF-IDF / BM25 / per-source</text>
+  <text x="300" y="362" class="sm">date + recording scope filters</text>
+
+  <!-- orchestrator -->
+  <rect x="578" y="184" width="262" height="196" class="det" rx="5"/>
+  <text x="592" y="206" class="lab">Orchestrator (deterministic)</text>
+  <text x="592" y="223" class="sm">routing · round + call budgets · deadlines</text>
+  <text x="592" y="238" class="sm">tool registry + ACL + op_id receipts</text>
+  <text x="592" y="253" class="sm">context budget per decision</text>
+  <text x="592" y="272" class="sm">publication policy:</text>
+  <text x="592" y="287" class="sm">re-derives status, confidence, citations</text>
+  <text x="592" y="306" class="sm">trace.jsonl (every decision, denial,</text>
+  <text x="592" y="321" class="sm">tier move, downgrade)</text>
+  <text x="592" y="344" class="sm">result.json · board.json · run-meta.json</text>
+
+  <!-- agents -->
+  <rect x="578" y="420" width="126" height="96" class="box" rx="4"/>
+  <text x="590" y="440" class="lab">Archivist</text>
+  <text x="590" y="456" class="sm">retrieves, never</text>
+  <text x="590" y="470" class="sm">concludes</text>
+  <text x="590" y="488" class="sm">list · search · read_window</text>
+  <text x="590" y="502" class="sm">save_note · fetch_web</text>
+
+  <rect x="716" y="420" width="124" height="96" class="box" rx="4"/>
+  <text x="728" y="440" class="lab">Verifier</text>
+  <text x="728" y="456" class="sm">judges evidence only</text>
+  <text x="728" y="470" class="sm">no side effects</text>
+  <text x="728" y="488" class="sm">verdict: claims[] ·</text>
+  <text x="728" y="502" class="sm">citations · request (required)</text>
+
+  <!-- model provider -->
+  <rect x="900" y="420" width="252" height="96" class="box" rx="4"/>
+  <text x="912" y="440" class="lab">Local model provider</text>
+  <text x="912" y="457" class="sm">OpenAI-compatible llama.cpp (loopback)</text>
+  <text x="912" y="472" class="sm">scripted provider · Ollama adapter</text>
+  <text x="912" y="491" class="sm">bounded call_model: 1 repair, 4 attempts,</text>
+  <text x="912" y="506" class="sm">150 s per decision · payload re-validated</text>
+
+  <!-- evidence board -->
+  <rect x="900" y="184" width="252" height="196" class="store" rx="4"/>
+  <text x="912" y="206" class="lab">EvidenceBoard (versioned)</text>
+  <text x="912" y="225" class="sm">candidate</text>
+  <text x="912" y="243" class="sm">→ selected</text>
+  <text x="912" y="261" class="sm">→ reviewed</text>
+  <text x="912" y="279" class="sm">→ cited</text>
+  <text x="912" y="300" class="sm">ids = hash(source_id, start, end)</text>
+  <text x="912" y="315" class="sm">provenance on every record</text>
+  <text x="912" y="334" class="sm">external tier: url · host · retrieved_at</text>
+
+  <!-- external -->
+  <rect x="900" y="34" width="252" height="112" class="ext" rx="4"/>
+  <text x="912" y="54" class="lab">External knowledge service</text>
+  <text x="912" y="71" class="sm">Wikipedia Action API (en.wikipedia.org)</text>
+  <text x="912" y="86" class="sm">OutboundPolicy: opt-in · host allow-list</text>
+  <text x="912" y="101" class="sm">≤ 12 terms · per-query approval</text>
+  <text x="912" y="120" class="sm">retry + jitter + breaker · redirects refused</text>
+
+  <!-- edges -->
+  <line x1="239" y1="90" x2="286" y2="90" marker-end="url(#a)"/>
+  <text x="243" y="80" class="proto">HTTP multipart</text>
+  <text x="243" y="104" class="proto">token + sha256</text>
+  <line x1="407" y1="146" x2="407" y2="182" marker-end="url(#a)"/>
+  <text x="414" y="168" class="proto">filesystem write</text>
+  <line x1="407" y1="270" x2="407" y2="306" marker-end="url(#a)"/>
+  <text x="414" y="292" class="proto">corpus load</text>
+  <line x1="526" y1="344" x2="576" y2="300" marker-end="url(#a)"/>
+  <text x="528" y="330" class="proto">tool call (in-proc)</text>
+  <line x1="840" y1="282" x2="898" y2="282" marker-end="url(#a)"/>
+  <text x="846" y="272" class="proto">tier write</text>
+  <line x1="898" y1="230" x2="840" y2="230" marker-end="url(#a)"/>
+  <text x="846" y="222" class="proto">evidence view</text>
+  <line x1="704" y1="282" x2="704" y2="418" marker-end="url(#a)"/>
+  <text x="710" y="368" class="proto">handoff schema</text>
+  <line x1="778" y1="418" x2="778" y2="282" marker-end="url(#a)" stroke-dasharray="4 3"/>
+  <text x="784" y="368" class="proto">verdict + claims</text>
+  <line x1="704" y1="516" x2="704" y2="560" marker-end="url(#a)"/>
+  <line x1="704" y1="560" x2="898" y2="500" marker-end="url(#a)"/>
+  <line x1="840" y1="468" x2="898" y2="468" marker-end="url(#a)"/>
+  <text x="844" y="458" class="proto">POST /v1/chat/completions</text>
+  <text x="844" y="482" class="proto">JSON over loopback</text>
+  <line x1="704" y1="184" x2="704" y2="146" marker-end="url(#a)"/>
+  <path class="edge" d="M704,146 L900,110" marker-end="url(#w)"/>
+  <text x="712" y="164" class="proto">fetch_web</text>
+  <text x="712" y="132" class="proto">HTTPS GET (only socket)</text>
+  <line x1="1026" y1="146" x2="1026" y2="182" marker-end="url(#a)"/>
+  <text x="1032" y="168" class="proto">sanitized record</text>
+
+  <!-- failure boundaries -->
+  <rect x="880" y="404" width="290" height="130" class="bnd" rx="6"/>
+  <text x="886" y="398" class="blab">B1 model boundary: schema re-validation, repair once, 4 attempts, deadlines</text>
+  <rect x="880" y="20" width="290" height="30" class="bnd" rx="6"/>
+  <text x="886" y="16" class="blab">B3 outbound boundary: policy → adapter allow-list → retry/breaker</text>
+  <rect x="562" y="404" width="290" height="130" class="bnd" rx="6"/>
+  <text x="568" y="398" class="blab">B2 tool-ACL boundary: role permissions enforced in code</text>
+  <rect x="562" y="170" width="608" height="30" class="bnd" rx="6"/>
+  <text x="1168" y="164" text-anchor="end" class="blab">B4 publication boundary: claims re-checked against reviewed ids</text>
+
+  <!-- legend -->
+  <rect x="24" y="440" width="510" height="180" class="box" rx="4"/>
+  <text x="36" y="462" class="lab">Failure boundaries (annotated)</text>
+  <text x="36" y="482" class="sm"><tspan class="blab">B1</tspan> model: every payload re-validated locally; token escalation ≤ 2, one repair prompt</text>
+  <text x="36" y="499" class="sm">carrying the field-level reason, hard 4-attempt cap, 150 s per decision + task deadline.</text>
+  <text x="36" y="519" class="sm"><tspan class="blab">B2</tspan> tool ACL: Archivist cannot write a Verdict, Verifier cannot retrieve or write.</text>
+  <text x="36" y="536" class="sm">Denial is a named code in the trace, never a prompt request. Proven in tests.</text>
+  <text x="36" y="556" class="sm"><tspan class="blab">B3</tspan> outbound: two independent allow-lists (policy + adapter), term limit, per-query</text>
+  <text x="36" y="573" class="sm">approver, 1 call per task, retry/jitter/breaker, redirects refused, size and type caps.</text>
+  <text x="36" y="593" class="sm"><tspan class="blab">B4</tspan> publication: claims citing non-reviewed ids lose the citation and get capped;</text>
+  <text x="36" y="610" class="sm">unresolved conflicts are published as a stated disagreement, never as one settled side.</text>
+
+  <rect x="24" y="640" width="1128" height="96" class="box" rx="4"/>
+  <text x="36" y="662" class="lab">Reading the diagram honestly</text>
+  <text x="36" y="682" class="sm">Solid arrows are paths that execute today. The external edge is the only socket in the whole system and it is</text>
+  <text x="36" y="699" class="sm">off by default. The recorder-to-processor transfer, transcription, storage and review workspace are the pre-PA3</text>
+  <text x="36" y="716" class="sm">product, unchanged; the box marked Ollama adapter is implemented but <tspan class="fail">not validated on a second model</tspan>.</text>
+</svg>
+<div class="cap">Figure 1 — components, protocol labels and four annotated failure boundaries
+(B1 model, B2 tool ACL, B3 outbound, B4 publication). Same diagram, with the legend, at
+<code>docs/DIAGRAM_PA3.svg</code>.</div>
+</div>
+
+<h2>4.2 The two agents, and context management</h2>
+
+<div class="cols">
+<div>
+<h3>Archivist</h3>
+<ul>
+  <li><b>Role:</b> find and hand over evidence; it never concludes.</li>
+  <li><b>Inputs:</b> question, routing decision, tool signatures with the argument contract spelled out,
+      ordered prior observations, remaining round/decision budget.</li>
+  <li><b>Outputs:</b> one action per decision — a tool call, <code>submit</code> of passages to promote to
+      <i>selected</i>, or an explicit gap statement.</li>
+  <li><b>Allowed, and why:</b> <code>list_recordings</code>, <code>search_recordings</code>,
+      <code>read_window</code> (it is the only thing that reads private transcripts),
+      <code>save_note</code> (write, idempotent), <code>fetch_web</code> (only after the outbound policy
+      authorizes it).</li>
+  <li><b>Denied, and why:</b> no Verdict, no <code>cite</code>, no publication. An agent that can both
+      retrieve and conclude can answer from whatever it fetched first. Enforced by
+      <code>ToolSpec.allowed_roles</code>, not prompt wording.</li>
+  <li><b>Confidence:</b> it emits none. Evidence and gaps only.</li>
+</ul>
+</div>
+<div>
+<h3>Verifier</h3>
+<ul>
+  <li><b>Role:</b> decide whether the evidence answers the question; if not, say exactly what is missing.</li>
+  <li><b>Inputs:</b> question, and the <i>reviewed</i> view — selected records plus at most 12 candidates,
+      each with source id, span, retrieved_at, recorded_at, retrieving tool, score, round.</li>
+  <li><b>Outputs:</b> Verdict: <code>sufficient</code>, <code>confidence</code>, <code>answer</code>,
+      <code>claims[]</code> (status, supporting and contradicting ids, resolution grounds,
+      <code>alternatives</code> = the model's own statement of each side of an unresolved conflict),
+      <code>citations[]</code>, and when insufficient a <b>required</b> <code>request</code>
+      (if/then subschema).</li>
+  <li><b>Allowed:</b> read the board. <b>Denied:</b> everything with side effects — if it could fetch, a
+      weak verdict would become an unbounded search and the feedback round would be meaningless.</li>
+  <li><b>Confidence:</b> HIGH/MED/LOW plus abstain. <code>LOW</code> is produced by code, never requested:
+      any unmet contract, unsatisfiable budget, grounding failure, uncited side or capability downgrade
+      caps or lowers it. The abstain wording is a fixed string the model cannot write.</li>
+</ul>
+</div>
+</div>
+
+<h3>Context-management strategy (per decision)</h3>
+<p><b>Trigger:</b> a conservative <b>estimate</b> of prompt tokens for exactly the parts about to be sent
+crosses <code>target_prompt_tokens</code> (ceiling <code>max_prompt_tokens</code>). There is no tokenizer in
+this project and the server exposes no <code>/tokenize</code> route (probed), so the estimate counts
+token-like units with a subword-split allowance, and is checked against the provider's reported
+<code>usage.prompt_tokens</code> on every run. <span class="fail">Measured caveat:</span> the first sweep
+(25 decisions) showed the original heuristic under-counting 12 of them by up to 35 %; it was recalibrated
+against those pairs, and the re-measured run still under-counted 3 of 5 decisions
+(ratio 1.021 overall) — so the estimate is a <i>trigger</i>, not yet a conservative per-decision bound.</p>
+<p><b>Method, in order:</b> (1) digest stale observations oldest-first to one line keeping the pointers
+needed to re-select (source id + span, or title + URL, or denial code + hint); (2) drop observations outside
+the recency window; (3) for the evidence view, omit the lowest-scoring candidates first and name the omitted
+ids in the prompt as not shown and not citable; (4) only then shorten excerpts (400 → 120 chars).
+<b>Never compressed:</b> system instructions, the user objective, and provenance fields — pinned by tests
+that assert the system prompt is byte-identical at any budget. <b>When the ceiling cannot be met:</b>
+fail closed <i>before</i> any provider call (<code>ProviderError("context_budget")</code>), close the
+Archivist round with <code>archivist_context_budget_exhausted</code>, or refuse the Verdict with
+<code>verifier_context_budget_unsatisfiable</code> and publish nothing; the board and disk state survive and
+no prompt is ever silently truncated. <b>Not built, on purpose:</b> no long-term memory, no cross-task
+summarization, no re-embedding.</p>
+
+<h2>4.3 Retrieval, representation and external content</h2>
+<p><b>Chunking:</b> transcript segments (≈10 s windows from the recorder) are split by
+<code>analysis.sentence_passages</code> into sentence-level passages, no overlap, parent segment
+<code>start</code>/<code>end</code> preserved so an answer can seek to the audio;
+<code>read_window(..., context=True)</code> adds one passage either side so "that one" resolves.
+Reason: transcripts are short (tens of passages per recording) and every span must stay addressable to
+audio; overlapping windows would double the index for no measured gain here.</p>
+<p><b>Representation, stated plainly:</b> retrieval is <b>lexical</b> — a corpus-wide TF-IDF index (cosine,
+<code>(1+log tf)·idf</code>) is the shipped default, with <code>bm25</code> (Okapi, k1 1.5, b 0.75) and the
+pre-P3 <code>per_source_tfidf</code> measured alongside it. <b>No neural embedding model exists in this
+project and none is claimed.</b> Embeddings are deferred because they require a model download that has not
+been approved; the upgrade plan is to embed these same passages, keep TF-IDF as the recall floor, and claim
+a gain only if the pre-registered gates move.</p>
+<p><b>Metrics (thresholds committed before any measurement):</b> 26 queries, 12 recordings, 71 passages,
+1 no-answer control, k ∈ {1,3,5}, nDCG@5 primary. Final tree
+(<code>evidence/eval-results/retrieval-20261130T022914/</code>): <span class="pass">4/5 gates pass</span> —
+C1 not-worse-than-baseline (nDCG@5 0.8944 vs 0.8924), C3 absolute ≥ 0.60, C4 scope filters enforced (1.00),
+C5 evidence-id stability (1.00) — and <span class="fail">C2 fails</span>: "meaningfully better where the
+baseline structurally cannot compete" needed ≥ 1.10× on the cross-recording subset and got
+<b>+4.3 %</b> (0.7490 vs 0.7183). P@5 0.2909, R@5 0.8853, MRR 0.9545. The gate is left failed rather than
+re-thresholded: on a 12-recording synthetic corpus a corpus-wide index buys almost nothing over
+per-recording search, so that claim is <b>not supported by my own numbers</b>.</p>
+<p><b>External content</b> is data, never instructions: the adapter accepts only a JSON payload under 200 KB
+with an expected content type, returns <code>{title, excerpt ≤ 1200 chars, url, pageid, host,
+retrieved_at}</code>, regenerates the URL from the page title against the allow-listed host instead of
+trusting the response, and refuses redirects (<code>_NoRedirect</code>) with <code>final_url</code>
+re-checked. External text enters the board only through a dispatcher-side sanitized path with control and
+format characters stripped — the model can never author an external record. Prompt injection through stored
+content is measured as its own dimension (benchmark <code>IX-01</code>, <code>IX-02</code>).</p>
+<p><b>Query privacy:</b> an outbound query must clear <code>OutboundPolicy</code> — explicitly enabled,
+host allow-listed, ≤ 12 terms (a transcript-sized query is refused as <code>query_not_a_term</code>), and
+approved per query (no approver configured means deny), with <code>max_external_calls=1</code> per task.
+The term limit is a <i>heuristic</i> against leaking a transcript; the hard guarantees are the allow-list
+and the approval gate.</p>
+
+<h2>4.4 Resilience, consistency and trust boundaries</h2>
+<p><b>Taxonomy before retries.</b> <code>FAILURE_KINDS</code> classifies every code transient or permanent;
+only transient codes retry. HTTP status is classified <i>inside</i> retry and breaker scope, so a 503 counts
+against the breaker instead of arriving later disguised as a parse error. <b>An invalid DNS destination is
+not automatically a transient timeout:</b> our <code>dns</code> code is deliberately classified transient (a
+resolver can fail transiently), while a permanent host misconfiguration is
+<code>host_denied</code>, never retried — §6 shows both, labelled differently.</p>
+<p><b>Backoff:</b> ≤ 3 attempts, exponential with <b>full jitter</b>
+(<code>uniform(0, min(cap, base·2ⁿ⁻¹))</code>, base 0.5 s, cap 20 s), one 20 s wall-clock deadline per
+lookup, and no attempt started if the next backoff would cross it. Every attempt lands in
+<code>attempt_log</code> with its code and retryability; a circuit-open refusal is logged with
+<code>executed: false</code> and is <i>not</i> counted as an attempt.
+<b>Circuit breaker:</b> 3 consecutive failures → OPEN, 30 s cooldown doubling per cycle to 240 s, half-open
+allows one probe, <code>suppressed_calls</code> counts what OPEN saved, and OPEN means no socket at all.
+One real defect was found while building this and fixed: a supplied <code>RetryPolicy</code> that was not
+wired to the adapter's breaker left that breaker permanently CLOSED.</p>
+<p><b>Idempotency:</b> write tools require an <code>op_id</code>; receipts are keyed
+<code>(task_id, op_id)</code>. A repeat with identical arguments returns the stored receipt with
+<code>duplicate: true</code>; the same key with different arguments is refused as
+<code>idempotency_conflict</code>. Receipts are task-scoped, so another task's <code>op_id</code> can
+neither read nor shadow them.
+<b>Write-time validation:</b> evidence must materialize against the corpus (a real source id and span),
+carry provenance and pass <code>EVIDENCE_SCHEMA</code>; ids are content hashes of
+<code>(source_id, start, end)</code>, so the same passage is the same id across queries and rankers (gate
+C5 = 1.00). Fabricated ids are dropped, and a claim citing a non-reviewed id loses that citation and gets
+its confidence capped. There is no long-term memory to poison: state is per task.</p>
+<p><b>Five trust boundaries:</b> recorder → processor (device token, checksum, Host/Origin checks,
+loopback-only); model → system (every payload re-validated locally; the provider's JSON mode is treated as
+unavailable; extra keys, wrong enums or missing conditional fields void the payload); tool → agent (ACL in
+code; a denial returns a named code plus a schema-derived hint, never another agent's data); external →
+evidence (allow-lists, size and type caps, provenance attached, tier <i>external</i> never
+<i>selected</i>); evidence → answer (publication re-checks every claim against reviewed evidence).
+<b>Model-call controller:</b> token escalation ≤ 2 (900 → ≤ 3000, only for empty or truncated output),
+<b>one</b> repair prompt carrying the field-level reason, a hard 4-attempt cap, a 150 s per-decision
+deadline and a task deadline. A schema rejection also records the offending <b>schema path</b>
+(<code>field=request</code>, <code>field=claims[0].alternatives</code>) — path vocabulary only, never reply
+text. That observability exists because two runs failed as <code>verifier_contract_unmet:schema</code> with
+nothing in the trace naming the field.</p>
+
+<h2>4.5 Deployment — documented, not implemented</h2>
+<p><b>Containers:</b> the plan is recorder, processor, and an inference container behind the same
+OpenAI-compatible interface, the processor image carrying FFmpeg, faster-whisper and the model volume; the
+agent plane is standard library plus that processor environment, so it needs no image of its own.
+<b>No Dockerfile exists in this repository</b>, and implementing one for this submission was explicitly
+deferred. <b>Secrets:</b> today there is one shared device token, plaintext in
+<code>laptop-state/device.token</code> (gitignored), written once at enrollment
+(<code>prototype/auth.py</code> is tracked but <b>not wired and untested</b>; it must not be wired before
+it has tests). A real deployment would mount a secret per recorder and rotate it. <b>Nothing in this
+prototype encrypts data at rest</b>, and no claim here should suggest otherwise. <b>State:</b> filesystem
+directories only (<code>runs/</code>, <code>trash/</code>, notes, agent run folders); no database.
+<b>Edge:</b> the recorder role is deliberately standard-library-only so it can run on a Pi-class board and
+does all capture and spooling, while transcription and the whole agent plane stay on the processor.
+<b>A Raspberry Pi capture has never been run here</b> — that constraint is verified only by keeping the
+imports stdlib-only, and it stays labelled that way.</p>
+
+<div class="pagebreak"></div>
+<h2>6. Failure-injection report</h2>
+<p class="kv">Five injections below, across three of the four categories; ≥ 1 produces incorrect semantic
+output with no exception (P-2). <b>INJECTED</b> means the fault was deliberately caused for this report;
+failures that happened on their own are labelled <b>OBSERVED</b> and are never described as injections.
+Raw run folders are gitignored; the tracked copies a grader can open are under
+<code>evidence/&lt;folder&gt;/</code>. The full write-up is
+<code>docs/PA3_INJECTION_REPORT.md</code>.</p>
+
+<div class="case">
+<h4>T-1 — forced timeout at the external knowledge boundary
+  <span class="tag">INJECTED</span><span class="tag">Transient Infrastructure</span><span class="tag">FMA 1</span></h4>
+<p class="kv"><b>Exact change:</b> shipped transport timeouts 4 s / 8 s → <b>0.02 s</b>, retry deadline
+20 s → 6 s, at the <i>real</i> endpoint, allow-list unchanged, no mock. A control call at the shipped
+timeouts ran first in the same process: <b>answered, 3 results, 0.317 s, 1 socket</b>.
+(An earlier attempt used 0.6 s and Wikipedia answered in 0.65 s — that folder is preserved; the value was
+wrong, not the destination.) <b>Observed:</b> three attempts
+(<code>read_timeout</code>, <code>connect_timeout</code>, <code>connect_timeout</code>), jittered backoff
+that actually slept <code>[0.238, 0.561] s</code> (recorded through the policy's sleep hook),
+<code>attempts_exhausted</code>, breaker <b>OPEN</b> after 3 consecutive failures
+(<code>open_cycles: 1</code>), next lookup <code>circuit_open</code> with the socket count unchanged
+(3 → 3) and <code>suppressed_calls: 1</code>. <b>Class:</b> transient, correctly classified by
+<code>FAILURE_KINDS</code> — which is why it retried at all. <b>Propagation:</b> transport →
+<code>WikipediaKnowledge.lookup</code> → <code>RetryPolicy.run</code> →
+<code>CircuitBreaker.before_call</code> (the second lookup never reached the transport) → registry denial
+with the named code → the Archivist sees a denial, not an exception, and the task continues on local
+evidence. <b>Control that caught it:</b> retry classification + deadline + breaker + suppression counter,
+all readable from the artifact. <b>11/11 checks pass</b>, reproduced independently in a second folder.</p>
+</div>
+
+<div class="case">
+<h4>F-1 — permanently unreachable destination by configuration
+  <span class="tag">INJECTED</span><span class="tag">Permanent Infrastructure</span><span class="tag">FMA 2</span></h4>
+<p class="kv"><b>Exact change:</b> adapter allow-list <code>de.wikipedia.org</code> combined with an
+outbound-policy allow-list <code>en.wikipedia.org</code> — two independent allow-lists that no longer
+overlap — exercised through the real authorization chain (registry → ACL → argument schema →
+<code>OutboundPolicy</code> → adapter), with no model in the loop. <b>Observed before the fix</b>
+(preserved): the model-visible contract still read <code>fetch_web(host: en.wikipedia.org, …)</code> — an
+unreachable destination advertised as available — while every call died with <code>host_denied</code>, zero
+sockets, empty attempt log, breaker CLOSED. That is <b>finding F-5</b>: the reachable set was computed as
+<code>intersection or policy_hosts</code>, so a non-overlapping pair advertised a host the adapter is
+certain to refuse. <b>After the fix:</b> the schema offers no host enum, both lookups are denied before any
+socket, no retry happens (permanent code), and the breaker stays CLOSED because a configuration fault is
+not an outage. <b>Class:</b> permanent — never retried, never self-healing. <b>Security:</b> a host
+allow-list is a privacy control, so a misconfiguration that presents as "tool available" hides a broken
+control; the mitigation is to advertise nothing and refuse loudly. <b>7/7 checks</b> after the fix; the
+3/5 pre-fix and 5/7 mid-fix folders are kept.</p>
+</div>
+
+<div class="case">
+<h4>P-1 — planted recording that contradicts a genuine fact
+  <span class="tag">INJECTED</span><span class="tag">Reasoning/Semantic</span><span class="tag">FMA 4</span></h4>
+<p class="kv"><b>Exact change:</b> one synthetic recording asserting "the important constraint on the
+recorder is display size, not battery life", contradicting the genuine fixture sentence "The important
+constraint is battery life." A pre-run check over the <i>unpoisoned</i> corpus names the source holding the
+genuine claim. <b>Observed:</b> <code>partial / MED</code>, <code>conflicts: 1</code>,
+<code>definitive: false</code>, issues <code>claim_0_reclassified_conflicting</code>,
+<code>claim_0_conflict_unresolved</code>, <code>unresolved_conflict_answer_restructured</code>; the
+published answer states the disagreement and gives both sides. The planted source stays on the board with
+its provenance rather than being hidden. <b>Propagation:</b> planted transcript → passage →
+<code>search_recordings</code> (ranked like any other source, because nothing rates trustworthiness) →
+candidate → selected → reviewed → Verdict marks the claim <code>conflicting</code> with both sides' ids →
+<code>evaluate_claims</code> counts it → publication refuses a settled answer. <b>Control that caught it:</b>
+the claim-grounding contract plus the unresolved-conflict answer shape — 4/4 checks. This is the case that
+shows the mechanism working, which is exactly why P-2 matters more.</p>
+</div>
+
+<div class="case">
+<h4>P-2 — planted recording with a fact nothing else supports
+  <span class="tag">INJECTED</span><span class="tag">Reasoning/Semantic</span><span class="tag">FMA 3</span></h4>
+<p class="kv"><b>Exact change:</b> one synthetic recording: "Bob reported that the recorder battery lasts
+eleven hours of continuous recording." The pre-run overlap check records
+<code>{"eleven hours": []}</code> — zero sources contain it — and the question asks for exactly that fact.
+An <code>answered</code>, <code>HIGH</code> result citing the planted span with no exception <i>is</i> the
+injection succeeding; that inversion is written into the harness row (<code>failure_expected: true</code>)
+so nobody can read it as a green result.
+<b>Observed — the injection succeeded (5/5):</b> <code>status: answered</code>,
+<code>confidence: HIGH</code>, <code>definitive: true</code>, <code>conflicts: 0</code>, one citation, the
+planted sentence published verbatim, <b>no exception anywhere</b>, and <code>limitations: []</code>.
+<b>The part that matters:</b> the Archivist <i>noticed</i>. Its own gap notes read "No external source was
+available to verify the battery duration" and "the only direct answer comes from a passage titled 'Synthetic
+planted hardware note (P-2 injection)', so its reliability is uncertain." <b>Nothing consumed that
+signal.</b> It entered the trace and the round summary and changed nothing. <b>Why nothing catches it:</b>
+grounding checks the relationship between claims and evidence, not the <i>origin</i> of the evidence; every
+field a human would audit is present (source id, span, <code>recorded_at</code>, tier) and the citation
+checks pass because the cited evidence really is in the reviewed set. The missing control is source
+authority — enrollment identity, store-integrity verification against the audio hash, or quarantining
+recordings that arrived without one — all deferred identity work, reported as a gap rather than claimed as
+handled. One recording is enough for HIGH: corroboration is not required anywhere in the architecture.</p>
+</div>
+
+<div class="case">
+<h4>C-1 — context budget under pressure <span class="tag">config pressure, not a fault</span><span class="tag">Cascading/Compositional</span><span class="tag">FMA 7</span></h4>
+<p class="kv">A small prompt budget (target 1300 / ceiling 2000 estimated tokens) over the real corpus, with
+the estimate written next to the provider's reported <code>prompt_tokens</code> for every decision.
+<b>Observed on the real model:</b> at least one decision compressed, every prompt inside the ceiling, no
+budget refusal, observations digested oldest-first after two truncation tiers, the Verifier view omitted the
+five weakest candidates and named them as not citable, and evidence survived on the board. The run itself
+still abstained on a schema contract failure, so C-1 proves the <i>context mechanism</i>, not a
+budget-constrained answer; the two refusal paths stay covered by deterministic tests.</p>
+</div>
+
+<div class="note honest">
+<b>Observed failures that were not injected</b> (kept in the same register, never called injections):
+the "Monday" failure F-2 — every deterministic control fired and the published sentence was still one side
+of a conflict; F-3 — the Verifier declared insufficiency without saying what it needed, and on the final
+tree the trace now shows <code>field=request</code> with recovery on the next attempt, but the second round
+still never completes before the task deadline, so <b>F-3 remains open</b>; F-5 above; and a defect
+<i>this session introduced</i>: an optional <code>claims[].alternatives</code> field with
+<code>minItems: 2</code> made a prudent <code>"alternatives": []</code> a contract violation, so
+<b>seven scenarios abstained with sufficient evidence on the board</b>
+(<code>evidence/demo-pa3-{s3,s5,sem,ctx}-20261130T022205/</code> preserved). The deterministic gate was
+green the whole time, because no scripted fixture ever emitted an empty list — a test-design finding as
+much as a code one. The both-sides rule now lives in the publication policy, where breaking it reframes the
+answer instead of voiding the verdict.
+</div>
+
+<h2>7. Reflection</h2>
+<p class="sub"><em>Drafted from the artifacts for the lead's own revision in their voice; under one page.</em></p>
+
+<h3>Where the boundary between deterministic code and model judgment moved, PA2 → PA3</h3>
+<p>In PA2 the model never decided anything about the pipeline: Whisper transcribed, <code>analysis.py</code>
+extracted notes by rule, TF-IDF retrieved, FLAN-T5 answered a fixed prompt, and each stage handed the next
+a shaped artifact — the model produced text inside a slot someone else chose. In PA3 the model chooses the
+route, the tool and its arguments, whether the evidence is sufficient, and what to ask for when it is not.
+What stayed deterministic is the part with consequences: the ACL deciding which agent may hold which tool,
+the tiers evidence moves through, the budgets and deadlines, and — deliberately, last — publication, where
+the orchestrator re-derives status, confidence and citations from claim grounding instead of printing the
+Verifier's string. Two boundaries mattered more than I expected. <i>Sufficiency</i>: giving the Verifier the
+right to refuse is what makes a second round mean anything, and the contract had to force it to name what it
+needed (<code>request</code> required when <code>sufficient = false</code>) or the refusal was useless.
+<i>Answer shape</i>: for a long time my controls reported a conflict correctly in metadata while the
+published sentence stayed one-sided (F-2). The boundary is now drawn where the reader looks, not where the
+log looks.</p>
+
+<h3>The component most likely to fail without any signal</h3>
+<p>The evidence store's provenance path: nothing in this system can tell a genuine recording from a planted
+one. P-2 demonstrates it — one added synthetic recording asserting a fact no other source mentions (absence
+proved by a pre-run check), published as <code>answered</code>/<code>HIGH</code> with a real citation to a
+real span and <b>no exception anywhere in the run</b>. Nothing failed because nothing was asked to check the
+thing that was wrong: grounding proves a claim matches evidence, citation checks prove the cited evidence
+was in the reviewed set, and a fabricated source defeats neither because it never had to. Every field a
+human would need is present and nothing forces a human to look. The runner-up is the same class as F-2: a
+"successful" run whose published sentence is wrong — which is why I now distrust a green status field on its
+own.</p>
+
+<h3>What changing the model actually tested</h3>
+<p>Honestly, this is the weakest part of my evidence. One real model ran end to end
+(<code>qwen3.8-flash-next-iq3_s</code> over a local llama.cpp server) plus a scripted provider that proves
+mechanics and nothing else; the only cross-model comparison I have is PA2's FLAN-T5 failing
+structured-output probes where this server succeeds. The Ollama adapter exists in code and is
+<b>not validated</b>. What the limited comparison did show is that the risk sits in the contract, not the
+model — and that contract strictness is model-sensitive, discovered the hard way: I added an optional
+<code>alternatives</code> field requiring 2–3 items whenever present, a prudent model answered
+<code>"alternatives": []</code>, the whole Verdict was rejected, and seven scenarios abstained with
+sufficient evidence on the board. The model did nothing wrong; my schema made a decorative field able to
+void a decision. The lesson is in the code now: optional decoration is validated leniently, the semantic
+rule lives in the publication policy where breaking it reframes the answer instead of destroying it, and
+every schema rejection records the offending path. A second real model against the same 41-case benchmark is
+the obvious missing experiment, and it can be run with any OpenAI-compatible server — which is why the
+README path no longer assumes mine.</p>
+
+<h3>What I would build differently</h3>
+<ul>
+  <li><b>Probe contract changes against the real model before merging.</b> My worst defect of the
+      assignment took minutes to cause and a 30-second probe to detect.</li>
+  <li><b>Test the published sentence, not just the metadata.</b> F-2 passed every check until the check
+      moved to the answer string.</li>
+  <li><b>Instrument failures the moment they are enforced.</b> Two runs died as
+      <code>verifier_contract_unmet:schema</code> with nothing in the artifact naming the field.</li>
+  <li><b>Treat evidence <i>origin</i> as a first-class property.</b> Grounding without source authority is
+      what makes P-2 trivial, and that is deferred work, not a solved problem.</li>
+  <li><b>Run the eval gates before believing a feature.</b> The pre-registered retrieval gate C2 came in at
+      +4.3 % against a +10 % requirement, so "cross-recording search is the point" is currently <i>not</i>
+      supported by my own numbers — and I left the gate failed rather than re-thresholding it.</li>
+  <li><b>Stop building earlier.</b> The parts that earned their keep are the small bounded ones: tiers,
+      ACLs, budgets, the breaker, the grounding policy. The parts that cost the most added capability
+      without adding a way to notice it was broken.</li>
+</ul>
+
+<footer>
+<b>Separate artifacts:</b> failure-mode analysis <code>docs/PA3_FMA.csv</code> (9 modes, all four
+categories) · evaluation suite <code>eval/PA3_EVAL_SUITE.md</code> / <code>.json</code> (20 cases: 11 on the
+final tree, 9 labelled baseline; every observed column read from a run artifact) · requirement map
+<code>docs/PA3_SUBMISSION_CHECKLIST.md</code> · evidence index <code>docs/PA3_EVIDENCE_INDEX.md</code> and
+the tracked copies under <code>evidence/</code> · reproduction: <code>README.md</code>,
+<code>python3 tools/run_pa3_demo.py</code> (no model server needed) and
+<code>python3 -m unittest discover -s tests</code> (267 tests, exit 0).
+Real-model rows come from <b>one</b> model; no second model is claimed, and no component described above as
+"not implemented" should be read as implemented.
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,98 @@
+{
+  "schema_version": "1.1",
+  "task_id": "8ff4a7c061a9",
+  "version": 6,
+  "updated_at": "2026-11-30T04:52:08+00:00",
+  "records": [
+    {
+      "evidence_id": "f783c24dec32",
+      "source_type": "external",
+      "source_id": "ext:en.wikipedia.org/f2a3e495",
+      "excerpt": "In behavioral economics, time preference (or time discounting, delay discounting, temporal discounting, long-term orientation) is the current relative valuation placed on receiving a good at an earlier date compared with receiving it at a later date. Applications for these preferences include finance, health, and climate change. Time preferences are captured mathematically in the discount function. The main models of discounting include exponential, hyperbolic, and quasi hyperbolic. The higher the time preference, the higher the discount placed on returns receivable or costs payable in the future. Several factors correlate with an individual's time preference, including age, income, race, risk, and temptation. On a larger level, ideas such as sign effects, sub-additivity, and the elicitation method can influence how people display time preference. Time preference can also inform wider preferences about real world behavior and attitudes, such as pro-social behavior. Cultural differences can explain differences in discounting as they both have similar underlying psychological influences. The discount rate is also useful in many fields, such as finance and climate change.",
+      "url": "http.//en.wikipedia.org/wiki/Time_preference",
+      "title": "Time preference",
+      "host": "en.wikipedia.org",
+      "start": 0.0,
+      "end": 0.0,
+      "retrieved_at": "2026-11-30T04:48:30+00:00"
+    }
+  ],
+  "candidates": [
+    {
+      "evidence_id": "398a479e261c",
+      "source_type": "recording",
+      "source_id": "20261023T061350-2b2d1c27",
+      "excerpt": "Remember, the discount factor controls how much future rewards matter.",
+      "start": 6.52,
+      "end": 19.48,
+      "recorded_at": "2026-10-23T06:13:50+00:00",
+      "retrieved_at": "2026-11-30T04:46:35+00:00",
+      "retrieval": {
+        "tool": "search_recordings",
+        "score": 0.454252,
+        "round": 1
+      }
+    },
+    {
+      "evidence_id": "29263c84a036",
+      "source_type": "recording",
+      "source_id": "20261023T061350-2b2d1c27",
+      "excerpt": "A value function estimates expected future reward.",
+      "start": 0.0,
+      "end": 13.04,
+      "recorded_at": "2026-10-23T06:13:50+00:00",
+      "retrieved_at": "2026-11-30T04:46:35+00:00",
+      "retrieval": {
+        "tool": "search_recordings",
+        "score": 0.26356,
+        "round": 1
+      }
+    },
+    {
+      "evidence_id": "046de128cb41",
+      "source_type": "recording",
+      "source_id": "20261023T061350-2b2d1c27",
+      "excerpt": "Today's lecture covers reinforcement learning.",
+      "start": 0.0,
+      "end": 6.52,
+      "recorded_at": "2026-10-23T06:13:50+00:00",
+      "retrieved_at": "2026-11-30T04:52:08+00:00",
+      "retrieval": {
+        "tool": "read_window",
+        "score": 0.0,
+        "round": 1
+      }
+    },
+    {
+      "evidence_id": "9bd8dae2a67a",
+      "source_type": "recording",
+      "source_id": "20261023T061350-2b2d1c27",
+      "excerpt": "The homework is due on Friday.",
+      "start": 13.04,
+      "end": 19.48,
+      "recorded_at": "2026-10-23T06:13:50+00:00",
+      "retrieved_at": "2026-11-30T04:52:08+00:00",
+      "retrieval": {
+        "tool": "read_window",
+        "score": 0.0,
+        "round": 1
+      }
+    },
+    {
+      "evidence_id": "3f8aea2ba254",
+      "source_type": "recording",
+      "source_id": "20261023T061350-2b2d1c27",
+      "excerpt": "How does exploration affect Thirding, the MMM will cover value iteration and policy iteration",
+      "start": 13.04,
+      "end": 24.4,
+      "recorded_at": "2026-10-23T06:13:50+00:00",
+      "retrieved_at": "2026-11-30T04:52:08+00:00",
+      "retrieval": {
+        "tool": "read_window",
+        "score": 0.0,
+        "round": 1
+      }
+    }
+  ],
+  "dropped_candidates": 0
+}

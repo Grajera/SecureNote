@@ -1,0 +1,43 @@
+{
+  "scenario": "C-combined-local-external",
+  "breaker": {
+    "state": "closed",
+    "consecutive_failures": 0,
+    "open_cycles": 0,
+    "suppressed_calls": 0,
+    "open_seconds": 30.0,
+    "failure_threshold": 3
+  },
+  "attempt_log": [
+    {
+      "attempt": 1,
+      "code": "ok"
+    }
+  ],
+  "last_diagnostics": {
+    "host": "en.wikipedia.org",
+    "attempts": [
+      {
+        "status": 200,
+        "content_type": "application/json",
+        "bytes": 7566
+      }
+    ],
+    "retry_log": [
+      {
+        "attempt": 1,
+        "code": "ok"
+      }
+    ],
+    "breaker": {
+      "state": "closed",
+      "consecutive_failures": 0,
+      "open_cycles": 0,
+      "suppressed_calls": 0,
+      "open_seconds": 30.0,
+      "failure_threshold": 3
+    },
+    "result_count": 3
+  },
+  "socket_attempts": 1
+}

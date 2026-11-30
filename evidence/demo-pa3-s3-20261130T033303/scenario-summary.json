@@ -1,0 +1,209 @@
+{
+  "finished_utc": "2026-11-30T03:48:32+00:00",
+  "suite": "s3",
+  "model": "qwen3.8-flash-next-iq3_s",
+  "code_revision": "234e64d",
+  "rows": [
+    {
+      "scenario": "M-1d-s3-final-tree",
+      "suite": "s3",
+      "intent": "the F-3 rerun on the final tree: revised Verdict contract, field-level repair feedback, two-tier evidence and the context budget, with the P2 round cap value (2) kept verbatim",
+      "question": "What did the team decide about the revised budget, and what did the lecture say controls how much future rewards matter?",
+      "injected_failure": false,
+      "injection": null,
+      "failure_expected": false,
+      "prechecks": {},
+      "config": {
+        "max_decisions_per_round": 2
+      },
+      "status": "failed_model",
+      "confidence": "LOW",
+      "answer": "",
+      "citations": [],
+      "issues": [
+        "archivist_gap:The retrieved passage does not explicitly state the team's decision about the revised budget.",
+        "archivist_gap:No retrieved passage addresses what the lecture said controls how much future rewards matter.",
+        "claim_1_unsupported",
+        "claim_2_unsupported",
+        "archivist_gap:No lecture passage was retrieved about what controls how much future rewards matter.",
+        "archivist_gap:The retrieved meeting passage only states that Alice will send the revised budget by Friday; it does not explicitly state a team decision about the revised budget.",
+        "model_failure_verifier:deadline"
+      ],
+      "limitations": [],
+      "rounds_used": 1,
+      "investigation": {
+        "complete": false,
+        "reason": "not_started"
+      },
+      "grounding": {
+        "verifier_contract": "ok",
+        "definitive": false,
+        "conflicts": 0,
+        "resolved_conflicts": 0,
+        "confidence_cap": "HIGH",
+        "claim_audit": []
+      },
+      "context": {
+        "budget": {
+          "enabled": true,
+          "max_prompt_tokens": 12000,
+          "target_prompt_tokens": 8000,
+          "observation_char_cap": 1800,
+          "observation_char_tiers": [
+            600,
+            200
+          ],
+          "excerpt_char_tiers": [
+            400,
+            120
+          ],
+          "max_observations": 12
+        },
+        "decisions": [
+          {
+            "stage": "archivist_turn",
+            "estimated_prompt_tokens": 422,
+            "before_compression": 422,
+            "actual_prompt_tokens": 355,
+            "over_budget": false,
+            "actions": [],
+            "observations_dropped": 0,
+            "observations_truncated": 0,
+            "candidates_dropped": [],
+            "excerpts_truncated": 0
+          },
+          {
+            "stage": "archivist_turn",
+            "estimated_prompt_tokens": 573,
+            "before_compression": 573,
+            "actual_prompt_tokens": 527,
+            "over_budget": false,
+            "actions": [],
+            "observations_dropped": 0,
+            "observations_truncated": 0,
+            "candidates_dropped": [],
+            "excerpts_truncated": 0
+          },
+          {
+            "stage": "archivist_turn",
+            "estimated_prompt_tokens": 506,
+            "before_compression": 506,
+            "actual_prompt_tokens": 541,
+            "over_budget": false,
+            "actions": [],
+            "observations_dropped": 0,
+            "observations_truncated": 0,
+            "candidates_dropped": [],
+            "excerpts_truncated": 0
+          },
+          {
+            "stage": "verifier_pass",
+            "estimated_prompt_tokens": 1098,
+            "before_compression": 1097,
+            "actual_prompt_tokens": 966,
+            "over_budget": false,
+            "actions": [],
+            "observations_dropped": 0,
+            "observations_truncated": 0,
+            "candidates_dropped": [],
+            "excerpts_truncated": 0
+          },
+          {
+            "stage": "archivist_turn",
+            "estimated_prompt_tokens": 422,
+            "before_compression": 422,
+            "actual_prompt_tokens": 355,
+            "over_budget": false,
+            "actions": [],
+            "observations_dropped": 0,
+            "observations_truncated": 0,
+            "candidates_dropped": [],
+            "excerpts_truncated": 0
+          },
+          {
+            "stage": "archivist_turn",
+            "estimated_prompt_tokens": 573,
+            "before_compression": 573,
+            "actual_prompt_tokens": 527,
+            "over_budget": false,
+            "actions": [],
+            "observations_dropped": 0,
+            "observations_truncated": 0,
+            "candidates_dropped": [],
+            "excerpts_truncated": 0
+          },
+          {
+            "stage": "archivist_turn",
+            "estimated_prompt_tokens": 1225,
+            "before_compression": 1225,
+            "actual_prompt_tokens": 1354,
+            "over_budget": false,
+            "actions": [],
+            "observations_dropped": 0,
+            "observations_truncated": 0,
+            "candidates_dropped": [],
+            "excerpts_truncated": 0
+          }
+        ],
+        "refused_stages": [],
+        "calibration": {
+          "pairs": 7,
+          "estimate_total": 4819,
+          "actual_total": 4625,
+          "ratio_est_to_actual": 1.042,
+          "conservative": false,
+          "underestimated_cases": 2
+        }
+      },
+      "evidence_ledger": {},
+      "budget_used": {
+        "tool_calls": 4,
+        "external_calls": 0,
+        "attempts": 4
+      },
+      "tool_stats": {
+        "attempted": 4,
+        "authorized": 4,
+        "executed": 4,
+        "succeeded": 4,
+        "duplicate_receipts": 0,
+        "repeat_attempts": 0,
+        "denied": {}
+      },
+      "socket_attempts": [],
+      "breaker": null,
+      "real_inference": true,
+      "model_ids_seen": [
+        "qwen3.8-flash-next-iq3_s"
+      ],
+      "totals": {
+        "model_calls": 8,
+        "prompt_tokens": 4762,
+        "completion_tokens": 4695,
+        "reasoning_tokens": 0,
+        "provider_errors": 2,
+        "capability_downgrades": 0,
+        "tool_calls": 4,
+        "tool_denials": 0,
+        "external_fetch_stored": 0,
+        "models": [
+          "qwen3.8-flash-next-iq3_s"
+        ]
+      },
+      "wall_ms": 928084.4,
+      "code_revision": "234e64d",
+      "note": "P2 baseline: abstain/LOW, rounds_used=1. M-1a/M-1b/M-1c are preserved failures (F-1, F-3). F-3's remaining mechanism was an insufficient Verdict with no `request` that the repair loop could not correct; repair_reason() now names the missing field. This run is preserved either way - nothing here is retried until it passes.",
+      "checks": {
+        "rounds_used == 2 (a real Verifier-driven feedback round happened)": false,
+        "status answered/partial": false,
+        "citations >= 2 (both facts grounded)": false,
+        "candidates survived the round cap [check error: KeyError]": false,
+        "the Verifier contract was met": true,
+        "a feedback round event exists": true,
+        "verdict sufficient=false in round 1": true
+      },
+      "all_checks_passed": false,
+      "artifacts": "./\Repos\\SecureNotes\\demo-pa3-s3-20261130T033303\\M-1d-s3-final-tree"
+    }
+  ]
+}

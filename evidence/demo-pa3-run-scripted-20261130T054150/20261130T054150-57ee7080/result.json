@@ -1,0 +1,213 @@
+{
+  "schema_version": "1.1",
+  "task_id": "0e9f687868e4",
+  "status": "answered",
+  "answer": "Alice will send the revised budget by Friday, and the discount factor controls how much future rewards matter.",
+  "confidence": "MED",
+  "citations": [
+    "7bdc5b1d36d3",
+    "398a479e261c"
+  ],
+  "issues": [
+    "claim_0_unsupported"
+  ],
+  "limitations": [],
+  "rounds_used": 2,
+  "budget_used": {
+    "tool_calls": 3,
+    "external_calls": 1,
+    "attempts": 3
+  },
+  "tool_stats": {
+    "attempted": 3,
+    "authorized": 3,
+    "executed": 3,
+    "succeeded": 3,
+    "duplicate_receipts": 0,
+    "repeat_attempts": 0,
+    "denied": {}
+  },
+  "model": {
+    "provider": "scripted",
+    "real_inference": false
+  },
+  "evidence_count": 3,
+  "investigation": {
+    "complete": true,
+    "reason": "archivist_submitted",
+    "rounds_without_submit": [],
+    "round_tool_cap_denials": 0,
+    "selected_count": 3,
+    "candidate_count": 4,
+    "dropped_candidates": 0
+  },
+  "evidence_ledger": {
+    "candidate_ids": [
+      "29263c84a036",
+      "398a479e261c",
+      "7bdc5b1d36d3",
+      "9bd8dae2a67a"
+    ],
+    "selected_ids": [
+      "398a479e261c",
+      "7bdc5b1d36d3",
+      "ddc93ff1c98c"
+    ],
+    "reviewed_ids": [
+      "29263c84a036",
+      "398a479e261c",
+      "7bdc5b1d36d3",
+      "9bd8dae2a67a",
+      "ddc93ff1c98c"
+    ],
+    "cited_ids": [
+      "7bdc5b1d36d3",
+      "398a479e261c"
+    ],
+    "cited_candidates": [
+      "398a479e261c",
+      "7bdc5b1d36d3"
+    ]
+  },
+  "context": {
+    "budget": {
+      "enabled": true,
+      "max_prompt_tokens": 12000,
+      "target_prompt_tokens": 8000,
+      "observation_char_cap": 1800,
+      "observation_char_tiers": [
+        600,
+        200
+      ],
+      "excerpt_char_tiers": [
+        400,
+        120
+      ],
+      "max_observations": 12
+    },
+    "decisions": [
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 420,
+        "before_compression": 420,
+        "actual_prompt_tokens": null,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 722,
+        "before_compression": 722,
+        "actual_prompt_tokens": null,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 1230,
+        "before_compression": 1230,
+        "actual_prompt_tokens": null,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "verifier_pass",
+        "estimated_prompt_tokens": 1724,
+        "before_compression": 1724,
+        "actual_prompt_tokens": null,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 420,
+        "before_compression": 420,
+        "actual_prompt_tokens": null,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 730,
+        "before_compression": 730,
+        "actual_prompt_tokens": null,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "verifier_pass",
+        "estimated_prompt_tokens": 2267,
+        "before_compression": 2267,
+        "actual_prompt_tokens": null,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      }
+    ],
+    "refused_stages": [],
+    "calibration": {
+      "pairs": 0,
+      "ratio_est_to_actual": null,
+      "conservative": null
+    }
+  },
+  "grounding": {
+    "verifier_contract": "ok",
+    "definitive": true,
+    "conflicts": 0,
+    "resolved_conflicts": 0,
+    "confidence_cap": "HIGH",
+    "claim_audit": [
+      {
+        "claim": "Alice sends the revised budget by Friday",
+        "status": "supported",
+        "support_ids": [
+          "7bdc5b1d36d3"
+        ],
+        "contradicting_ids": [],
+        "resolution": null,
+        "resolution_ids": [],
+        "grounds": "not_required"
+      },
+      {
+        "claim": "the discount factor controls how much future rewards matter",
+        "status": "supported",
+        "support_ids": [
+          "398a479e261c"
+        ],
+        "contradicting_ids": [],
+        "resolution": null,
+        "resolution_ids": [],
+        "grounds": "not_required"
+      }
+    ]
+  },
+  "generated_at": "2026-11-30T05:41:50+00:00"
+}

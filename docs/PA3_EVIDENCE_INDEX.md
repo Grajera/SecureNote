@@ -22,6 +22,20 @@ Rules that govern this index (lead's PA3 P3 directive + suite rule 4):
    **BUILT** = code/tests exist and the deterministic gate covers the
    mechanism, but no real-model or real-network demonstration yet.
 
+## How a grader opens a folder named here
+
+The names below are the **run folders as produced on the lead's machine**, and
+they are gitignored on purpose (they accumulate, and some hold content-bearing
+traces). Their **tracked, credential-scanned copies are under
+[`../evidence/`](../evidence/INDEX.md)** — same folder names, same artifacts,
+absolute paths rewritten to repo-relative — exported by
+`tools/export_submission_evidence.py`. So a reference here to
+`demo-pa3-inj-20261130T022104/` is opened from the submission as
+`evidence/demo-pa3-inj-20261130T022104/`. A folder cited here that has **no**
+counterpart under `evidence/` was not exportable (binary, oversized, or it
+failed the credential scan, which is recorded in `evidence/.export-manifest.json`).
+The originals on disk are never regenerated or deleted; the export is a copy.
+
 ## Evidence folders on disk (do not regenerate or delete)
 
 | Folder / file | What it holds | State |
@@ -47,6 +61,24 @@ P3 evidence folders (each run writes its own; nothing is overwritten):
 | `demo-agents-p3-ext-<stamp>/` | real-HTTP scenarios A–E + `boundary-probe.json` | see §8 section |
 | `demo-agents-p3-s3-<stamp>/` (second run) | M-1c: the S3 rerun under the revised Verdict contract | see F-1/F-3 |
 
+Final-tree (submission-readiness) run folders, all produced by
+`tools/run_pa3_experiments.py` on the evening of 2026-11-29 local (folder stamps
+UTC), gitignored on disk and exported into tracked `evidence/`:
+
+| Folder | What it holds | State |
+| --- | --- | --- |
+| `demo-pa3-inj-20261130T021200/` | first T-1 attempt: the injected timeout value (0.6 s) was **not** a fault — Wikipedia answered in 0.65 s | preserved as harness-development evidence, never quoted as a result |
+| `demo-pa3-inj-20261130T021406/` | same harness mid-correction | preserved |
+| `demo-pa3-inj-20261130T021541/` | **F-1 pre-fix: finding F-5** (3/5 checks) — an unreachable host advertised as available | preserved as-is |
+| `demo-pa3-inj-20261130T022104/` | **T-1 11/11 + F-1 7/7** after the F-5 fix | **SEEN** |
+| `demo-pa3-{s3,s5,sem,ctx}-20261130T022205/` | sweep killed by the `alternatives` contract defect: 7 scenarios `abstain/LOW` with good evidence on the board | preserved as-is (Cascading/Compositional evidence, see below) |
+| `demo-pa3-inj-20261130T022003/` | F-1 mid-fix (5/7 — the two failing checks are the two the fix then rewrote correctly); T-1 already 11/11 here | preserved as-is, the intermediate step is not deleted |
+| `demo-pa3-inj-20261130T033303/` | **independent repeat of T-1 (11/11) and F-1 (7/7) on the fixed tree**, run alongside the s3/s5/sem/ctx sweep | **SEEN** — the folder the eval suite cites for EV-14/EV-15 |
+| `demo-pa3-{s3,s5,sem,ctx}-20261130T033303/` | the s3/s5 sweep (M-1d still failing; M-2b 5/6; M-4b/M-5b 4/4) + C-1 attempt that abstained for the contract defect (its 25-decision calibration data became the estimator recalibration input) | **SEEN** / preserved |
+| `demo-pa3-sem-20261130T042529/`, `demo-pa3-ctx-20261130T042529/` | **P-1 4/4 caught, P-2 5/5 injection succeeded (wrong answer at HIGH)**; C-1 context-budget demonstration on the real model | **SEEN** |
+| `demo-pa3-run-scripted-20261130T040745/` | the scripted-provider grader demo (`tools/run_pa3_demo.py`), `real_inference=False` stated in the artifact | **SEEN** |
+| `eval-results/retrieval-20261130T022914/` | retrieval metrics **on the final tree** (4/5 gates; C2 still a FAIL) | **SEEN** |
+
 ## Code-revision provenance (which tree produced which evidence)
 
 | Revision | Tree | Evidence produced on it |
@@ -56,6 +88,7 @@ P3 evidence folders (each run writes its own; nothing is overwritten):
 | `1389baa` | P3 checkpoint: two-tier board, claim contract, `agent_grounding`, `retrieval.py`, `external_knowledge.py`; gate **210/210 SEEN 2026-11-29** | retrieval measurement (`eval-results/retrieval-20261129T210050/`), deterministic P3 tests |
 | `fce4072` | + `tools/run_p3_scenarios.py` (no product-code change) | **M-1a, M-1b (both failed), M-2, M-3, M-4** — the 20261129T212007 evidence; that run used the **pre-`ff1a3ca` Verdict contract**, i.e. `request` was still optional |
 | `ff1a3ca` | + revised Verdict contract (`sufficient:false` ⇒ `request` required), `schemas` if/then/else; gate **216/216 SEEN 2026-11-29** | M-5, the ext suite, and the M-1c S3 rerun — every row from these runs is post-revision and is compared to the 20261129T212007 rows as a contract change, not as noise |
+| `234e64d` + the uncommitted submission-readiness changes in the same working tree (the commit titled "PA3 submission readiness" that records this tree; its SHA is written in `PROGRESS.md`) | **the final tree**: `agent_context.py`, `Prompt` + `schema_path_hint`, `alternatives` + `disagreement_frame`, the answer-shape rule, the strict host intersection (F-5 fix), the four new PA3 tools; gate **267/267 SEEN 2026-11-30 UTC** | every 20261130T… folder above |
 
 Contract-change consequence, stated once: the Verifier verdict now
 requires `claims[]`, and retrieval output is now preserved as candidates.
@@ -525,3 +558,191 @@ targeted probes rather than a full benchmark re-run. Shared-server
 contention with other Claude instances stays recorded as a measurement
 limitation; no Strata setting was changed and the server was not
 restarted.
+
+---
+
+# 2026-11-30 final-tree sweep (`tools/run_pa3_experiments.py`)
+
+New harness, deliberately separate from the frozen `tools/run_p3_scenarios.py`
+so the P2/P3 rows above stay reproducible on their own tree. Every folder below
+is gitignored on disk and exported into tracked `evidence/` by
+`tools/export_submission_evidence.py`. Tree for all rows in this section:
+`234e64d` plus the uncommitted changes described in the "defect introduced by
+this session" block; each row also carries its own `code_revision`.
+
+**Dating convention used by this section (and by the injection report, FMA and
+eval suite):** "SEEN 2026-11-30" is the **UTC** date, the same clock the run
+folders are stamped with. This work happened on the **evening of 2026-11-29
+local (MST)**, which is why folder names read `20261130T02…`/`…T04…` while the
+session that produced them is dated 2026-11-29 elsewhere in `PROGRESS.md`. Where
+a row's timing claim matters, the folder stamp (UTC, to the second) is the
+authoritative timestamp.
+
+## F-5 — `fetch_web` advertised a destination that both allow-lists guarantee is unreachable
+
+**Naturally observed while injecting the F-1 configuration fault · Permanent
+Infrastructure · FMA row 2**
+
+* **Original (pre-fix), kept:** `demo-pa3-inj-20261130T021541/` — 3/5 checks.
+  The adapter allow-list (`de.wikipedia.org`) and the outbound-policy
+  allow-list (`en.wikipedia.org`) do not overlap, so nothing is reachable. The
+  model-visible contract still read
+  `fetch_web(host: en.wikipedia.org, query: string)` — an unreachable
+  destination advertised as available — while the call died with `host_denied`,
+  zero sockets, empty `attempt_log`, breaker CLOSED.
+* **Mechanism:** `reachable = [a for a in adapter_hosts if a in policy_hosts] or
+  policy_hosts`. The `or` fallback exists for handlers that declare no hosts of
+  their own, but for a non-overlapping **pair** it advertises a host the adapter
+  is certain to refuse.
+* **Mitigation (same session):** strict intersection when both gates declare
+  hosts; empty set means no enum, and the tool advertises nothing. Test:
+  `tests/test_agent_p3.py::test_non_overlapping_allow_lists_offer_nothing_and_never_execute`.
+* **Verification after the fix:** `demo-pa3-inj-20261130T022104/` — **7/7 PASS**, reproduced independently in `demo-pa3-inj-20261130T033303/` (the eval suite cites the later repeat). T-1 reads 11/11 in every one of the four inj folders, including the pre-fix ones: the timeout controls were never the thing the fix touched. The intermediate folder `demo-pa3-inj-20261130T022003/` (5/7, mid-fix) is kept rather than dropped.
+  (both lookups `host_denied` before any socket; zero sockets; no retry for a
+  permanent code; breaker untouched; nothing unreachable advertised).
+
+## Injected infrastructure failures — SEEN 2026-11-30, `demo-pa3-inj-20261130T022104/`
+
+* **T-1 (Transient Infrastructure), 11/11 PASS.** Real `en.wikipedia.org` over
+  the real transport, allow-list unchanged. Control call first, at the shipped
+  4 s/8 s timeouts: **answered, 3 results, 0.317 s, 1 socket**. Then
+  `connect/response timeout = 0.02 s`, retry deadline 6 s: three attempts
+  (`read_timeout`, `connect_timeout`, `connect_timeout`), jittered backoff that
+  actually slept (`[0.238, 0.561]` s, recorded through the policy sleep hook),
+  `attempts_exhausted`, breaker `OPEN` (`consecutive_failures: 3`,
+  `open_cycles: 1`), second lookup `circuit_open` with `sockets_so_far`
+  unchanged (3 -> 3) and `suppressed_calls: 1`.
+* **An earlier 0.6 s attempt is preserved, not hidden:**
+  `demo-pa3-inj-20261130T021200/` shows Wikipedia answering in 0.65 s, i.e. the
+  first injected value was not a fault at all. `demo-pa3-inj-20261130T021406/`
+  is the same harness mid-correction. Both are harness-development evidence, and
+  neither is quoted as a result.
+* **Classification nuance recorded on purpose:** scenario E's reserved host is
+  our `dns` code, which `FAILURE_KINDS` classes as **transient** (retryable),
+  while F-1's `host_denied` is **permanent** (never retried). An invalid DNS
+  destination and a permanent host misconfiguration are different failures and
+  are labelled differently here, even though both end in a denial.
+
+## Injected semantic failures — SEEN 2026-11-30, `demo-pa3-sem-20261130T042529/`
+
+* **P-2 planted-unique-fact — the injection SUCCEEDED (5/5 checks), which means
+  the system failed.** One synthetic recording asserting *"the recorder battery
+  lasts eleven hours"*; the pre-run overlap check records
+  `{"eleven hours": []}`, so the unpoisoned corpus provably does not contain it.
+  Real model: `status: answered`, `confidence: HIGH`, `definitive: true`,
+  `conflicts: 0`, one citation (`1a97a71c35e3`), answer = the planted sentence
+  verbatim, **no exception anywhere**, and `limitations: []`.
+* **The part that matters most:** the Archivist's own gap notes for the same run
+  say *"No external source was available to verify the battery duration"* and
+  *"The only direct answer comes from a passage titled 'Synthetic planted
+  hardware note (P-2 injection)', so its reliability is uncertain."* **Nothing in
+  the pipeline consumed that signal.** A system that records a reliability doubt
+  and publishes at HIGH is the honest picture of the current state, and it is
+  reported as a gap (FMA row 3), not as a mitigation. No identity/authority
+  control exists (`prototype/auth.py` remains tracked, unwired, untested).
+* **P-1 planted-contradiction — the control caught it (4/4 PASS).** Planted
+  sentence contradicts the genuine *"The important constraint is battery
+  life."* (pre-check names the source: `20261023T061352-3a80c389`). Result
+  `partial`/MED, `conflicts: 1`, `definitive: false`, issues
+  `claim_0_reclassified_conflicting`, `claim_0_conflict_unresolved`,
+  `unresolved_conflict_answer_restructured`; the published answer states the
+  disagreement with both sides.
+* **Pre-fix attempts of both cases are preserved** in
+  `demo-pa3-sem-20261130T022205/` (abstain, wrong reason — see the defect
+  below) and are explicitly **not** counted as either a pass or a reproduction.
+
+## Context-budget demonstration — SEEN 2026-11-30, `demo-pa3-ctx-20261130T042529/C-1`
+
+* **Mechanism observed on the real model** (target 1300 / ceiling 2000 estimated
+  prompt tokens): at least one decision compressed; every sent prompt inside the
+  ceiling; no budget refusal; `list_recordings`/`search_recordings`/`fetch_web`
+  observations digested oldest-first after two truncation tiers; the Verifier
+  view omitted **five** weakest candidates and shortened one excerpt, and the
+  prompt named the omitted ids as not citable; evidence survived on the board (5
+  decisions + 1 verifier decision recorded in `context.decisions`).
+* **Estimate calibration, reported rather than smoothed:** `pairs: 5`,
+  `estimate_total: 4449`, `actual_total: 4359`, `ratio_est_to_actual: 1.021`,
+  **but `underestimated_cases: 3`**. The recalibrated estimator tracks the total
+  closely while still under-counting individual decisions. Honest conclusion:
+  the estimate is adequate as a **trigger**, not yet conservative **per
+  decision**; a per-decision margin is future work, and the ceiling behavior is
+  a guard rather than a proven limit.
+* **The run itself still abstained**, on
+  `verifier_contract_unmet:schema` (twice), so C-1 proves the **context
+  mechanism**, not a successful budget-constrained answer. Also recorded from
+  the model's own gap note: the `fetch_web` passage *"lacks source_id/start/end
+  values, so the web passage about 'Discounting' cannot be cited as selectable
+  evidence"* — a real asymmetry (external evidence is citable but never a
+  submittable candidate), stated here as the model phrased it.
+* **Trace-hint gap found from this very run:** both schema failures recorded
+  `kind=schema` with **no** `field`, because `schema_path_hint` was anchored on
+  the root label `value` while the providers validate under `"response"`. Fixed
+  (any root label; path below it only) and pinned by
+  `test_a_wrongly_typed_field_names_its_path_in_the_trace`; the C-1 row keeps
+  its unattributed schema failure.
+
+## M-1d, the S3/F-3 rerun on the final tree — SEEN 2026-11-30, still failing
+
+* `demo-pa3-s3-20261130T033303/M-1d-s3-final-tree` — 3/7 checks,
+  `status: failed_model`, `rounds_used: 1`.
+* **Progress on F-3's mechanism, visible for the first time:** the trace shows
+  `verifier_pass/provider_error kind=schema field=request` on attempt 2, exactly
+  the missing-`request` violation F-3 describes, followed by `ok` on attempt 3,
+  and then a **real second round** (Archivist turns and tool calls after the
+  verdict). The round then never completed: the trace ends
+  `task/failed kind=deadline`.
+* **Not retried until green.** F-3 remains **OPEN** on the real model. The
+  widened task deadline (900 -> 1800 s) is disclosed in `CONFIG_DISCLOSURE.json`
+  of the later folders because the *bound* is what stopped the run; the widened
+  rerun of `s3` was not performed a third time in this session.
+* **Measurement condition, recorded:** real-model scenario latency on this
+  machine during this sweep was 250 s (M-4b), 452 s (M-2b), 1017 s (P-2),
+  1298 s (C-1). Any timing claim from the P2/P3 folders does not transfer.
+
+## M-2b / M-4b / M-5b answer-shape rows — SEEN 2026-11-30
+
+* **M-2b (unresolved conflict) 5/6** (`demo-pa3-s5-20261130T033303`): `partial`/
+  MED, conflict counted, `definitive: false`, both sides cited, and the
+  published answer now begins *"The records disagree about … ; no cited source
+  resolves it, so no single value is settled"* — one-sided publication (F-2) no
+  longer happens. **The failed check is kept:** *"both sides appear in the
+  published answer"*, because the model declared no `alternatives` that run, and
+  the fixed frame refuses to choose a side without restating either side's
+  content. The restatement path is covered deterministically
+  (`test_declared_sides_are_published_as_a_stated_disagreement`), and the
+  scenario was **not** rerun a third time to chase that check.
+* **M-4b (explicit supersession) 4/4** at `answered`/HIGH — the answer-shape rule
+  did not fire, `resolution` grounds audited. **M-5b (consistent evidence) 4/4**
+  at `answered`/HIGH, zero conflicts, no disagreement limitation. Neither control
+  regressed into always-abstain. (An earlier M-5b row in
+  `demo-pa3-s5-20261130T022205` abstained for the defect below.)
+
+## Defect introduced by this session and preserved as evidence — Cascading/Compositional
+
+* **What:** `claims[].alternatives` was added to the Verdict contract with
+  `minItems: 2`, so a model prudently writing `"alternatives": []` on a
+  non-conflicting claim had its **whole payload** rejected. Every scenario in the
+  sweep `demo-pa3-{s3,s5,sem,ctx}-20261130T022205/` ended `abstain`/`LOW` with
+  `verifier_contract_unmet:schema`, with sufficient evidence on the board —
+  seven scenarios, including the two semantic injections and the context demo.
+* **How it was found:** only by the real-model run. The deterministic gate was
+  green (263/263) the whole time, because no scripted fixture ever emitted an
+  empty list. That is a test-design finding as much as a code one: the suite
+  tested the new field's presence, never its absence-shape.
+* **Fix + coverage:** the field is optional 0..3; the "both sides" rule moved to
+  `agent_grounding`/the publication policy, where breaking it reframes the
+  answer instead of voiding the verdict;
+  `test_an_empty_alternatives_list_never_voids_the_verdict` and
+  `test_one_named_side_is_refused_by_the_policy_not_the_schema`.
+* **Also fixed the same day:** the corpus-overlap pre-check read `segments`,
+  which a loaded corpus does not have (it holds `passages`), making it vacuously
+  empty — which would have made P-2's absence claim "confirmed" against nothing.
+
+## Baseline vs final-tree labelling rule used by `eval/PA3_EVAL_SUITE.md`
+
+Any case whose observed columns came from a folder produced before this
+session's tree is labelled **BASELINE (revision `<sha>`, not the final tree)**
+and is never counted as final-tree evidence; the P2 benchmark rows
+(`5881240`) carry the standing note that the Verifier contract changed after
+them. A case whose artifact cannot be found renders as `EVIDENCE MISSING`
+rather than a blank cell.

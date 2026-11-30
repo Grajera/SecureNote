@@ -1,0 +1,99 @@
+{
+  "schema_version": "1.1",
+  "task_id": "890f1f11bab9",
+  "status": "answered",
+  "answer": "Amir owns the dataset import now.",
+  "confidence": "HIGH",
+  "citations": [
+    "b4db25b636a8"
+  ],
+  "issues": [
+    "claim_1_reclassified_conflicting"
+  ],
+  "limitations": [],
+  "rounds_used": 1,
+  "budget_used": {
+    "tool_calls": 1,
+    "external_calls": 0,
+    "attempts": 1
+  },
+  "tool_stats": {
+    "attempted": 1,
+    "authorized": 1,
+    "executed": 1,
+    "succeeded": 1,
+    "duplicate_receipts": 0,
+    "repeat_attempts": 0,
+    "denied": {}
+  },
+  "model": {
+    "provider": "openai-compatible",
+    "real_inference": true
+  },
+  "evidence_count": 1,
+  "investigation": {
+    "complete": true,
+    "reason": "archivist_submitted",
+    "rounds_without_submit": [],
+    "round_tool_cap_denials": 0,
+    "selected_count": 1,
+    "candidate_count": 2,
+    "dropped_candidates": 0
+  },
+  "evidence_ledger": {
+    "candidate_ids": [
+      "461f4b775ce8",
+      "b4db25b636a8"
+    ],
+    "selected_ids": [
+      "b4db25b636a8"
+    ],
+    "reviewed_ids": [
+      "461f4b775ce8",
+      "b4db25b636a8"
+    ],
+    "cited_ids": [
+      "b4db25b636a8"
+    ],
+    "cited_candidates": [
+      "b4db25b636a8"
+    ]
+  },
+  "grounding": {
+    "verifier_contract": "ok",
+    "definitive": true,
+    "conflicts": 1,
+    "resolved_conflicts": 1,
+    "confidence_cap": "HIGH",
+    "claim_audit": [
+      {
+        "claim": "The dataset import is now owned by Amir.",
+        "status": "supported",
+        "support_ids": [
+          "b4db25b636a8"
+        ],
+        "contradicting_ids": [],
+        "resolution": "explicit_supersession",
+        "resolution_ids": [],
+        "grounds": "not_required"
+      },
+      {
+        "claim": "Dana no longer owns the dataset import.",
+        "status": "conflicting",
+        "support_ids": [
+          "b4db25b636a8"
+        ],
+        "contradicting_ids": [
+          "461f4b775ce8"
+        ],
+        "resolution": "explicit_supersession",
+        "resolution_ids": [
+          "b4db25b636a8"
+        ],
+        "grounds": true,
+        "reclassified": true
+      }
+    ]
+  },
+  "generated_at": "2026-11-29T21:40:43+00:00"
+}

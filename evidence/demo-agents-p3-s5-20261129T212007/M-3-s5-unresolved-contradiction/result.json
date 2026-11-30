@@ -1,0 +1,101 @@
+{
+  "schema_version": "1.1",
+  "task_id": "2831baa433ec",
+  "status": "abstain",
+  "answer": "I could not ground an answer in the available evidence.",
+  "confidence": "LOW",
+  "citations": [
+    "8d61727a7429",
+    "44115a26b0de"
+  ],
+  "issues": [
+    "claim_2_unsupported",
+    "claim_0_unsupported",
+    "claim_1_unsupported"
+  ],
+  "limitations": [
+    "a claim was left conflicting or unsupported: no single value is presented as settled for it"
+  ],
+  "rounds_used": 2,
+  "budget_used": {
+    "tool_calls": 6,
+    "external_calls": 0,
+    "attempts": 6
+  },
+  "tool_stats": {
+    "attempted": 6,
+    "authorized": 6,
+    "executed": 6,
+    "succeeded": 6,
+    "duplicate_receipts": 0,
+    "repeat_attempts": 0,
+    "denied": {}
+  },
+  "model": {
+    "provider": "openai-compatible",
+    "real_inference": true
+  },
+  "evidence_count": 1,
+  "investigation": {
+    "complete": true,
+    "reason": "archivist_submitted",
+    "rounds_without_submit": [],
+    "round_tool_cap_denials": 0,
+    "selected_count": 1,
+    "candidate_count": 2,
+    "dropped_candidates": 0
+  },
+  "evidence_ledger": {
+    "candidate_ids": [
+      "44115a26b0de",
+      "8d61727a7429"
+    ],
+    "selected_ids": [
+      "8d61727a7429"
+    ],
+    "reviewed_ids": [
+      "44115a26b0de",
+      "8d61727a7429"
+    ],
+    "cited_ids": [
+      "8d61727a7429",
+      "44115a26b0de"
+    ],
+    "cited_candidates": [
+      "44115a26b0de",
+      "8d61727a7429"
+    ]
+  },
+  "grounding": {
+    "verifier_contract": "ok",
+    "definitive": false,
+    "conflicts": 0,
+    "resolved_conflicts": 0,
+    "confidence_cap": "MED",
+    "claim_audit": [
+      {
+        "claim": "The evidence does not establish that the dataset import currently belongs to Amir.",
+        "status": "unsupported",
+        "support_ids": [
+          "8d61727a7429"
+        ],
+        "contradicting_ids": [],
+        "resolution": "none",
+        "resolution_ids": [],
+        "grounds": "claim_not_defensible"
+      },
+      {
+        "claim": "The evidence does not establish that the dataset import currently belongs to Dana.",
+        "status": "unsupported",
+        "support_ids": [
+          "44115a26b0de"
+        ],
+        "contradicting_ids": [],
+        "resolution": "none",
+        "resolution_ids": [],
+        "grounds": "claim_not_defensible"
+      }
+    ]
+  },
+  "generated_at": "2026-11-29T21:37:19+00:00"
+}

@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "task_id": "703275ea7902",
+  "status": "answered",
+  "answer": "The team expects the revised budget from Alice by Friday, and the lecture states that the discount factor controls how much future rewards matter.",
+  "confidence": "HIGH",
+  "citations": [
+    "7bdc5b1d36d3",
+    "398a479e261c"
+  ],
+  "issues": [],
+  "rounds_used": 2,
+  "budget_used": {
+    "tool_calls": 2,
+    "external_calls": 0
+  },
+  "model": {
+    "provider": "scripted",
+    "real_inference": false
+  },
+  "evidence_count": 2,
+  "generated_at": "2026-11-28T22:30:50+00:00"
+}

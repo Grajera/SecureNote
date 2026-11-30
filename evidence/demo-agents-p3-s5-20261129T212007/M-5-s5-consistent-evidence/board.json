@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.1",
+  "task_id": "7cf086dec5a4",
+  "version": 3,
+  "updated_at": "2026-11-29T21:43:19+00:00",
+  "records": [
+    {
+      "evidence_id": "b8fbb602020e",
+      "source_type": "recording",
+      "source_id": "synth-office-late",
+      "excerpt": "Confirmed again: the grad lab card reader is open until midnight on weekdays.",
+      "start": 0.0,
+      "end": 6.0,
+      "recorded_at": "2026-11-13T10:00:00+00:00",
+      "retrieved_at": "2026-11-29T21:43:19+00:00"
+    }
+  ],
+  "candidates": [
+    {
+      "evidence_id": "173b4f1232f9",
+      "source_type": "recording",
+      "source_id": "synth-office-early",
+      "excerpt": "The grad lab card reader stays open until midnight on weekdays.",
+      "start": 0.0,
+      "end": 6.0,
+      "recorded_at": "2026-11-03T10:00:00+00:00",
+      "retrieved_at": "2026-11-29T21:42:22+00:00",
+      "retrieval": {
+        "tool": "search_recordings",
+        "score": 0.868073,
+        "round": 1
+      }
+    },
+    {
+      "evidence_id": "b8fbb602020e",
+      "source_type": "recording",
+      "source_id": "synth-office-late",
+      "excerpt": "Confirmed again: the grad lab card reader is open until midnight on weekdays.",
+      "start": 0.0,
+      "end": 6.0,
+      "recorded_at": "2026-11-13T10:00:00+00:00",
+      "retrieved_at": "2026-11-29T21:42:22+00:00",
+      "retrieval": {
+        "tool": "search_recordings",
+        "score": 0.813454,
+        "round": 1
+      }
+    }
+  ],
+  "dropped_candidates": 0
+}

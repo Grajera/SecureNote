@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "task_id": "fee9d387707f",
+  "version": 2,
+  "updated_at": "2026-11-29T16:32:07+00:00",
+  "records": [
+    {
+      "evidence_id": "7bdc5b1d36d3",
+      "source_type": "recording",
+      "source_id": "20261023T061347-9a082267",
+      "excerpt": "Alice will send the revised budget by Friday.",
+      "start": 7.04,
+      "end": 10.38,
+      "retrieved_at": "2026-11-29T16:32:07+00:00"
+    },
+    {
+      "evidence_id": "398a479e261c",
+      "source_type": "recording",
+      "source_id": "20261023T061350-2b2d1c27",
+      "excerpt": "Remember, the discount factor controls how much future rewards matter.",
+      "start": 6.52,
+      "end": 19.48,
+      "retrieved_at": "2026-11-29T16:32:07+00:00"
+    }
+  ]
+}

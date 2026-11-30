@@ -1,0 +1,6 @@
+{
+  "budgets": "UNCHANGED from P2: max_decisions_per_round except where a scenario names it, max_tool_calls, max_external_calls, max_rounds, model attempt/repair caps all at product defaults.",
+  "transport_timeouts": "Widened (model_call_timeout 240 s, model_deadline_seconds 420 s, task_deadline_seconds 900 s): the shared Strata serve shows 7-90+ s per call under other users' load, so product defaults cannot complete any multi-call scenario here. Same disclosure as the P2 e2e run.",
+  "server": "Strata left running and unmodified; no restart, no setting change, no other process touched. Contention is a recorded measurement limitation.",
+  "model": "qwen3.8-flash-next-iq3_s, temperature 0.0, json_mode none - the same model and decoding config as the P2 benchmark."
+}

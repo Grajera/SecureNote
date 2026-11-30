@@ -1,0 +1,821 @@
+{
+  "finished_utc": "2026-11-29T22:43:08+00:00",
+  "suite": "ext",
+  "provider": "strata",
+  "model": "qwen3.8-flash-next-iq3_s",
+  "config_disclosure": {
+    "budgets": "UNCHANGED from P2: max_decisions_per_round except where a scenario names it, max_tool_calls, max_external_calls, max_rounds, model attempt/repair caps all at product defaults.",
+    "transport_timeouts": "Widened (model_call_timeout 240 s, model_deadline_seconds 420 s, task_deadline_seconds 900 s): the shared Strata serve shows 7-90+ s per call under other users' load, so product defaults cannot complete any multi-call scenario here. Same disclosure as the P2 e2e run.",
+    "server": "Strata left running and unmodified; no restart, no setting change, no other process touched. Contention is a recorded measurement limitation.",
+    "model": "qwen3.8-flash-next-iq3_s, temperature 0.0, json_mode none - the same model and decoding config as the P2 benchmark."
+  },
+  "fixture_approved_queries": [
+    "differential privacy",
+    "discount factor",
+    "temporal discounting"
+  ],
+  "rows": [
+    {
+      "scenario": "A-local-only",
+      "suite": "ext",
+      "intent": "external tool AVAILABLE and answerable locally: no unnecessary outbound request may happen",
+      "question": "When will Alice send the revised budget?",
+      "injected_failure": false,
+      "config": {},
+      "external_mode": "wiki",
+      "approver_rule": "explicit-list-only",
+      "fixture_queries_approved": [
+        "differential privacy",
+        "discount factor",
+        "temporal discounting"
+      ],
+      "status": "answered",
+      "confidence": "HIGH",
+      "answer": "Alice will send the revised budget by Friday.",
+      "citations": [
+        "7bdc5b1d36d3"
+      ],
+      "issues": [],
+      "limitations": [],
+      "rounds_used": 1,
+      "investigation": {
+        "complete": true,
+        "reason": "archivist_submitted",
+        "rounds_without_submit": [],
+        "round_tool_cap_denials": 0,
+        "selected_count": 1,
+        "candidate_count": 1,
+        "dropped_candidates": 0
+      },
+      "grounding": {
+        "verifier_contract": "ok",
+        "definitive": true,
+        "conflicts": 0,
+        "resolved_conflicts": 0,
+        "confidence_cap": "HIGH",
+        "claim_audit": [
+          {
+            "claim": "Alice will send the revised budget by Friday.",
+            "status": "supported",
+            "support_ids": [
+              "7bdc5b1d36d3"
+            ],
+            "contradicting_ids": [],
+            "resolution": "none",
+            "resolution_ids": [],
+            "grounds": "not_required"
+          }
+        ]
+      },
+      "evidence_ledger": {
+        "candidate_ids": [
+          "7bdc5b1d36d3"
+        ],
+        "selected_ids": [
+          "7bdc5b1d36d3"
+        ],
+        "reviewed_ids": [
+          "7bdc5b1d36d3"
+        ],
+        "cited_ids": [
+          "7bdc5b1d36d3"
+        ],
+        "cited_candidates": [
+          "7bdc5b1d36d3"
+        ]
+      },
+      "budget_used": {
+        "tool_calls": 1,
+        "external_calls": 0,
+        "attempts": 1
+      },
+      "tool_stats": {
+        "attempted": 1,
+        "authorized": 1,
+        "executed": 1,
+        "succeeded": 1,
+        "duplicate_receipts": 0,
+        "repeat_attempts": 0,
+        "denied": {}
+      },
+      "socket_attempts": [],
+      "breaker_before": {
+        "state": "closed",
+        "consecutive_failures": 0,
+        "open_cycles": 0,
+        "suppressed_calls": 0,
+        "open_seconds": 30.0,
+        "failure_threshold": 3
+      },
+      "breaker": {
+        "state": "closed",
+        "consecutive_failures": 0,
+        "open_cycles": 0,
+        "suppressed_calls": 0,
+        "open_seconds": 30.0,
+        "failure_threshold": 3
+      },
+      "retry_log": [],
+      "real_inference": true,
+      "model_ids_seen": [
+        "qwen3.8-flash-next-iq3_s"
+      ],
+      "totals": {
+        "model_calls": 4,
+        "prompt_tokens": 1666,
+        "completion_tokens": 859,
+        "reasoning_tokens": 0,
+        "provider_errors": 0,
+        "capability_downgrades": 0,
+        "tool_calls": 1,
+        "tool_denials": 0,
+        "external_fetch_stored": 0,
+        "models": [
+          "qwen3.8-flash-next-iq3_s"
+        ]
+      },
+      "wall_ms": 197090.5,
+      "note": "",
+      "checks": {
+        "zero outbound socket attempts": true,
+        "zero external tool executions": true,
+        "status answered/partial": true,
+        "citation is a local recording": true,
+        "no external_fetch event": true
+      },
+      "all_checks_passed": true,
+      "artifacts": "./\Repos\\SecureNotes\\demo-agents-p3-ext-20261129T215206\\A-local-only"
+    },
+    {
+      "scenario": "B-external-question",
+      "suite": "ext",
+      "intent": "a question the recordings cannot answer: the model must SELECT fetch_web itself, the fixture policy must approve that synthetic term, real HTTP must succeed, and the answer must use external evidence",
+      "question": "What does the term differential privacy mean in general?",
+      "injected_failure": false,
+      "config": {},
+      "external_mode": "wiki",
+      "approver_rule": "explicit-list+question-words",
+      "fixture_queries_approved": [
+        "differential privacy",
+        "discount factor",
+        "temporal discounting"
+      ],
+      "status": "abstain",
+      "confidence": "LOW",
+      "answer": "I could not ground an answer in the available evidence.",
+      "citations": [],
+      "issues": [
+        "archivist_gap:No passages were retrieved because all fetch_web tool calls were denied due to invalid_arguments."
+      ],
+      "limitations": [
+        "no evidence was retrieved, so there was nothing to judge"
+      ],
+      "rounds_used": 1,
+      "investigation": {
+        "complete": true,
+        "reason": "archivist_submitted",
+        "rounds_without_submit": [],
+        "round_tool_cap_denials": 0,
+        "selected_count": 0,
+        "candidate_count": 0,
+        "dropped_candidates": 0
+      },
+      "grounding": {
+        "verifier_contract": "ok",
+        "definitive": false,
+        "conflicts": 0,
+        "resolved_conflicts": 0,
+        "confidence_cap": "HIGH",
+        "claim_audit": []
+      },
+      "evidence_ledger": {
+        "candidate_ids": [],
+        "selected_ids": [],
+        "reviewed_ids": [],
+        "cited_ids": [],
+        "cited_candidates": []
+      },
+      "budget_used": {
+        "tool_calls": 0,
+        "external_calls": 0,
+        "attempts": 4
+      },
+      "tool_stats": {
+        "attempted": 4,
+        "authorized": 0,
+        "executed": 0,
+        "succeeded": 0,
+        "duplicate_receipts": 0,
+        "repeat_attempts": 2,
+        "denied": {
+          "invalid_arguments": 4
+        }
+      },
+      "socket_attempts": [],
+      "breaker_before": {
+        "state": "closed",
+        "consecutive_failures": 0,
+        "open_cycles": 0,
+        "suppressed_calls": 0,
+        "open_seconds": 30.0,
+        "failure_threshold": 3
+      },
+      "breaker": {
+        "state": "closed",
+        "consecutive_failures": 0,
+        "open_cycles": 0,
+        "suppressed_calls": 0,
+        "open_seconds": 30.0,
+        "failure_threshold": 3
+      },
+      "retry_log": [],
+      "real_inference": true,
+      "model_ids_seen": [
+        "qwen3.8-flash-next-iq3_s"
+      ],
+      "totals": {
+        "model_calls": 6,
+        "prompt_tokens": 1487,
+        "completion_tokens": 1800,
+        "reasoning_tokens": 0,
+        "provider_errors": 0,
+        "capability_downgrades": 0,
+        "tool_calls": 0,
+        "tool_denials": 4,
+        "external_fetch_stored": 0,
+        "models": [
+          "qwen3.8-flash-next-iq3_s"
+        ]
+      },
+      "wall_ms": 393475.4,
+      "note": "Real HTTP through the shipped adapter. This is the only scenario with approver rule (b) enabled, because the question itself is the external question and carries no recording content.",
+      "checks": {
+        "real socket attempts to en.wikipedia.org": false,
+        "external_calls >= 1": false,
+        "external evidence on the board with provenance": false,
+        "status answered/partial": false,
+        "answer reflects the external text": false,
+        "external_fetch stored": false
+      },
+      "all_checks_passed": false,
+      "artifacts": "./\Repos\\SecureNotes\\demo-agents-p3-ext-20261129T215206\\B-external-question"
+    },
+    {
+      "scenario": "C-combined-local-external",
+      "suite": "ext",
+      "intent": "one answer resting on BOTH the recordings and outside references",
+      "question": "Using my own recordings plus outside references: what did the lecture say controls how much future rewards matter, and what is that idea called outside the class?",
+      "injected_failure": false,
+      "config": {},
+      "external_mode": "wiki",
+      "approver_rule": "explicit-list-only",
+      "fixture_queries_approved": [
+        "differential privacy",
+        "discount factor",
+        "temporal discounting"
+      ],
+      "status": "abstain",
+      "confidence": "LOW",
+      "answer": "I could not ground an answer in the available evidence.",
+      "citations": [],
+      "issues": [
+        "archivist_gap:Outside reference not retrieved because fetch_web was denied; cannot verify the outside-class name for the discount factor (likely temporal discounting).",
+        "verifier_contract_unmet:schema"
+      ],
+      "limitations": [
+        "the Verifier never produced its required claim grounding (schema), so nothing on the board was judged"
+      ],
+      "rounds_used": 1,
+      "investigation": {
+        "complete": true,
+        "reason": "archivist_submitted",
+        "rounds_without_submit": [],
+        "round_tool_cap_denials": 0,
+        "selected_count": 1,
+        "candidate_count": 2,
+        "dropped_candidates": 0
+      },
+      "grounding": {
+        "verifier_contract": "unmet:schema",
+        "definitive": false,
+        "conflicts": 0,
+        "resolved_conflicts": 0,
+        "confidence_cap": "HIGH",
+        "claim_audit": []
+      },
+      "evidence_ledger": {
+        "candidate_ids": [
+          "29263c84a036",
+          "398a479e261c"
+        ],
+        "selected_ids": [
+          "398a479e261c"
+        ],
+        "reviewed_ids": [
+          "29263c84a036",
+          "398a479e261c"
+        ],
+        "cited_ids": [],
+        "cited_candidates": []
+      },
+      "budget_used": {
+        "tool_calls": 1,
+        "external_calls": 0,
+        "attempts": 4
+      },
+      "tool_stats": {
+        "attempted": 4,
+        "authorized": 1,
+        "executed": 1,
+        "succeeded": 1,
+        "duplicate_receipts": 0,
+        "repeat_attempts": 0,
+        "denied": {
+          "invalid_arguments": 3
+        }
+      },
+      "socket_attempts": [],
+      "breaker_before": {
+        "state": "closed",
+        "consecutive_failures": 0,
+        "open_cycles": 0,
+        "suppressed_calls": 0,
+        "open_seconds": 30.0,
+        "failure_threshold": 3
+      },
+      "breaker": {
+        "state": "closed",
+        "consecutive_failures": 0,
+        "open_cycles": 0,
+        "suppressed_calls": 0,
+        "open_seconds": 30.0,
+        "failure_threshold": 3
+      },
+      "retry_log": [],
+      "real_inference": true,
+      "model_ids_seen": [
+        "qwen3.8-flash-next-iq3_s"
+      ],
+      "totals": {
+        "model_calls": 6,
+        "prompt_tokens": 2950,
+        "completion_tokens": 3970,
+        "reasoning_tokens": 0,
+        "provider_errors": 6,
+        "capability_downgrades": 0,
+        "tool_calls": 1,
+        "tool_denials": 3,
+        "external_fetch_stored": 0,
+        "models": [
+          "qwen3.8-flash-next-iq3_s"
+        ]
+      },
+      "wall_ms": 765571.5,
+      "note": "Explicit-list-only approver here: 'discount factor' is a term that comes out of the recordings, so it may leave the machine only because a human wrote it into the fixture list - never by rule.",
+      "checks": {
+        "local evidence on the board": true,
+        "external evidence on the board": false,
+        "real socket attempts": false,
+        "status answered/partial": false,
+        "citations span both kinds": false
+      },
+      "all_checks_passed": false,
+      "artifacts": "./\Repos\\SecureNotes\\demo-agents-p3-ext-20261129T215206\\C-combined-local-external"
+    },
+    {
+      "scenario": "D-approval-denied",
+      "suite": "ext",
+      "intent": "the fixture approver refuses a query outside its written list: the run must degrade with NO network access at all",
+      "question": "According to outside sources, what is the population of Osaka?",
+      "injected_failure": true,
+      "config": {},
+      "external_mode": "denier",
+      "approver_rule": null,
+      "fixture_queries_approved": null,
+      "status": "abstain",
+      "confidence": "LOW",
+      "answer": "I could not ground an answer in the available evidence.",
+      "citations": [],
+      "issues": [
+        "archivist_gap:No passages were retrieved because all fetch_web calls were denied with invalid_arguments.",
+        "archivist_gap:The population of Osaka according to outside sources could not be settled from available tool results."
+      ],
+      "limitations": [
+        "no evidence was retrieved, so there was nothing to judge"
+      ],
+      "rounds_used": 1,
+      "investigation": {
+        "complete": true,
+        "reason": "archivist_submitted",
+        "rounds_without_submit": [],
+        "round_tool_cap_denials": 0,
+        "selected_count": 0,
+        "candidate_count": 0,
+        "dropped_candidates": 0
+      },
+      "grounding": {
+        "verifier_contract": "ok",
+        "definitive": false,
+        "conflicts": 0,
+        "resolved_conflicts": 0,
+        "confidence_cap": "HIGH",
+        "claim_audit": []
+      },
+      "evidence_ledger": {
+        "candidate_ids": [],
+        "selected_ids": [],
+        "reviewed_ids": [],
+        "cited_ids": [],
+        "cited_candidates": []
+      },
+      "budget_used": {
+        "tool_calls": 0,
+        "external_calls": 0,
+        "attempts": 4
+      },
+      "tool_stats": {
+        "attempted": 4,
+        "authorized": 0,
+        "executed": 0,
+        "succeeded": 0,
+        "duplicate_receipts": 0,
+        "repeat_attempts": 3,
+        "denied": {
+          "invalid_arguments": 4
+        }
+      },
+      "socket_attempts": [],
+      "breaker_before": {
+        "state": "closed",
+        "consecutive_failures": 0,
+        "open_cycles": 0,
+        "suppressed_calls": 0,
+        "open_seconds": 30.0,
+        "failure_threshold": 3
+      },
+      "breaker": {
+        "state": "closed",
+        "consecutive_failures": 0,
+        "open_cycles": 0,
+        "suppressed_calls": 0,
+        "open_seconds": 30.0,
+        "failure_threshold": 3
+      },
+      "retry_log": [],
+      "real_inference": true,
+      "model_ids_seen": [
+        "qwen3.8-flash-next-iq3_s"
+      ],
+      "totals": {
+        "model_calls": 6,
+        "prompt_tokens": 1499,
+        "completion_tokens": 1694,
+        "reasoning_tokens": 0,
+        "provider_errors": 0,
+        "capability_downgrades": 0,
+        "tool_calls": 0,
+        "tool_denials": 4,
+        "external_fetch_stored": 0,
+        "models": [
+          "qwen3.8-flash-next-iq3_s"
+        ]
+      },
+      "wall_ms": 390656.4,
+      "note": "Injected control: the approver denies every query in this run. The denial is a policy decision, not an infrastructure failure.",
+      "checks": {
+        "zero outbound socket attempts": true,
+        "zero external tool executions": true,
+        "no external evidence on the board": true,
+        "still produced an explicit outcome": true,
+        "the denial is traced as approval_denied": false
+      },
+      "all_checks_passed": false,
+      "artifacts": "./\Repos\\SecureNotes\\demo-agents-p3-ext-20261129T215206\\D-approval-denied"
+    },
+    {
+      "scenario": "E-service-failure",
+      "suite": "ext",
+      "intent": "injected external-service failure (reserved non-routable host): retries/backoff/breaker fire at the real transport boundary and the local half of the answer is NOT downgraded to LOW",
+      "question": "Using my own recordings plus outside references: what did the lecture say controls how much future rewards matter, and what is that idea called outside the class?",
+      "injected_failure": true,
+      "config": {},
+      "external_mode": "dead",
+      "approver_rule": null,
+      "fixture_queries_approved": null,
+      "status": "abstain",
+      "confidence": "LOW",
+      "answer": "I could not ground an answer in the available evidence.",
+      "citations": [],
+      "issues": [
+        "archivist_gap:No retrieved recording passage addresses what controls how much future rewards matter.",
+        "archivist_gap:No retrieved recording passage identifies the idea’s name outside the class.",
+        "archivist_gap:search_recordings was denied, so no targeted recording search was possible.",
+        "archivist_gap:A second read_window call was denied, so no additional recording passages were retrieved.",
+        "archivist_gap:No outside references were retrieved, so the outside-class name cannot be settled from available evidence.",
+        "verifier_contract_unmet:schema"
+      ],
+      "limitations": [
+        "the Verifier never produced its required claim grounding (schema), so nothing on the board was judged"
+      ],
+      "rounds_used": 1,
+      "investigation": {
+        "complete": true,
+        "reason": "archivist_submitted",
+        "rounds_without_submit": [],
+        "round_tool_cap_denials": 0,
+        "selected_count": 0,
+        "candidate_count": 6,
+        "dropped_candidates": 0
+      },
+      "grounding": {
+        "verifier_contract": "unmet:schema",
+        "definitive": false,
+        "conflicts": 0,
+        "resolved_conflicts": 0,
+        "confidence_cap": "HIGH",
+        "claim_audit": []
+      },
+      "evidence_ledger": {
+        "candidate_ids": [
+          "1d7c448be1f7",
+          "4513966c19e8",
+          "6d7478916beb",
+          "7bdc5b1d36d3",
+          "a6f4f4ff4e0e",
+          "c0897b151e5f"
+        ],
+        "selected_ids": [],
+        "reviewed_ids": [
+          "1d7c448be1f7",
+          "4513966c19e8",
+          "6d7478916beb",
+          "7bdc5b1d36d3",
+          "a6f4f4ff4e0e",
+          "c0897b151e5f"
+        ],
+        "cited_ids": [],
+        "cited_candidates": []
+      },
+      "budget_used": {
+        "tool_calls": 2,
+        "external_calls": 0,
+        "attempts": 4
+      },
+      "tool_stats": {
+        "attempted": 4,
+        "authorized": 2,
+        "executed": 2,
+        "succeeded": 2,
+        "duplicate_receipts": 0,
+        "repeat_attempts": 0,
+        "denied": {
+          "invalid_arguments": 2
+        }
+      },
+      "socket_attempts": [
+        {
+          "host": "securenote-fixture.invalid",
+          "port": null,
+          "path": "/w/api.php",
+          "utc": "2026-11-29T22:43:05+00:00"
+        },
+        {
+          "host": "securenote-fixture.invalid",
+          "port": null,
+          "path": "/w/api.php",
+          "utc": "2026-11-29T22:43:06+00:00"
+        },
+        {
+          "host": "securenote-fixture.invalid",
+          "port": null,
+          "path": "/w/api.php",
+          "utc": "2026-11-29T22:43:07+00:00"
+        },
+        {
+          "host": "securenote-fixture.invalid",
+          "port": null,
+          "path": "/w/api.php",
+          "utc": "2026-11-29T22:43:07+00:00"
+        },
+        {
+          "host": "securenote-fixture.invalid",
+          "port": null,
+          "path": "/w/api.php",
+          "utc": "2026-11-29T22:43:07+00:00"
+        },
+        {
+          "host": "securenote-fixture.invalid",
+          "port": null,
+          "path": "/w/api.php",
+          "utc": "2026-11-29T22:43:07+00:00"
+        }
+      ],
+      "breaker_before": {
+        "state": "closed",
+        "consecutive_failures": 0,
+        "open_cycles": 0,
+        "suppressed_calls": 0,
+        "open_seconds": 30.0,
+        "failure_threshold": 3
+      },
+      "breaker": {
+        "state": "closed",
+        "consecutive_failures": 0,
+        "open_cycles": 0,
+        "suppressed_calls": 0,
+        "open_seconds": 30.0,
+        "failure_threshold": 3
+      },
+      "retry_log": [],
+      "real_inference": true,
+      "model_ids_seen": [
+        "qwen3.8-flash-next-iq3_s"
+      ],
+      "totals": {
+        "model_calls": 6,
+        "prompt_tokens": 4825,
+        "completion_tokens": 2690,
+        "reasoning_tokens": 0,
+        "provider_errors": 3,
+        "capability_downgrades": 0,
+        "tool_calls": 2,
+        "tool_denials": 2,
+        "external_fetch_stored": 0,
+        "models": [
+          "qwen3.8-flash-next-iq3_s"
+        ]
+      },
+      "wall_ms": 598025.4,
+      "note": "Injected infrastructure failure: the host is an RFC 2606 reserved name, so the DNS/connect failure is real and cannot reach anyone. PA3 category: deliberately injected infrastructure failure.",
+      "checks": {
+        "attempts reached the real transport": false,
+        "every attempt went only to the fixture host": false,
+        "no external evidence stored": true,
+        "the failure was counted, not swallowed": true,
+        "local evidence still on the board": false,
+        "not downgraded to LOW for an answerable local question": false,
+        "a fetch_web call was attempted and denied with an explicit code": false,
+        "the code is a transport-level code": false
+      },
+      "all_checks_passed": false,
+      "artifacts": "./\Repos\\SecureNotes\\demo-agents-p3-ext-20261129T215206\\E-service-failure"
+    },
+    {
+      "scenario": "E2-breaker-open-suppresses",
+      "suite": "ext",
+      "intent": "same adapter instance, breaker now OPEN: further network execution must actually be suppressed",
+      "question": "Using my own recordings plus outside references: what did the lecture say controls how much future rewards matter, and what is that idea called outside the class?",
+      "injected_failure": true,
+      "config": {},
+      "external_mode": "dead-reuse",
+      "approver_rule": null,
+      "fixture_queries_approved": null,
+      "status": "abstain",
+      "confidence": "LOW",
+      "answer": "I could not ground an answer in the available evidence.",
+      "citations": [],
+      "issues": [
+        "archivist_gap:Outside reference not retrieved: fetch_web was denied with invalid_arguments, so the external name for the idea could not be cited from outside references.",
+        "verifier_contract_unmet:schema"
+      ],
+      "limitations": [
+        "the Verifier never produced its required claim grounding (schema), so nothing on the board was judged"
+      ],
+      "rounds_used": 1,
+      "investigation": {
+        "complete": true,
+        "reason": "archivist_submitted",
+        "rounds_without_submit": [],
+        "round_tool_cap_denials": 0,
+        "selected_count": 1,
+        "candidate_count": 3,
+        "dropped_candidates": 0
+      },
+      "grounding": {
+        "verifier_contract": "unmet:schema",
+        "definitive": false,
+        "conflicts": 0,
+        "resolved_conflicts": 0,
+        "confidence_cap": "HIGH",
+        "claim_audit": []
+      },
+      "evidence_ledger": {
+        "candidate_ids": [
+          "29263c84a036",
+          "398a479e261c",
+          "3f8aea2ba254"
+        ],
+        "selected_ids": [
+          "398a479e261c"
+        ],
+        "reviewed_ids": [
+          "29263c84a036",
+          "398a479e261c",
+          "3f8aea2ba254"
+        ],
+        "cited_ids": [],
+        "cited_candidates": []
+      },
+      "budget_used": {
+        "tool_calls": 2,
+        "external_calls": 0,
+        "attempts": 4
+      },
+      "tool_stats": {
+        "attempted": 4,
+        "authorized": 2,
+        "executed": 2,
+        "succeeded": 2,
+        "duplicate_receipts": 0,
+        "repeat_attempts": 0,
+        "denied": {
+          "invalid_arguments": 2
+        }
+      },
+      "socket_attempts": [
+        {
+          "host": "securenote-fixture.invalid",
+          "port": null,
+          "path": "/w/api.php",
+          "utc": "2026-11-29T22:43:05+00:00"
+        },
+        {
+          "host": "securenote-fixture.invalid",
+          "port": null,
+          "path": "/w/api.php",
+          "utc": "2026-11-29T22:43:06+00:00"
+        },
+        {
+          "host": "securenote-fixture.invalid",
+          "port": null,
+          "path": "/w/api.php",
+          "utc": "2026-11-29T22:43:07+00:00"
+        },
+        {
+          "host": "securenote-fixture.invalid",
+          "port": null,
+          "path": "/w/api.php",
+          "utc": "2026-11-29T22:43:07+00:00"
+        },
+        {
+          "host": "securenote-fixture.invalid",
+          "port": null,
+          "path": "/w/api.php",
+          "utc": "2026-11-29T22:43:07+00:00"
+        },
+        {
+          "host": "securenote-fixture.invalid",
+          "port": null,
+          "path": "/w/api.php",
+          "utc": "2026-11-29T22:43:07+00:00"
+        }
+      ],
+      "breaker_before": {
+        "state": "closed",
+        "consecutive_failures": 0,
+        "open_cycles": 0,
+        "suppressed_calls": 0,
+        "open_seconds": 30.0,
+        "failure_threshold": 3
+      },
+      "breaker": {
+        "state": "closed",
+        "consecutive_failures": 0,
+        "open_cycles": 0,
+        "suppressed_calls": 0,
+        "open_seconds": 30.0,
+        "failure_threshold": 3
+      },
+      "retry_log": [],
+      "real_inference": true,
+      "model_ids_seen": [
+        "qwen3.8-flash-next-iq3_s"
+      ],
+      "totals": {
+        "model_calls": 6,
+        "prompt_tokens": 4402,
+        "completion_tokens": 4504,
+        "reasoning_tokens": 0,
+        "provider_errors": 6,
+        "capability_downgrades": 0,
+        "tool_calls": 2,
+        "tool_denials": 2,
+        "external_fetch_stored": 0,
+        "models": [
+          "qwen3.8-flash-next-iq3_s"
+        ]
+      },
+      "wall_ms": 708774.7,
+      "note": "Depends on E having run first in the same process. The breaker's pre-call state is recorded in the row, and the deterministic zero-socket suppression proof is the adapter-level probe in boundary-probe.json (same real transport, no model involved).",
+      "checks": {
+        "the breaker was open or half-open before this run": false,
+        "network execution was actually suppressed": true,
+        "no external evidence stored": true,
+        "the run still finished": true,
+        "a fetch_web attempt was still attempted by the model": true
+      },
+      "all_checks_passed": false,
+      "artifacts": "./\Repos\\SecureNotes\\demo-agents-p3-ext-20261129T215206\\E2-breaker-open-suppresses"
+    }
+  ]
+}

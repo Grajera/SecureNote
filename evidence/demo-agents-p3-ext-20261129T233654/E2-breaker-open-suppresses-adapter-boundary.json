@@ -1,0 +1,40 @@
+{
+  "scenario": "E2-breaker-open-suppresses",
+  "breaker": {
+    "state": "open",
+    "consecutive_failures": 4,
+    "open_cycles": 2,
+    "suppressed_calls": 1,
+    "open_seconds": 30.0,
+    "failure_threshold": 3
+  },
+  "attempt_log": [
+    {
+      "attempt": 1,
+      "code": "connection_reset",
+      "retryable": true
+    },
+    {
+      "attempt": 2,
+      "code": "connection_reset",
+      "retryable": true
+    },
+    {
+      "attempt": 3,
+      "code": "connection_reset",
+      "retryable": true
+    },
+    {
+      "attempt": 1,
+      "code": "connection_reset",
+      "retryable": true
+    },
+    {
+      "attempt": 2,
+      "code": "circuit_open",
+      "executed": false
+    }
+  ],
+  "last_diagnostics": {},
+  "socket_attempts": 4
+}

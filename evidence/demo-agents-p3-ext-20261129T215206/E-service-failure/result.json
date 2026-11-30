@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.1",
+  "task_id": "5677bdb5ed0a",
+  "status": "abstain",
+  "answer": "I could not ground an answer in the available evidence.",
+  "confidence": "LOW",
+  "citations": [],
+  "issues": [
+    "archivist_gap:No retrieved recording passage addresses what controls how much future rewards matter.",
+    "archivist_gap:No retrieved recording passage identifies the idea\u2019s name outside the class.",
+    "archivist_gap:search_recordings was denied, so no targeted recording search was possible.",
+    "archivist_gap:A second read_window call was denied, so no additional recording passages were retrieved.",
+    "archivist_gap:No outside references were retrieved, so the outside-class name cannot be settled from available evidence.",
+    "verifier_contract_unmet:schema"
+  ],
+  "limitations": [
+    "the Verifier never produced its required claim grounding (schema), so nothing on the board was judged"
+  ],
+  "rounds_used": 1,
+  "budget_used": {
+    "tool_calls": 2,
+    "external_calls": 0,
+    "attempts": 4
+  },
+  "tool_stats": {
+    "attempted": 4,
+    "authorized": 2,
+    "executed": 2,
+    "succeeded": 2,
+    "duplicate_receipts": 0,
+    "repeat_attempts": 0,
+    "denied": {
+      "invalid_arguments": 2
+    }
+  },
+  "model": {
+    "provider": "openai-compatible",
+    "real_inference": true
+  },
+  "evidence_count": 0,
+  "investigation": {
+    "complete": true,
+    "reason": "archivist_submitted",
+    "rounds_without_submit": [],
+    "round_tool_cap_denials": 0,
+    "selected_count": 0,
+    "candidate_count": 6,
+    "dropped_candidates": 0
+  },
+  "evidence_ledger": {
+    "candidate_ids": [
+      "1d7c448be1f7",
+      "4513966c19e8",
+      "6d7478916beb",
+      "7bdc5b1d36d3",
+      "a6f4f4ff4e0e",
+      "c0897b151e5f"
+    ],
+    "selected_ids": [],
+    "reviewed_ids": [
+      "1d7c448be1f7",
+      "4513966c19e8",
+      "6d7478916beb",
+      "7bdc5b1d36d3",
+      "a6f4f4ff4e0e",
+      "c0897b151e5f"
+    ],
+    "cited_ids": [],
+    "cited_candidates": []
+  },
+  "grounding": {
+    "verifier_contract": "unmet:schema",
+    "definitive": false,
+    "conflicts": 0,
+    "resolved_conflicts": 0,
+    "confidence_cap": "HIGH",
+    "claim_audit": []
+  },
+  "generated_at": "2026-11-29T22:31:15+00:00"
+}

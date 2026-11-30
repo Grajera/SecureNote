@@ -1,0 +1,100 @@
+{
+  "schema_version": "1.1",
+  "task_id": "5677bdb5ed0a",
+  "version": 6,
+  "updated_at": "2026-11-29T22:25:40+00:00",
+  "records": [],
+  "candidates": [
+    {
+      "evidence_id": "a6f4f4ff4e0e",
+      "source_type": "recording",
+      "source_id": "20261023T061347-9a082267",
+      "excerpt": "Today we reviewed the project schedule.",
+      "start": 0.0,
+      "end": 2.74,
+      "recorded_at": "2026-10-23T06:13:47+00:00",
+      "retrieved_at": "2026-11-29T22:25:40+00:00",
+      "retrieval": {
+        "tool": "read_window",
+        "score": 0.0,
+        "round": 1
+      }
+    },
+    {
+      "evidence_id": "c0897b151e5f",
+      "source_type": "recording",
+      "source_id": "20261023T061347-9a082267",
+      "excerpt": "We decided to use the local server for all meeting recordings.",
+      "start": 2.74,
+      "end": 7.04,
+      "recorded_at": "2026-10-23T06:13:47+00:00",
+      "retrieved_at": "2026-11-29T22:25:40+00:00",
+      "retrieval": {
+        "tool": "read_window",
+        "score": 0.0,
+        "round": 1
+      }
+    },
+    {
+      "evidence_id": "7bdc5b1d36d3",
+      "source_type": "recording",
+      "source_id": "20261023T061347-9a082267",
+      "excerpt": "Alice will send the revised budget by Friday.",
+      "start": 7.04,
+      "end": 10.38,
+      "recorded_at": "2026-10-23T06:13:47+00:00",
+      "retrieved_at": "2026-11-29T22:25:40+00:00",
+      "retrieval": {
+        "tool": "read_window",
+        "score": 0.0,
+        "round": 1
+      }
+    },
+    {
+      "evidence_id": "4513966c19e8",
+      "source_type": "recording",
+      "source_id": "20261023T061347-9a082267",
+      "excerpt": "The main risk is limited storage on the recording device.",
+      "start": 10.38,
+      "end": 14.2,
+      "recorded_at": "2026-10-23T06:13:47+00:00",
+      "retrieved_at": "2026-11-29T22:25:40+00:00",
+      "retrieval": {
+        "tool": "read_window",
+        "score": 0.0,
+        "round": 1
+      }
+    },
+    {
+      "evidence_id": "1d7c448be1f7",
+      "source_type": "recording",
+      "source_id": "20261023T061347-9a082267",
+      "excerpt": "Do we need a second backup drive?",
+      "start": 14.2,
+      "end": 16.88,
+      "recorded_at": "2026-10-23T06:13:47+00:00",
+      "retrieved_at": "2026-11-29T22:25:40+00:00",
+      "retrieval": {
+        "tool": "read_window",
+        "score": 0.0,
+        "round": 1
+      }
+    },
+    {
+      "evidence_id": "6d7478916beb",
+      "source_type": "recording",
+      "source_id": "20261023T061347-9a082267",
+      "excerpt": "The next meeting is on Monday.",
+      "start": 16.88,
+      "end": 18.88,
+      "recorded_at": "2026-10-23T06:13:47+00:00",
+      "retrieved_at": "2026-11-29T22:25:40+00:00",
+      "retrieval": {
+        "tool": "read_window",
+        "score": 0.0,
+        "round": 1
+      }
+    }
+  ],
+  "dropped_candidates": 0
+}

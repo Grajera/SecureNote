@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.1",
+  "task_id": "b4cd03385031",
+  "status": "abstain",
+  "answer": "I could not ground an answer in the available evidence.",
+  "confidence": "LOW",
+  "citations": [],
+  "issues": [
+    "archivist_gap:No passages were retrieved because all fetch_web tool calls were denied due to invalid_arguments."
+  ],
+  "limitations": [
+    "no evidence was retrieved, so there was nothing to judge"
+  ],
+  "rounds_used": 1,
+  "budget_used": {
+    "tool_calls": 0,
+    "external_calls": 0,
+    "attempts": 4
+  },
+  "tool_stats": {
+    "attempted": 4,
+    "authorized": 0,
+    "executed": 0,
+    "succeeded": 0,
+    "duplicate_receipts": 0,
+    "repeat_attempts": 2,
+    "denied": {
+      "invalid_arguments": 4
+    }
+  },
+  "model": {
+    "provider": "openai-compatible",
+    "real_inference": true
+  },
+  "evidence_count": 0,
+  "investigation": {
+    "complete": true,
+    "reason": "archivist_submitted",
+    "rounds_without_submit": [],
+    "round_tool_cap_denials": 0,
+    "selected_count": 0,
+    "candidate_count": 0,
+    "dropped_candidates": 0
+  },
+  "evidence_ledger": {
+    "candidate_ids": [],
+    "selected_ids": [],
+    "reviewed_ids": [],
+    "cited_ids": [],
+    "cited_candidates": []
+  },
+  "grounding": {
+    "verifier_contract": "ok",
+    "definitive": false,
+    "conflicts": 0,
+    "resolved_conflicts": 0,
+    "confidence_cap": "HIGH",
+    "claim_audit": []
+  },
+  "generated_at": "2026-11-29T22:01:57+00:00"
+}

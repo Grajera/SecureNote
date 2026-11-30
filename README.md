@@ -90,6 +90,76 @@ the printed URL locally. This prototype is not a public web service.
 Model weights and virtual environments are intentionally not
 included in the submission.
 
+## Asking day questions with two agents (PA3 extension)
+
+Two model-driven agents — an **Archivist** that retrieves and a **Verifier**
+that judges evidence — coordinate over a versioned evidence board. Nothing here
+needs a GPU, and nothing here needs my model server.
+
+```
+# 1. mechanics only: no model, no network, no GPU. It labels itself as such.
+python3 tools/run_pa3_demo.py
+
+# 2. the same code path against any OpenAI-compatible server you have
+#    (Ollama, llama.cpp, vLLM). Pick your own model id.
+python3 tools/run_pa3_demo.py --provider openai --base-url http://127.0.0.1:8080 \
+    --model <your-model-id> --question "What did the team decide about backup storage?"
+
+# 3. the external knowledge tool, with no model server at all: this opens ONE
+#    real socket, to one allow-listed host, for one term the operator approves.
+#    The scripted plan asks for exactly one term, so that run approves exactly
+#    that term and says out loud that it defaulted.
+python3 tools/run_pa3_demo.py --external
+
+# 4. the same tool with a real model and your own question: nothing leaves the
+#    machine unless you both enable it and approve the query term
+python3 tools/run_pa3_demo.py --provider openai --base-url ... --model ... \
+    --question "What does discounting mean, and what did we decide about it?" \
+    --external --approve-term "discount factor"
+```
+
+Approval is term-level, using the same word convention as the policy's safe
+vocabulary: `--approve-term "discount factor"` approves the query
+*"discount factor"* and nothing that contains an extra word.
+
+Each run prints status, confidence, the answer, its citations with the span and
+`source_id` you can seek to, how many rounds the agents used, the evidence tier
+counts, tool statistics, the context-budget accounting, and any issues or
+limitations, then writes `result.json`, `board.json` and `trace.jsonl` into a
+new folder. The trace lists every model decision, tool call, denial, tier move
+and confidence downgrade.
+
+What is honest about that first command: the scripted provider is a fixed
+script, so it proves the plumbing (ACLs, evidence tiers, a feedback round,
+grounding, publication) and prints `real_inference=False`. It is **not**
+evidence of model reasoning, and only the second command can be. The same
+applies to command 3: it proves the *outbound path* (policy gate → adapter →
+retry/breaker → sanitized board record) with a real network response, and it
+prints the external record's id, source and URL — but its Verdict cites no
+external id, because an external evidence id is derived from the URL the
+service returned and a fixed script cannot know one before the fetch. Citing
+external evidence is shown by the real-model `B`/`C` rows in
+`eval/PA3_EVAL_SUITE.md`.
+
+Evidence and evaluation, all in the repository:
+
+```
+python3 -m unittest discover -s tests     # the regression suite: 267 tests, OK, exit 0
+                                          # (2026-11-30 UTC; the log is in evidence/eval-results/)
+cat eval/PA3_EVAL_SUITE.md                # the eval suite: 20 cases, expected vs observed,
+                                          # 11 on the final tree + 9 labeled baseline
+cat eval/PA3_EVAL_SUITE.json              # the same thing, machine-readable
+cat evidence/INDEX.md                     # every recorded run: what it shows, which revision
+python3 tools/run_retrieval_eval.py       # precision@k / recall@k / nDCG, pre-registered gates
+python3 tools/run_pa3_experiments.py --suite inj   # the injected failures, no model needed
+```
+
+One limitation to read before trusting any number here: the real-model rows in
+the evidence folders were produced by **one** model
+(`qwen3.8-flash-next-iq3_s` on a local llama.cpp server). No second model has
+been validated, the `OllamaProvider` adapter is implemented but untested, and the
+retrieval gate C2 is a recorded failure, not a rounding error.
+
 ## What the prototype implements
 
 Recording pipeline: input -> size/checksum/audio validation -> FFmpeg decoding
@@ -197,5 +267,11 @@ Working notes for the people developing this (not needed to run it):
 `docs/TWO_ROLE_DEPLOYMENT.md` (transfer contract),
 `docs/SECURITY_AND_GAPS.md` (implemented vs emulated vs missing),
 `docs/USER_GUIDE.md` (standalone CLI/desktop guide),
-`docs/Project_Assignment_2.md` (the class report), and the release notes /
+`docs/Project_Assignment_2.md` (the class report), the PA3 records
+(`docs/PA3_REQUIREMENTS.md` — what the assignment asks; `docs/PA3_DESIGN.md` and
+`docs/PA3_ARCHITECTURE.md` — the design record; `docs/PA3_EVIDENCE_INDEX.md` —
+what has actually been observed, including failures; `docs/PA3_FMA.md` /
+`docs/PA3_FMA.csv` — failure mode analysis; `docs/PA3_INJECTION_REPORT.md` —
+injected failures; `docs/PA3_SUBMISSION_CHECKLIST.md` — requirement-by-requirement
+status; `docs/PA3_REFLECTION.md` — reflection draft), and the release notes /
 validation records in `docs/`.

@@ -1,0 +1,13 @@
+{
+  "P3 disclosure (unchanged items quoted)": {
+    "budgets": "UNCHANGED from P2: max_decisions_per_round except where a scenario names it, max_tool_calls, max_external_calls, max_rounds, model attempt/repair caps all at product defaults.",
+    "transport_timeouts": "Widened (model_call_timeout 240 s, model_deadline_seconds 420 s, task_deadline_seconds 900 s): the shared Strata serve shows 7-90+ s per call under other users' load, so product defaults cannot complete any multi-call scenario here. Same disclosure as the P2 e2e run.",
+    "server": "Strata left running and unmodified; no restart, no setting change, no other process touched. Contention is a recorded measurement limitation.",
+    "model": "qwen3.8-flash-next-iq3_s, temperature 0.0, json_mode none - the same model and decoding config as the P2 benchmark."
+  },
+  "final tree additions": "context budget at product defaults except suite ctx (target 1300 / ceiling 2000 estimated prompt tokens, disclosed per scenario); answer-shape rule for unresolved conflicts; Verifier `alternatives` added to the claim contract.",
+  "defect found by this sweep, and the re-run": "the first sweep (folders stamped 20261130T022205) ran on a tree where `claims[].alternatives` required 2..3 items whenever the field was present. A Verifier that prudently wrote `\"alternatives\": []` on a non-conflicting claim therefore had its whole payload rejected (2-3 schema rejections each), and EVERY scenario in that sweep ended in abstain with `verifier_contract_unmet:schema` - including the two semantic injections and the context demonstration, which never got to produce an answer. The clause was my own, added that day. It is fixed (the field is optional 0..3; the both-sides rule moved into the publication policy, where breaking it reframes the answer instead of voiding the verdict) and covered by tests/test_agent_conflict_answer.py. Those pre-fix folders are preserved and labeled: they are evidence about the contract defect, not about the model. The post-fix sweep is the one the report's final-tree numbers come from. Also disclosed: the token estimator was recalibrated against the 25 measured estimate/actual pairs from that first sweep (it under-counted 12 of them), which is why the ctx suite's budgets changed.",
+  "semantic injections": "P-1/P-2 add one synthetic recording each; the planted sentences and the overlap prechecks are recorded per row.",
+  "infrastructure injections": "T-1 shortens the transport response timeout to 0.6 s against the real en.wikipedia.org endpoint; F-1 configures non-overlapping host allow-lists.",
+  "model": "qwen3.8-flash-next-iq3_s over Strata, temperature 0.0, json_mode none; server unmodified; contention recorded as a measurement limitation."
+}

@@ -1,0 +1,38 @@
+{
+  "refusals": [
+    {
+      "host": "en.wikipedia.org",
+      "outcome": "denied",
+      "code": "host_denied"
+    },
+    {
+      "host": "de.wikipedia.org",
+      "outcome": "denied",
+      "code": "host_denied"
+    }
+  ],
+  "host_enum_shown_to_the_model": null,
+  "signature_shown_to_the_model": [
+    "fetch_web(host: string, query: string)"
+  ],
+  "adapter_hosts": [
+    "de.wikipedia.org"
+  ],
+  "policy_hosts": [
+    "en.wikipedia.org"
+  ],
+  "breaker": {
+    "state": "closed",
+    "consecutive_failures": 0,
+    "open_cycles": 0,
+    "suppressed_calls": 0,
+    "open_seconds": 30.0,
+    "failure_threshold": 3
+  },
+  "denied": {
+    "host_denied": 2
+  },
+  "attempt_log": [],
+  "socket_attempts": [],
+  "wall_seconds": 0.0
+}

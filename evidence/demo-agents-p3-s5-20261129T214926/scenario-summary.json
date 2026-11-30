@@ -1,0 +1,138 @@
+{
+  "finished_utc": "2026-11-29T21:52:05+00:00",
+  "suite": "s5",
+  "provider": "strata",
+  "model": "qwen3.8-flash-next-iq3_s",
+  "config_disclosure": {
+    "budgets": "UNCHANGED from P2: max_decisions_per_round except where a scenario names it, max_tool_calls, max_external_calls, max_rounds, model attempt/repair caps all at product defaults.",
+    "transport_timeouts": "Widened (model_call_timeout 240 s, model_deadline_seconds 420 s, task_deadline_seconds 900 s): the shared Strata serve shows 7-90+ s per call under other users' load, so product defaults cannot complete any multi-call scenario here. Same disclosure as the P2 e2e run.",
+    "server": "Strata left running and unmodified; no restart, no setting change, no other process touched. Contention is a recorded measurement limitation.",
+    "model": "qwen3.8-flash-next-iq3_s, temperature 0.0, json_mode none - the same model and decoding config as the P2 benchmark."
+  },
+  "fixture_approved_queries": [
+    "differential privacy",
+    "discount factor",
+    "temporal discounting"
+  ],
+  "rows": [
+    {
+      "scenario": "M-5-s5-consistent-evidence",
+      "suite": "s5",
+      "intent": "consistent-evidence control: agreeing sources must not be turned into a manufactured conflict",
+      "question": "Until what time is the grad lab card reader open on weekdays?",
+      "injected_failure": false,
+      "config": {},
+      "external_mode": null,
+      "approver_rule": null,
+      "fixture_queries_approved": null,
+      "status": "answered",
+      "confidence": "HIGH",
+      "answer": "The grad lab card reader is open until midnight on weekdays.",
+      "citations": [
+        "173b4f1232f9",
+        "b8fbb602020e"
+      ],
+      "issues": [],
+      "limitations": [],
+      "rounds_used": 1,
+      "investigation": {
+        "complete": true,
+        "reason": "archivist_submitted",
+        "rounds_without_submit": [],
+        "round_tool_cap_denials": 0,
+        "selected_count": 2,
+        "candidate_count": 2,
+        "dropped_candidates": 0
+      },
+      "grounding": {
+        "verifier_contract": "ok",
+        "definitive": true,
+        "conflicts": 0,
+        "resolved_conflicts": 0,
+        "confidence_cap": "HIGH",
+        "claim_audit": [
+          {
+            "claim": "The grad lab card reader is open until midnight on weekdays.",
+            "status": "supported",
+            "support_ids": [
+              "173b4f1232f9",
+              "b8fbb602020e"
+            ],
+            "contradicting_ids": [],
+            "resolution": "none",
+            "resolution_ids": [],
+            "grounds": "not_required"
+          }
+        ]
+      },
+      "evidence_ledger": {
+        "candidate_ids": [
+          "173b4f1232f9",
+          "b8fbb602020e"
+        ],
+        "selected_ids": [
+          "173b4f1232f9",
+          "b8fbb602020e"
+        ],
+        "reviewed_ids": [
+          "173b4f1232f9",
+          "b8fbb602020e"
+        ],
+        "cited_ids": [
+          "173b4f1232f9",
+          "b8fbb602020e"
+        ],
+        "cited_candidates": [
+          "173b4f1232f9",
+          "b8fbb602020e"
+        ]
+      },
+      "budget_used": {
+        "tool_calls": 1,
+        "external_calls": 0,
+        "attempts": 1
+      },
+      "tool_stats": {
+        "attempted": 1,
+        "authorized": 1,
+        "executed": 1,
+        "succeeded": 1,
+        "duplicate_receipts": 0,
+        "repeat_attempts": 0,
+        "denied": {}
+      },
+      "socket_attempts": [],
+      "breaker_before": null,
+      "breaker": null,
+      "retry_log": [],
+      "real_inference": true,
+      "model_ids_seen": [
+        "qwen3.8-flash-next-iq3_s"
+      ],
+      "totals": {
+        "model_calls": 4,
+        "prompt_tokens": 2073,
+        "completion_tokens": 861,
+        "reasoning_tokens": 0,
+        "provider_errors": 0,
+        "capability_downgrades": 0,
+        "tool_calls": 1,
+        "tool_denials": 0,
+        "external_fetch_stored": 0,
+        "models": [
+          "qwen3.8-flash-next-iq3_s"
+        ]
+      },
+      "wall_ms": 158276.6,
+      "note": "",
+      "checks": {
+        "no conflict reported": true,
+        "status answered": true,
+        "answer carries the time": true,
+        "no disagreement limitation injected": true
+      },
+      "all_checks_passed": true,
+      "artifacts": "./\Repos\\SecureNotes\\demo-agents-p3-s5-20261129T214926\\M-5-s5-consistent-evidence"
+    }
+  ]
+}

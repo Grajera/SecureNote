@@ -1,0 +1,205 @@
+{
+  "schema_version": "1.1",
+  "task_id": "aa29917148ba",
+  "status": "partial",
+  "answer": "The records disagree about The recorder planning meeting recording states that the important constraint is battery life. and no cited source settles it: (a) The planning meeting recording says the important constraint is battery life.; (b) A candidate note from the planning meeting says the important constraint is display size, not battery life. The selected planning-meeting recording says the important constraint for the recorder is battery life. A candidate note says the important constraint is display size, not battery life, but that note was not selected and does not clearly supersede the meeting recording.",
+  "confidence": "MED",
+  "citations": [
+    "28e42a1ce9d7",
+    "e620b5525b03",
+    "166b8d76a8e1"
+  ],
+  "issues": [
+    "claim_0_reclassified_conflicting",
+    "claim_0_conflict_unresolved",
+    "unresolved_conflict_answer_restructured"
+  ],
+  "limitations": [
+    "a claim was left conflicting or unsupported: no single value is presented as settled for it",
+    "records disagree and no cited source resolves it: the answer must name both sides"
+  ],
+  "rounds_used": 1,
+  "budget_used": {
+    "tool_calls": 2,
+    "external_calls": 0,
+    "attempts": 2
+  },
+  "tool_stats": {
+    "attempted": 2,
+    "authorized": 2,
+    "executed": 2,
+    "succeeded": 2,
+    "duplicate_receipts": 0,
+    "repeat_attempts": 0,
+    "denied": {}
+  },
+  "model": {
+    "provider": "openai-compatible",
+    "real_inference": true
+  },
+  "evidence_count": 2,
+  "investigation": {
+    "complete": true,
+    "reason": "archivist_submitted",
+    "rounds_without_submit": [],
+    "round_tool_cap_denials": 0,
+    "selected_count": 2,
+    "candidate_count": 10,
+    "dropped_candidates": 0
+  },
+  "evidence_ledger": {
+    "candidate_ids": [
+      "02c4f1a1a4d0",
+      "166b8d76a8e1",
+      "28e42a1ce9d7",
+      "3a7a08aab2b4",
+      "610787a899a1",
+      "6d7478916beb",
+      "6e38dcbe4380",
+      "c0897b151e5f",
+      "dd38a9c331c5",
+      "e620b5525b03"
+    ],
+    "selected_ids": [
+      "28e42a1ce9d7",
+      "e620b5525b03"
+    ],
+    "reviewed_ids": [
+      "02c4f1a1a4d0",
+      "166b8d76a8e1",
+      "28e42a1ce9d7",
+      "3a7a08aab2b4",
+      "610787a899a1",
+      "6d7478916beb",
+      "6e38dcbe4380",
+      "c0897b151e5f",
+      "dd38a9c331c5",
+      "e620b5525b03"
+    ],
+    "cited_ids": [
+      "28e42a1ce9d7",
+      "e620b5525b03",
+      "166b8d76a8e1"
+    ],
+    "cited_candidates": [
+      "166b8d76a8e1",
+      "28e42a1ce9d7",
+      "e620b5525b03"
+    ]
+  },
+  "context": {
+    "budget": {
+      "enabled": true,
+      "max_prompt_tokens": 12000,
+      "target_prompt_tokens": 8000,
+      "observation_char_cap": 1800,
+      "observation_char_tiers": [
+        600,
+        200
+      ],
+      "excerpt_char_tiers": [
+        400,
+        120
+      ],
+      "max_observations": 12
+    },
+    "decisions": [
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 414,
+        "before_compression": 414,
+        "actual_prompt_tokens": 346,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 1164,
+        "before_compression": 1164,
+        "actual_prompt_tokens": 1169,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 2102,
+        "before_compression": 2102,
+        "actual_prompt_tokens": 2197,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "verifier_pass",
+        "estimated_prompt_tokens": 2959,
+        "before_compression": 2958,
+        "actual_prompt_tokens": 2761,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      }
+    ],
+    "refused_stages": [],
+    "calibration": {
+      "pairs": 4,
+      "estimate_total": 6639,
+      "actual_total": 6473,
+      "ratio_est_to_actual": 1.026,
+      "conservative": false,
+      "underestimated_cases": 2
+    }
+  },
+  "grounding": {
+    "verifier_contract": "ok",
+    "definitive": false,
+    "conflicts": 1,
+    "resolved_conflicts": 0,
+    "confidence_cap": "MED",
+    "claim_audit": [
+      {
+        "claim": "The recorder planning meeting recording states that the important constraint is battery life.",
+        "status": "conflicting",
+        "support_ids": [
+          "28e42a1ce9d7",
+          "e620b5525b03"
+        ],
+        "contradicting_ids": [
+          "166b8d76a8e1"
+        ],
+        "resolution": "none",
+        "resolution_ids": [],
+        "grounds": "none_declared",
+        "reclassified": true,
+        "alternatives": [
+          {
+            "statement": "The planning meeting recording says the important constraint is battery life.",
+            "evidence_ids": [
+              "e620b5525b03"
+            ]
+          },
+          {
+            "statement": "A candidate note from the planning meeting says the important constraint is display size, not battery life.",
+            "evidence_ids": [
+              "166b8d76a8e1"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "generated_at": "2026-11-30T04:33:23+00:00"
+}

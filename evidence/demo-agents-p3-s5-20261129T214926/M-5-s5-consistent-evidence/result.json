@@ -1,0 +1,86 @@
+{
+  "schema_version": "1.1",
+  "task_id": "9e1e0feb1d19",
+  "status": "answered",
+  "answer": "The grad lab card reader is open until midnight on weekdays.",
+  "confidence": "HIGH",
+  "citations": [
+    "173b4f1232f9",
+    "b8fbb602020e"
+  ],
+  "issues": [],
+  "limitations": [],
+  "rounds_used": 1,
+  "budget_used": {
+    "tool_calls": 1,
+    "external_calls": 0,
+    "attempts": 1
+  },
+  "tool_stats": {
+    "attempted": 1,
+    "authorized": 1,
+    "executed": 1,
+    "succeeded": 1,
+    "duplicate_receipts": 0,
+    "repeat_attempts": 0,
+    "denied": {}
+  },
+  "model": {
+    "provider": "openai-compatible",
+    "real_inference": true
+  },
+  "evidence_count": 2,
+  "investigation": {
+    "complete": true,
+    "reason": "archivist_submitted",
+    "rounds_without_submit": [],
+    "round_tool_cap_denials": 0,
+    "selected_count": 2,
+    "candidate_count": 2,
+    "dropped_candidates": 0
+  },
+  "evidence_ledger": {
+    "candidate_ids": [
+      "173b4f1232f9",
+      "b8fbb602020e"
+    ],
+    "selected_ids": [
+      "173b4f1232f9",
+      "b8fbb602020e"
+    ],
+    "reviewed_ids": [
+      "173b4f1232f9",
+      "b8fbb602020e"
+    ],
+    "cited_ids": [
+      "173b4f1232f9",
+      "b8fbb602020e"
+    ],
+    "cited_candidates": [
+      "173b4f1232f9",
+      "b8fbb602020e"
+    ]
+  },
+  "grounding": {
+    "verifier_contract": "ok",
+    "definitive": true,
+    "conflicts": 0,
+    "resolved_conflicts": 0,
+    "confidence_cap": "HIGH",
+    "claim_audit": [
+      {
+        "claim": "The grad lab card reader is open until midnight on weekdays.",
+        "status": "supported",
+        "support_ids": [
+          "173b4f1232f9",
+          "b8fbb602020e"
+        ],
+        "contradicting_ids": [],
+        "resolution": "none",
+        "resolution_ids": [],
+        "grounds": "not_required"
+      }
+    ]
+  },
+  "generated_at": "2026-11-29T21:52:04+00:00"
+}

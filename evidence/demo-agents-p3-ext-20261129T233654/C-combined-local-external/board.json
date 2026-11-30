@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.1",
+  "task_id": "996c8e04abe1",
+  "version": 4,
+  "updated_at": "2026-11-29T23:59:48+00:00",
+  "records": [
+    {
+      "evidence_id": "ddc93ff1c98c",
+      "source_type": "external",
+      "source_id": "ext:en.wikipedia.org/65aa621c",
+      "excerpt": "In finance, discounting is a mechanism in which a debtor obtains the right to delay payments to a creditor, for a defined period of time, in exchange for a charge or fee. Essentially, the party that owes money in the present purchases the right to delay the payment until some future date. This transaction is based on the fact that most people prefer current interest to delayed interest because of mortality effects, impatience effects, and salience effects. The discount, or charge, is the difference between the original amount owed in the present and the amount that has to be paid in the future to settle the debt. The discount is usually associated with a discount rate, which is also called the discount yield. The discount yield is the proportional share of the initial amount owed (initial liability) that must be paid to delay payment for 1 year. Discount yield=Charge to delay payment for 1 yeardebt liability Since a person can earn a return on money invested over some period of time, most economic and financial models assume the discount yield is the same as the rate of return the person could receive by investing this money elsewhere (in assets of similar risk) over the given peri",
+      "url": "http.//en.wikipedia.org/wiki/Discounting",
+      "title": "Discounting",
+      "host": "en.wikipedia.org",
+      "start": 0.0,
+      "end": 0.0,
+      "retrieved_at": "2026-11-29T23:57:23+00:00"
+    },
+    {
+      "evidence_id": "398a479e261c",
+      "source_type": "recording",
+      "source_id": "20261023T061350-2b2d1c27",
+      "excerpt": "Remember, the discount factor controls how much future rewards matter.",
+      "start": 6.52,
+      "end": 19.48,
+      "recorded_at": "2026-10-23T06:13:50+00:00",
+      "retrieved_at": "2026-11-29T23:59:48+00:00"
+    }
+  ],
+  "candidates": [
+    {
+      "evidence_id": "398a479e261c",
+      "source_type": "recording",
+      "source_id": "20261023T061350-2b2d1c27",
+      "excerpt": "Remember, the discount factor controls how much future rewards matter.",
+      "start": 6.52,
+      "end": 19.48,
+      "recorded_at": "2026-10-23T06:13:50+00:00",
+      "retrieved_at": "2026-11-29T23:55:59+00:00",
+      "retrieval": {
+        "tool": "search_recordings",
+        "score": 0.454252,
+        "round": 1
+      }
+    },
+    {
+      "evidence_id": "29263c84a036",
+      "source_type": "recording",
+      "source_id": "20261023T061350-2b2d1c27",
+      "excerpt": "A value function estimates expected future reward.",
+      "start": 0.0,
+      "end": 13.04,
+      "recorded_at": "2026-10-23T06:13:50+00:00",
+      "retrieved_at": "2026-11-29T23:55:59+00:00",
+      "retrieval": {
+        "tool": "search_recordings",
+        "score": 0.26356,
+        "round": 1
+      }
+    }
+  ],
+  "dropped_candidates": 0
+}

@@ -32,9 +32,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
+from .agent_context import ContextBudget, calibrate
 from .agent_corpus import CorpusError
 from .agent_evidence import BoardError, EvidenceBoard
-from .agent_grounding import downgrade, evaluate_claims
+from .agent_grounding import disagreement_frame, downgrade, evaluate_claims
 from .agent_llm import ModelProvider, ProviderError
 from .agent_messages import make_message, validate_message
 from .agent_roles import (
@@ -66,6 +67,8 @@ DEFAULT_CONFIG = {
     "model_call_timeout": 60.0,
     # candidate preservation (PA3 P3): passages captured per retrieval call
     "candidate_capture_limit": 12,
+    # per-decision prompt budget (PA3 §4.2); None -> DEFAULT_CONTEXT_BUDGET
+    "context": None,
 }
 
 ABSTAIN_ANSWER = "I could not ground an answer in the available evidence."
@@ -131,10 +134,20 @@ class AgentOrchestrator:
         self.state_root = state_root
         self.config = dict(DEFAULT_CONFIG, **(config or {}))
         self.content_logging = bool(content_logging)
+        # the per-decision prompt budget, resolved once so every decision in a
+        # task is measured against the same numbers
+        self.context_budget = ContextBudget(self.config.get("context"))
 
     def run(self, question, focus=None):
         task_id = uuid4().hex[:12]
         directory = create_run(self.state_root)
+        # Per-decision prompt budget (PA3 §4.2): measured here so the result
+        # can report, per decision, the estimate the fitter used and the
+        # provider's own count for the same call. Kept on the instance (not
+        # threaded through every return path) because it is reporting state:
+        # one run() at a time per orchestrator instance.
+        self.context_rows = []
+        self.context_refusals = []
         trace = Trace(directory, self.content_logging)
         board = EvidenceBoard(directory, task_id)
         budget = TaskBudget(self.config["max_tool_calls"], self.config["max_external_calls"],
@@ -178,6 +191,7 @@ class AgentOrchestrator:
         submitted_any = False
         rounds_without_submit = []
         round_cap_denials = []
+        context_budget_stages = self.context_refusals  # decisions that refused to fit
         verifier_contract = "ok"
         reviewed_ids = set()
         for round_number in range(1, self.config["max_rounds"] + 1):
@@ -203,15 +217,31 @@ class AgentOrchestrator:
             # max_agent_calls still bounds the whole task.
             while True:
                 tools_open = tool_decisions < cap
+                context_report = {}
                 try:
                     decision = budgeted(
                         archivist_decide, self.provider, question, route, dispatcher,
                         observations, budget.max_tool_calls - budget.tool_calls, trace,
                         self._model_budget(), tools_open=tools_open,
+                        context_budget=self.context_budget, context_report=context_report,
                     )
                 except ProviderError as error:
+                    if error.kind == "context_budget":
+                        # The prompt would not fit even fully compressed. Close
+                        # the round instead of sending an oversized prompt or
+                        # letting the model "remember" evidence the fitter had
+                        # already removed: whatever was retrieved is still on
+                        # the board as candidates.
+                        context_budget_stages.append("archivist_round_%d" % round_number)
+                        issues.append("archivist_context_budget_exhausted")
+                        self._context_row(context_report)
+                        trace.event("round", "closed", round=round_number,
+                                    reason="context_budget",
+                                    decision_stage="archivist_turn")
+                        break
                     return self._fail(directory, task_id, issues, board, budget, trace,
                                       "archivist", error, tool_stats=registry.stats)
+                self._context_row(context_report)
                 if decision["action"] == "submit":
                     accepted, rejected = self._materialize(decision.get("evidence", []), board, trace)
                     issues += ["evidence_rejected"] * rejected
@@ -291,22 +321,45 @@ class AgentOrchestrator:
                 trace.event("verdict", "skipped", reason="no_evidence_retrieved",
                             round=round_number)
             else:
+                context_report = {}
                 try:
                     verdict = budgeted(
                         verifier_verdict, self.provider, question, reviewed,
                         round_number, trace, self._model_budget(),
+                        context_budget=self.context_budget, context_report=context_report,
                     )
                     validate(verdict, VERDICT_SCHEMA, "verdict")
+                    # Audit against what the model was ACTUALLY shown, not
+                    # what the board could have shown: if the context fitter
+                    # omitted weak candidates, a citation to one of those ids
+                    # is unverified evidence and must be flagged as such.
+                    fitted = context_report.get("view")
+                    if fitted is not None:
+                        reviewed_flat = fitted["selected"] + fitted["candidates"]
+                        reviewed_ids = {row["evidence_id"] for row in reviewed_flat}
                 except ProviderError as error:
-                    if error.kind not in ("schema", "parse"):
+                    if error.kind == "context_budget":
+                        # Refused before the model was called: the SELECTED
+                        # evidence alone will not fit the budget. The only
+                        # honest outcome is "not judged" - judging a truncated
+                        # board would look like a verdict.
+                        context_budget_stages.append("verifier_round_%d" % round_number)
+                        issues.append("verifier_context_budget_unsatisfiable")
+                        verifier_contract = "context_budget"
+                        verdict, grounding = None, None
+                    elif error.kind not in ("schema", "parse"):
                         return self._fail(directory, task_id, issues, board, budget, trace,
                                           "verifier", error, tool_stats=registry.stats)
-                    # Model noncompliance with the grounding contract is not
-                    # an infrastructure failure: keep the evidence, publish
-                    # nothing invented, and say what could not be judged.
-                    verifier_contract = "unmet:" + error.kind
-                    issues.append("verifier_contract_unmet:" + error.kind)
-                    verdict, grounding = None, None
+                    else:
+                        # Model noncompliance with the grounding contract is
+                        # not an infrastructure failure: keep the evidence,
+                        # publish nothing invented, and say what could not be
+                        # judged. (This tail used to run for EVERY kind, which
+                        # relabeled a context-budget refusal as a contract
+                        # violation - caught by tests/test_agent_context.py.)
+                        verifier_contract = "unmet:" + error.kind
+                        issues.append("verifier_contract_unmet:" + error.kind)
+                        verdict, grounding = None, None
                 except SchemaError as error:
                     verifier_contract = "unmet:schema"
                     issues.append("verifier_contract_unmet:schema")
@@ -327,6 +380,7 @@ class AgentOrchestrator:
                         selected=len(reviewed["selected"]), candidates=len(reviewed["candidates"]),
                         **({"answer": verdict["answer"]} if self.content_logging else {}),
                     )
+                self._context_row(context_report)
 
             if verdict and verdict["sufficient"] and grounding and grounding["definitive"]:
                 break
@@ -349,7 +403,12 @@ class AgentOrchestrator:
         limitations = []
         if verdict is None:
             status, answer, confidence, citations = "abstain", ABSTAIN_ANSWER, "LOW", []
-            if verifier_contract != "ok":
+            if verifier_contract == "context_budget":
+                limitations.append(
+                    "the evidence set did not fit the model context budget (%d estimated "
+                    "tokens), so no verdict was attempted and nothing was published"
+                    % self.context_budget.max)
+            elif verifier_contract != "ok":
                 limitations.append(
                     "the Verifier never produced its required claim grounding (%s), so "
                     "nothing on the board was judged" % verifier_contract.split(":", 1)[-1])
@@ -385,6 +444,43 @@ class AgentOrchestrator:
             if grounding["conflicts"] and not grounding["resolved_conflicts"]:
                 limitations.append("records disagree and no cited source resolves it: the answer "
                                    "must name both sides")
+            # Answer SHAPE for an unresolved conflict (the residual M-2 gap):
+            # every deterministic control fired, yet the published answer
+            # string still read as one side of the disagreement. State the
+            # disagreement first, using the Verifier's own declared sides,
+            # and never publish a one-sided sentence as the answer line.
+            if grounding["unresolved"] and verdict["answer"]:
+                frame = disagreement_frame(grounding["unresolved"])
+                if frame:
+                    # Two shapes, by what the Verifier declared:
+                    #  - it named the sides: state the disagreement first,
+                    #    then keep its sentence (the sides are quoted, so the
+                    #    reader is not left with one side as fact).
+                    #  - it named no sides: its sentence IS the one-sided
+                    #    claim being refused, so it is replaced by the frame.
+                    declared = any(len(entry.get("alternatives") or ()) >= 2
+                                   for entry in grounding["unresolved"])
+                    combined = frame + " " + answer
+                    if not declared or len(combined) > 1200:
+                        answer = frame
+                    else:
+                        answer = combined
+                    issues.append("unresolved_conflict_answer_restructured")
+                uncited = []
+                for entry in grounding["unresolved"]:
+                    for side in entry.get("alternatives") or ():
+                        if side["evidence_ids"] and not (set(citations)
+                                                         & set(side["evidence_ids"])):
+                            uncited.append(str(entry.get("claim") or "")[:60])
+                            break
+                    if entry.get("support_ids") and entry.get("contradicting_ids"):
+                        if not (set(citations) & set(entry["support_ids"])) or                                 not (set(citations) & set(entry["contradicting_ids"])):
+                            uncited.append(str(entry.get("claim") or "")[:60])
+                if uncited:
+                    issues.append("unresolved_conflict_sides_uncited")
+                    confidence = downgrade(confidence, "MED")
+                    limitations.append("an unresolved conflict should cite both sides; uncited "
+                                       "for: %s" % "; ".join(dict.fromkeys(uncited)))
             missing_sides = []
             for entry in grounding["claim_audit"]:
                 support, against = entry.get("support_ids") or [], entry.get("contradicting_ids") or []
@@ -411,6 +507,11 @@ class AgentOrchestrator:
         if round_cap_denials:
             limitations.append("the round tool budget ran out while the Archivist was still "
                                "requesting tools (%d gated)" % len(round_cap_denials))
+        if context_budget_stages:
+            limitations.append(
+                "the per-decision prompt budget (%d estimated tokens) could not be met for: %s; "
+                "those decisions were refused, not silently truncated"
+                % (self.context_budget.max, ", ".join(context_budget_stages)))
 
         final_message = make_message(
             "orchestrator", "user", "final_response", task_id, rounds_used,
@@ -442,6 +543,26 @@ class AgentOrchestrator:
             limitations=limitations[:8],
             verifier_contract=verifier_contract,
         )
+
+    def _context_row(self, report):
+        """One row of context accounting per model decision (PA3 §4.2).
+
+        Content-free by construction: token counts, budget numbers, action
+        labels and evidence ids — never prompt text or an excerpt."""
+        if not report:
+            return
+        self.context_rows.append({
+            "stage": report.get("stage"),
+            "estimated_prompt_tokens": report.get("estimated_tokens"),
+            "before_compression": report.get("estimated_tokens_before"),
+            "actual_prompt_tokens": report.get("actual_prompt_tokens"),
+            "over_budget": bool(report.get("over_budget")),
+            "actions": list(report.get("actions") or [])[:12],
+            "observations_dropped": report.get("observations_dropped", 0),
+            "observations_truncated": report.get("observations_truncated", 0),
+            "candidates_dropped": list(report.get("candidates_dropped") or []),
+            "excerpts_truncated": report.get("excerpts_truncated", 0),
+        })
 
     def _model_budget(self):
         cfg = self.config
@@ -538,14 +659,29 @@ class AgentOrchestrator:
         # wording would have prevented.
         adapter_hosts = sorted(getattr(self.external_handler, "hosts", ()) or ())
         policy_hosts = sorted(getattr(self.outbound_policy, "hosts", ()) or ())
-        if policy_hosts:
-            reachable = ([host for host in adapter_hosts if host in policy_hosts]
-                         or policy_hosts)[:12]
+        if not self.outbound_policy.enabled:
+            reachable = adapter_hosts[:12]
+        elif policy_hosts and adapter_hosts:
+            # Both gates declare hosts, so only the intersection is actually
+            # reachable. The older form was `intersection or policy_hosts`,
+            # which for a NON-overlapping pair advertised a host this adapter
+            # is certain to refuse: observed 2026-11-29 by the F-1 injection
+            # (adapter allow-list de.wikipedia.org, policy allow-list
+            # en.wikipedia.org). The model was shown
+            # `fetch_web(host: en.wikipedia.org, ...)` while every call died
+            # with host_denied, zero sockets, no retry - a permanently dead
+            # tool presented as available. An empty set is the honest answer,
+            # and it is also what the tool description then reports.
+            reachable = [host for host in adapter_hosts if host in policy_hosts][:12]
+        elif policy_hosts:
+            # a handler that declares no hosts of its own (a custom adapter)
+            # is gated only by the policy, so the policy list is the honest set
+            reachable = policy_hosts[:12]
         else:
             # an enabled policy with an empty host allow-list can approve
             # nothing, so offering the adapter's hosts would advertise a
             # destination the gate is certain to refuse
-            reachable = [] if self.outbound_policy.enabled else adapter_hosts[:12]
+            reachable = []
         host_schema = {"type": "string", "pattern": r"[a-z0-9.-]{1,105}"}
         if reachable:
             host_schema["enum"] = reachable
@@ -679,6 +815,17 @@ class AgentOrchestrator:
             # retrieved / selected / shown to the Verifier / cited.
             "investigation": investigation or {"complete": False, "reason": "not_started"},
             "evidence_ledger": ledger or {},
+            "context": {
+                "budget": self.context_budget.describe(),
+                "decisions": list(getattr(self, "context_rows", [])),
+                "refused_stages": list(getattr(self, "context_refusals", [])),
+                # the estimate is only defensible because the provider's own
+                # count for the same decision sits next to it
+                "calibration": calibrate(
+                    [row.get("estimated_prompt_tokens")
+                     for row in getattr(self, "context_rows", [])],
+                    [row.get("actual_prompt_tokens") for row in getattr(self, "context_rows", [])]),
+            },
             "grounding": {
                 "verifier_contract": verifier_contract,
                 "definitive": bool(grounding and grounding["definitive"]),

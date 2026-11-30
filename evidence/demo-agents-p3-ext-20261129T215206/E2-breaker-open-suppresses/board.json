@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.1",
+  "task_id": "c97616e86d3e",
+  "version": 4,
+  "updated_at": "2026-11-29T22:39:50+00:00",
+  "records": [
+    {
+      "evidence_id": "398a479e261c",
+      "source_type": "recording",
+      "source_id": "20261023T061350-2b2d1c27",
+      "excerpt": "Remember, the discount factor controls how much future rewards matter.",
+      "start": 6.52,
+      "end": 19.48,
+      "recorded_at": "2026-10-23T06:13:50+00:00",
+      "retrieved_at": "2026-11-29T22:39:50+00:00"
+    }
+  ],
+  "candidates": [
+    {
+      "evidence_id": "398a479e261c",
+      "source_type": "recording",
+      "source_id": "20261023T061350-2b2d1c27",
+      "excerpt": "Remember, the discount factor controls how much future rewards matter.",
+      "start": 6.52,
+      "end": 19.48,
+      "recorded_at": "2026-10-23T06:13:50+00:00",
+      "retrieved_at": "2026-11-29T22:33:30+00:00",
+      "retrieval": {
+        "tool": "search_recordings",
+        "score": 0.904693,
+        "round": 1
+      }
+    },
+    {
+      "evidence_id": "29263c84a036",
+      "source_type": "recording",
+      "source_id": "20261023T061350-2b2d1c27",
+      "excerpt": "A value function estimates expected future reward.",
+      "start": 0.0,
+      "end": 13.04,
+      "recorded_at": "2026-10-23T06:13:50+00:00",
+      "retrieved_at": "2026-11-29T22:33:30+00:00",
+      "retrieval": {
+        "tool": "search_recordings",
+        "score": 0.184236,
+        "round": 1
+      }
+    },
+    {
+      "evidence_id": "3f8aea2ba254",
+      "source_type": "recording",
+      "source_id": "20261023T061350-2b2d1c27",
+      "excerpt": "How does exploration affect Thirding, the MMM will cover value iteration and policy iteration",
+      "start": 13.04,
+      "end": 24.4,
+      "recorded_at": "2026-10-23T06:13:50+00:00",
+      "retrieved_at": "2026-11-29T22:33:30+00:00",
+      "retrieval": {
+        "tool": "search_recordings",
+        "score": 0.080283,
+        "round": 1
+      }
+    }
+  ],
+  "dropped_candidates": 0
+}

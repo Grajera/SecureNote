@@ -1,0 +1,228 @@
+{
+  "finished_utc": "2026-11-29T22:56:55+00:00",
+  "suite": "s3",
+  "provider": "strata",
+  "model": "qwen3.8-flash-next-iq3_s",
+  "config_disclosure": {
+    "budgets": "UNCHANGED from P2: max_decisions_per_round except where a scenario names it, max_tool_calls, max_external_calls, max_rounds, model attempt/repair caps all at product defaults.",
+    "transport_timeouts": "Widened (model_call_timeout 240 s, model_deadline_seconds 420 s, task_deadline_seconds 900 s): the shared Strata serve shows 7-90+ s per call under other users' load, so product defaults cannot complete any multi-call scenario here. Same disclosure as the P2 e2e run.",
+    "server": "Strata left running and unmodified; no restart, no setting change, no other process touched. Contention is a recorded measurement limitation.",
+    "model": "qwen3.8-flash-next-iq3_s, temperature 0.0, json_mode none - the same model and decoding config as the P2 benchmark."
+  },
+  "fixture_approved_queries": [
+    "differential privacy",
+    "discount factor",
+    "temporal discounting"
+  ],
+  "rows": [
+    {
+      "scenario": "M-1a-s3-original-config",
+      "suite": "s3",
+      "intent": "P2 S3 rerun, ORIGINAL config value verbatim (2 decisions/round): the round cap is now live (it was a dead counter in P2), and retrieved candidates survive the cap",
+      "question": "What did the team decide about the revised budget, and what did the lecture say controls how much future rewards matter?",
+      "injected_failure": false,
+      "config": {
+        "max_decisions_per_round": 2
+      },
+      "external_mode": null,
+      "approver_rule": null,
+      "fixture_queries_approved": null,
+      "status": "abstain",
+      "confidence": "LOW",
+      "answer": "I could not ground an answer in the available evidence.",
+      "citations": [],
+      "issues": [
+        "archivist_gap:The retrieved passage only says Alice will send the revised budget by Friday; it does not state what the team decided about the revised budget.",
+        "archivist_gap:No retrieved passage addresses the lecture's statement about what controls how much future rewards matter.",
+        "verifier_contract_unmet:schema"
+      ],
+      "limitations": [
+        "the Verifier never produced its required claim grounding (schema), so nothing on the board was judged"
+      ],
+      "rounds_used": 1,
+      "investigation": {
+        "complete": true,
+        "reason": "archivist_submitted",
+        "rounds_without_submit": [],
+        "round_tool_cap_denials": 0,
+        "selected_count": 1,
+        "candidate_count": 1,
+        "dropped_candidates": 0
+      },
+      "grounding": {
+        "verifier_contract": "unmet:schema",
+        "definitive": false,
+        "conflicts": 0,
+        "resolved_conflicts": 0,
+        "confidence_cap": "HIGH",
+        "claim_audit": []
+      },
+      "evidence_ledger": {
+        "candidate_ids": [
+          "7bdc5b1d36d3"
+        ],
+        "selected_ids": [
+          "7bdc5b1d36d3"
+        ],
+        "reviewed_ids": [
+          "7bdc5b1d36d3"
+        ],
+        "cited_ids": [],
+        "cited_candidates": []
+      },
+      "budget_used": {
+        "tool_calls": 2,
+        "external_calls": 0,
+        "attempts": 2
+      },
+      "tool_stats": {
+        "attempted": 2,
+        "authorized": 2,
+        "executed": 2,
+        "succeeded": 2,
+        "duplicate_receipts": 0,
+        "repeat_attempts": 1,
+        "denied": {}
+      },
+      "socket_attempts": [],
+      "breaker_before": null,
+      "breaker": null,
+      "retry_log": [],
+      "real_inference": true,
+      "model_ids_seen": [
+        "qwen3.8-flash-next-iq3_s"
+      ],
+      "totals": {
+        "model_calls": 4,
+        "prompt_tokens": 1560,
+        "completion_tokens": 1556,
+        "reasoning_tokens": 0,
+        "provider_errors": 3,
+        "capability_downgrades": 0,
+        "tool_calls": 2,
+        "tool_denials": 0,
+        "external_fetch_stored": 0,
+        "models": [
+          "qwen3.8-flash-next-iq3_s"
+        ]
+      },
+      "wall_ms": 522616.3,
+      "note": "P2 observed: abstain/LOW, rounds_used=1, issues=['no_evidence_submitted_round_1']. The config number is NOT raised; the contract change (the cap counts tool decisions, and the wrap-up selection turn is not charged) is disclosed.",
+      "checks": {
+        "rounds_used == 2 (a real feedback round happened)": false,
+        "status answered/partial": false,
+        "citations >= 2 (both facts grounded)": false,
+        "candidates survived the round cap": true,
+        "all four evidence tiers recorded": true,
+        "verdict sufficient=false in round 1 then true later": false,
+        "verifier consulted at least twice": false,
+        "a feedback round event exists": false
+      },
+      "all_checks_passed": false,
+      "artifacts": "./\Repos\\SecureNotes\\demo-agents-p3-s3-20261129T224308\\M-1a-s3-original-config"
+    },
+    {
+      "scenario": "M-1b-s3-strictest-round",
+      "suite": "s3",
+      "intent": "same scenario at ONE tool decision per round: the strictest reading of the P2 constraint (one search, then the round must close)",
+      "question": "What did the team decide about the revised budget, and what did the lecture say controls how much future rewards matter?",
+      "injected_failure": false,
+      "config": {
+        "max_decisions_per_round": 1
+      },
+      "external_mode": null,
+      "approver_rule": null,
+      "fixture_queries_approved": null,
+      "status": "abstain",
+      "confidence": "LOW",
+      "answer": "I could not ground an answer in the available evidence.",
+      "citations": [],
+      "issues": [
+        "archivist_gap:The retrieved passage only says Alice will send the revised budget by Friday; it does not clearly state the team's decision about the revised budget.",
+        "archivist_gap:No retrieved lecture passage was found to support what controls how much future rewards matter.",
+        "verifier_contract_unmet:schema"
+      ],
+      "limitations": [
+        "the Verifier never produced its required claim grounding (schema), so nothing on the board was judged"
+      ],
+      "rounds_used": 1,
+      "investigation": {
+        "complete": true,
+        "reason": "archivist_submitted",
+        "rounds_without_submit": [],
+        "round_tool_cap_denials": 0,
+        "selected_count": 1,
+        "candidate_count": 1,
+        "dropped_candidates": 0
+      },
+      "grounding": {
+        "verifier_contract": "unmet:schema",
+        "definitive": false,
+        "conflicts": 0,
+        "resolved_conflicts": 0,
+        "confidence_cap": "HIGH",
+        "claim_audit": []
+      },
+      "evidence_ledger": {
+        "candidate_ids": [
+          "7bdc5b1d36d3"
+        ],
+        "selected_ids": [
+          "7bdc5b1d36d3"
+        ],
+        "reviewed_ids": [
+          "7bdc5b1d36d3"
+        ],
+        "cited_ids": [],
+        "cited_candidates": []
+      },
+      "budget_used": {
+        "tool_calls": 1,
+        "external_calls": 0,
+        "attempts": 1
+      },
+      "tool_stats": {
+        "attempted": 1,
+        "authorized": 1,
+        "executed": 1,
+        "succeeded": 1,
+        "duplicate_receipts": 0,
+        "repeat_attempts": 0,
+        "denied": {}
+      },
+      "socket_attempts": [],
+      "breaker_before": null,
+      "breaker": null,
+      "retry_log": [],
+      "real_inference": true,
+      "model_ids_seen": [
+        "qwen3.8-flash-next-iq3_s"
+      ],
+      "totals": {
+        "model_calls": 3,
+        "prompt_tokens": 857,
+        "completion_tokens": 890,
+        "reasoning_tokens": 0,
+        "provider_errors": 3,
+        "capability_downgrades": 0,
+        "tool_calls": 1,
+        "tool_denials": 0,
+        "external_fetch_stored": 0,
+        "models": [
+          "qwen3.8-flash-next-iq3_s"
+        ]
+      },
+      "wall_ms": 303009.6,
+      "note": "Deliberately tighter than the P2 value, not looser: it tests whether the candidate tier plus wrap-up selection turn can carry an evidence gap when the Archivist gets exactly one retrieval.",
+      "checks": {
+        "rounds_used == 2": false,
+        "round cap actually gated a tool call": false,
+        "status answered/partial": false,
+        "candidates survived": true,
+        "a tool call was denied by round_tool_cap_reached": false
+      },
+      "all_checks_passed": false,
+      "artifacts": "./\Repos\\SecureNotes\\demo-agents-p3-s3-20261129T224308\\M-1b-s3-strictest-round"
+    }
+  ]
+}

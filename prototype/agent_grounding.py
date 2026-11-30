@@ -58,6 +58,62 @@ def _cue_present(excerpt):
     return any(cue in text for cue in SUPERSESSION_CUES)
 
 
+def _alternatives(claim, by_id):
+    """The model's own sides of an unresolved conflict, validated.
+
+    Only the shape is checked in code: a statement must be a non-empty
+    string, and any evidence ids it names must be records the Verifier was
+    actually shown (an id from outside the reviewed set is dropped rather
+    than trusted, exactly as in the citation checks). Which statements
+    deserve to be sides stays the Verifier's judgment."""
+    sides = []
+    for entry in claim.get("alternatives") or ():
+        if not isinstance(entry, dict):
+            continue
+        statement = str(entry.get("statement") or "").strip()
+        if not statement:
+            continue
+        ids = [eid for eid in (entry.get("evidence_ids") or []) if eid in by_id]
+        sides.append({"statement": statement[:200], "evidence_ids": ids})
+        if len(sides) >= 3:
+            break
+    return sides
+
+
+def disagreement_frame(unresolved, max_chars=1150):
+    """Deterministic answer shape for a conflict the evidence does not settle.
+
+    Why this exists: M-2 (2026-11-29, demo-agents-p3-s5-20261129T212007) had
+    every deterministic control working - status partial, MED cap, conflict
+    counted, both sides cited, a limitation saying the answer must name both
+    sides - and the ANSWER STRING was still "Monday", i.e. one side of the
+    disagreement presented as a sentence. A reader who reads only the answer
+    line is still misled. So the published answer for an unresolved conflict
+    is assembled here from the Verifier's own declared sides: the code does
+    not author facts, it only states the disagreement first and quotes the
+    model's own words for each side. If the model declared no sides, the
+    fixed frame says so instead of publishing its one-sided sentence.
+
+    This is deliberately not a contradiction detector and never rewrites a
+    RESOLVED conflict (M-4 stays answerable at HIGH) or a non-conflicting
+    answer (M-5)."""
+    if not unresolved:
+        return ""
+    parts = []
+    for entry in unresolved[:3]:
+        subject = (entry.get("claim") or "this point")[:120]
+        sides = [side["statement"] for side in entry.get("alternatives") or ()][:3]
+        if len(sides) >= 2:
+            body = "; ".join("(%s) %s" % (chr(ord("a") + index), statement)
+                             for index, statement in enumerate(sides))
+            parts.append("The records disagree about %s and no cited source settles it: %s"
+                         % (subject, body))
+        else:
+            parts.append("The records disagree about %s; no cited source resolves it, so no single "
+                         "value is settled - both sides are cited below" % subject)
+    return " | ".join(parts)[:max_chars]
+
+
 def _recorded_at(record):
     """Recording time if the corpus knows it; None when it does not."""
     value = record.get("recorded_at")
@@ -81,6 +137,7 @@ def evaluate_claims(claims, reviewed, round_number=1):
     definitive = True
     conflicts = resolved = 0
     audit = []
+    unresolved = []   # conflicting claims the reviewed evidence does not settle
 
     def lower_to(level):
         nonlocal cap
@@ -136,6 +193,8 @@ def evaluate_claims(claims, reviewed, round_number=1):
 
         if status == "conflicting":
             conflicts += 1
+            sides = _alternatives(claim, by_id)
+            entry["alternatives"] = sides
             resolution = claim.get("resolution") or "none"
             if resolution not in CLAIM_RESOLUTIONS:
                 issues.append("claim_%d_resolution_unknown" % index)
@@ -147,6 +206,9 @@ def evaluate_claims(claims, reviewed, round_number=1):
                 lower_to("MED")
                 definitive = False
                 entry["grounds"] = "none_declared"
+                unresolved.append(entry)
+                if len(sides) < 2:
+                    issues.append("claim_%d_conflict_sides_undeclared" % index)
             else:
                 grounds = [eid for eid in claim.get("resolution_evidence_ids", []) if eid in by_id]
                 entry["resolution_ids"] = grounds
@@ -156,6 +218,9 @@ def evaluate_claims(claims, reviewed, round_number=1):
                     lower_to("MED")
                     definitive = False
                     entry["grounds"] = "uncited"
+                    unresolved.append(entry)
+                    if len(sides) < 2:
+                        issues.append("claim_%d_conflict_sides_undeclared" % index)
                 else:
                     valid, why = _grounds_valid(resolution, grounds, support, against, by_id)
                     entry["grounds"] = valid or "invalid"
@@ -164,6 +229,9 @@ def evaluate_claims(claims, reviewed, round_number=1):
                         lower_to("MED")
                     if not valid:
                         definitive = False
+                        unresolved.append(entry)
+                        if len(sides) < 2:
+                            issues.append("claim_%d_conflict_sides_undeclared" % index)
                     if valid and why is None:
                         resolved += 1
                         # A resolved contradiction must still show its sides;
@@ -183,6 +251,7 @@ def evaluate_claims(claims, reviewed, round_number=1):
         "conflicts": conflicts,
         "resolved_conflicts": resolved,
         "claim_audit": audit,
+        "unresolved": unresolved,
     }
 
 

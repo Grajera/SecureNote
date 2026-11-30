@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "task_id": "29de6a6319ce",
+  "status": "answered",
+  "answer": "Alice will send the revised budget by Friday.",
+  "confidence": "HIGH",
+  "citations": [
+    "7bdc5b1d36d3"
+  ],
+  "issues": [],
+  "rounds_used": 1,
+  "budget_used": {
+    "tool_calls": 1,
+    "external_calls": 0,
+    "attempts": 1
+  },
+  "tool_stats": {
+    "attempted": 1,
+    "authorized": 1,
+    "executed": 1,
+    "succeeded": 1,
+    "duplicate_receipts": 0,
+    "repeat_attempts": 0,
+    "denied": {}
+  },
+  "model": {
+    "provider": "openai-compatible",
+    "real_inference": true
+  },
+  "evidence_count": 1,
+  "generated_at": "2026-11-29T16:25:48+00:00"
+}

@@ -1,0 +1,79 @@
+{
+  "schema_version": "1.1",
+  "task_id": "a837e4eea061",
+  "status": "answered",
+  "answer": "Alice will send the revised budget by Friday.",
+  "confidence": "HIGH",
+  "citations": [
+    "7bdc5b1d36d3"
+  ],
+  "issues": [],
+  "limitations": [],
+  "rounds_used": 1,
+  "budget_used": {
+    "tool_calls": 2,
+    "external_calls": 0,
+    "attempts": 2
+  },
+  "tool_stats": {
+    "attempted": 2,
+    "authorized": 2,
+    "executed": 2,
+    "succeeded": 2,
+    "duplicate_receipts": 0,
+    "repeat_attempts": 0,
+    "denied": {}
+  },
+  "model": {
+    "provider": "openai-compatible",
+    "real_inference": true
+  },
+  "evidence_count": 1,
+  "investigation": {
+    "complete": true,
+    "reason": "archivist_submitted",
+    "rounds_without_submit": [],
+    "round_tool_cap_denials": 0,
+    "selected_count": 1,
+    "candidate_count": 1,
+    "dropped_candidates": 0
+  },
+  "evidence_ledger": {
+    "candidate_ids": [
+      "7bdc5b1d36d3"
+    ],
+    "selected_ids": [
+      "7bdc5b1d36d3"
+    ],
+    "reviewed_ids": [
+      "7bdc5b1d36d3"
+    ],
+    "cited_ids": [
+      "7bdc5b1d36d3"
+    ],
+    "cited_candidates": [
+      "7bdc5b1d36d3"
+    ]
+  },
+  "grounding": {
+    "verifier_contract": "ok",
+    "definitive": true,
+    "conflicts": 0,
+    "resolved_conflicts": 0,
+    "confidence_cap": "HIGH",
+    "claim_audit": [
+      {
+        "claim": "Alice will send the revised budget by Friday.",
+        "status": "supported",
+        "support_ids": [
+          "7bdc5b1d36d3"
+        ],
+        "contradicting_ids": [],
+        "resolution": "none",
+        "resolution_ids": [],
+        "grounds": "not_required"
+      }
+    ]
+  },
+  "generated_at": "2026-11-29T23:41:51+00:00"
+}

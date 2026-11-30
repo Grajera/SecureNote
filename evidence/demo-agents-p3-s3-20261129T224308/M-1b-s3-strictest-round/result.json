@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.1",
+  "task_id": "f48ae5d3627f",
+  "status": "abstain",
+  "answer": "I could not ground an answer in the available evidence.",
+  "confidence": "LOW",
+  "citations": [],
+  "issues": [
+    "archivist_gap:The retrieved passage only says Alice will send the revised budget by Friday; it does not clearly state the team's decision about the revised budget.",
+    "archivist_gap:No retrieved lecture passage was found to support what controls how much future rewards matter.",
+    "verifier_contract_unmet:schema"
+  ],
+  "limitations": [
+    "the Verifier never produced its required claim grounding (schema), so nothing on the board was judged"
+  ],
+  "rounds_used": 1,
+  "budget_used": {
+    "tool_calls": 1,
+    "external_calls": 0,
+    "attempts": 1
+  },
+  "tool_stats": {
+    "attempted": 1,
+    "authorized": 1,
+    "executed": 1,
+    "succeeded": 1,
+    "duplicate_receipts": 0,
+    "repeat_attempts": 0,
+    "denied": {}
+  },
+  "model": {
+    "provider": "openai-compatible",
+    "real_inference": true
+  },
+  "evidence_count": 1,
+  "investigation": {
+    "complete": true,
+    "reason": "archivist_submitted",
+    "rounds_without_submit": [],
+    "round_tool_cap_denials": 0,
+    "selected_count": 1,
+    "candidate_count": 1,
+    "dropped_candidates": 0
+  },
+  "evidence_ledger": {
+    "candidate_ids": [
+      "7bdc5b1d36d3"
+    ],
+    "selected_ids": [
+      "7bdc5b1d36d3"
+    ],
+    "reviewed_ids": [
+      "7bdc5b1d36d3"
+    ],
+    "cited_ids": [],
+    "cited_candidates": []
+  },
+  "grounding": {
+    "verifier_contract": "unmet:schema",
+    "definitive": false,
+    "conflicts": 0,
+    "resolved_conflicts": 0,
+    "confidence_cap": "HIGH",
+    "claim_audit": []
+  },
+  "generated_at": "2026-11-29T22:56:54+00:00"
+}

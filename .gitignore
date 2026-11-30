@@ -15,6 +15,8 @@ tmp/
 
 demo-assignment-*/
 demo-agents-*/
+demo-pa3-*/
+
 
 # Claude suite docs — local working memory, not part of the deliverable
 /CLAUDE.md
@@ -22,3 +24,13 @@ demo-agents-*/
 /TASKS.md
 /docs/DESIGN.md
 eval-results/
+# ...but the EXPORTED copies under evidence/ are part of the deliverable and
+# must not be swallowed by the rules above. A directory excluded by a bare
+# `name*/` rule is excluded at every depth, and once a directory is out,
+# everything inside it is out without a word said: that is how 295 exported
+# evidence artifacts came within one commit of shipping nothing. Verified with
+# `git check-ignore -v` and `git add -An evidence/` after this block.
+!evidence/
+!evidence/demo-pa3-*/
+!evidence/demo-agents-*/
+!evidence/eval-results/

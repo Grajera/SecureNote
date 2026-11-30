@@ -126,6 +126,41 @@ CLAIM_SCHEMA = {
             "type": "array", "maxItems": 4,
             "items": {"type": "string", "pattern": HEX12},
         },
+        # The sides of an UNRESOLVED conflict, in the model's own words
+        # (PA3 P3, added after M-2: the deterministic policy correctly
+        # refused to treat the conflict as settled and capped confidence, yet
+        # the published answer string was still one-sided, because nothing in
+        # the contract made the model hand over both sides in a form the code
+        # could publish. This is that form: the words stay the model's, the
+        # assembly is deterministic, and a claim declared conflicting with no
+        # sides gets the fixed disagreement frame instead of the model's
+        # one-sided sentence.)
+        # No `minItems` here, deliberately. The first version required 2..3,
+        # and on the real model that turned a *prudent* reply - `"alternatives":
+        # []` on a claim that is not conflicting - into a contract violation,
+        # which burned both repair attempts and produced a total abstain with a
+        # perfectly good answer available (observed 2026-11-30 on the final
+        # tree: M-5b and M-1d both died as `verifier_contract_unmet:schema`,
+        # 2-3 schema rejections each, while the evidence on the board was
+        # sufficient). A schema rejection costs the whole Verdict, so a field
+        # that only *decorates* a claim must never be able to void it. The
+        # "an unresolved conflict needs both sides" rule lives in
+        # agent_grounding.evaluate_claims instead, where violating it reframes
+        # the answer instead of destroying it.
+        "alternatives": {
+            "type": "array", "maxItems": 3,
+            "items": {
+                "type": "object", "additionalProperties": False,
+                "required": ["statement"],
+                "properties": {
+                    "statement": {"type": "string", "minLength": 1, "maxLength": 200},
+                    "evidence_ids": {
+                        "type": "array", "maxItems": 3,
+                        "items": {"type": "string", "pattern": HEX12},
+                    },
+                },
+            },
+        },
     },
 }
 

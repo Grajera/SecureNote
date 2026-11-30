@@ -1,0 +1,105 @@
+{
+  "schema_version": "1.1",
+  "task_id": "c466cecdf647",
+  "status": "partial",
+  "answer": "Monday",
+  "confidence": "MED",
+  "citations": [
+    "533b3bcf5e59",
+    "7bdc5b1d36d3"
+  ],
+  "issues": [
+    "claim_0_reclassified_conflicting",
+    "claim_0_supersession_time_unverified",
+    "claim_1_unsupported"
+  ],
+  "limitations": [
+    "a claim was left conflicting or unsupported: no single value is presented as settled for it",
+    "records disagree and no cited source resolves it: the answer must name both sides"
+  ],
+  "rounds_used": 1,
+  "budget_used": {
+    "tool_calls": 1,
+    "external_calls": 0,
+    "attempts": 1
+  },
+  "tool_stats": {
+    "attempted": 1,
+    "authorized": 1,
+    "executed": 1,
+    "succeeded": 1,
+    "duplicate_receipts": 0,
+    "repeat_attempts": 0,
+    "denied": {}
+  },
+  "model": {
+    "provider": "openai-compatible",
+    "real_inference": true
+  },
+  "evidence_count": 1,
+  "investigation": {
+    "complete": true,
+    "reason": "archivist_submitted",
+    "rounds_without_submit": [],
+    "round_tool_cap_denials": 0,
+    "selected_count": 1,
+    "candidate_count": 2,
+    "dropped_candidates": 0
+  },
+  "evidence_ledger": {
+    "candidate_ids": [
+      "533b3bcf5e59",
+      "7bdc5b1d36d3"
+    ],
+    "selected_ids": [
+      "533b3bcf5e59"
+    ],
+    "reviewed_ids": [
+      "533b3bcf5e59",
+      "7bdc5b1d36d3"
+    ],
+    "cited_ids": [
+      "533b3bcf5e59",
+      "7bdc5b1d36d3"
+    ],
+    "cited_candidates": [
+      "533b3bcf5e59",
+      "7bdc5b1d36d3"
+    ]
+  },
+  "grounding": {
+    "verifier_contract": "ok",
+    "definitive": false,
+    "conflicts": 1,
+    "resolved_conflicts": 0,
+    "confidence_cap": "MED",
+    "claim_audit": [
+      {
+        "claim": "Alice's revised budget will arrive Monday, not Friday.",
+        "status": "conflicting",
+        "support_ids": [
+          "533b3bcf5e59"
+        ],
+        "contradicting_ids": [
+          "7bdc5b1d36d3"
+        ],
+        "resolution": "explicit_supersession",
+        "resolution_ids": [
+          "533b3bcf5e59"
+        ],
+        "grounds": "invalid",
+        "reclassified": true
+      },
+      {
+        "claim": "Alice will send the revised budget by Monday.",
+        "status": "unsupported",
+        "support_ids": [],
+        "contradicting_ids": [],
+        "resolution": "none",
+        "resolution_ids": [],
+        "grounds": "claim_not_defensible"
+      }
+    ]
+  },
+  "generated_at": "2026-11-29T21:27:04+00:00"
+}

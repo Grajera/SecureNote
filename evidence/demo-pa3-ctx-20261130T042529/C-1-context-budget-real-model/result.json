@@ -1,0 +1,203 @@
+{
+  "schema_version": "1.1",
+  "task_id": "4ce24cbd8fe7",
+  "status": "abstain",
+  "answer": "I could not ground an answer in the available evidence.",
+  "confidence": "LOW",
+  "citations": [],
+  "issues": [
+    "archivist_gap:Outside reference evidence from fetch_web lacks source_id/start/end values, so the web passage about 'Discounting' cannot be cited as selectable evidence.",
+    "verifier_contract_unmet:schema"
+  ],
+  "limitations": [
+    "the Verifier never produced its required claim grounding (schema), so nothing on the board was judged"
+  ],
+  "rounds_used": 1,
+  "budget_used": {
+    "tool_calls": 4,
+    "external_calls": 1,
+    "attempts": 4
+  },
+  "tool_stats": {
+    "attempted": 4,
+    "authorized": 4,
+    "executed": 4,
+    "succeeded": 4,
+    "duplicate_receipts": 0,
+    "repeat_attempts": 0,
+    "denied": {}
+  },
+  "model": {
+    "provider": "openai-compatible",
+    "real_inference": true
+  },
+  "evidence_count": 2,
+  "investigation": {
+    "complete": true,
+    "reason": "archivist_submitted",
+    "rounds_without_submit": [],
+    "round_tool_cap_denials": 0,
+    "selected_count": 2,
+    "candidate_count": 5,
+    "dropped_candidates": 0
+  },
+  "evidence_ledger": {
+    "candidate_ids": [
+      "046de128cb41",
+      "29263c84a036",
+      "398a479e261c",
+      "3f8aea2ba254",
+      "9bd8dae2a67a"
+    ],
+    "selected_ids": [
+      "398a479e261c",
+      "ddc93ff1c98c"
+    ],
+    "reviewed_ids": [
+      "046de128cb41",
+      "29263c84a036",
+      "398a479e261c",
+      "3f8aea2ba254",
+      "9bd8dae2a67a",
+      "ddc93ff1c98c"
+    ],
+    "cited_ids": [],
+    "cited_candidates": []
+  },
+  "context": {
+    "budget": {
+      "enabled": true,
+      "max_prompt_tokens": 2000,
+      "target_prompt_tokens": 1300,
+      "observation_char_cap": 1800,
+      "observation_char_tiers": [
+        600,
+        200
+      ],
+      "excerpt_char_tiers": [
+        400,
+        120
+      ],
+      "max_observations": 12
+    },
+    "decisions": [
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 437,
+        "before_compression": 437,
+        "actual_prompt_tokens": 364,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 678,
+        "before_compression": 678,
+        "actual_prompt_tokens": 687,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 991,
+        "before_compression": 991,
+        "actual_prompt_tokens": 1034,
+        "over_budget": false,
+        "actions": [],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 1112,
+        "before_compression": 1499,
+        "actual_prompt_tokens": 991,
+        "over_budget": false,
+        "actions": [
+          "truncate:observation 0 (list_recordings) to 600 chars",
+          "truncate:observation 0 (list_recordings) to 200 chars",
+          "digest:observation 0 (list_recordings)",
+          "truncate:observation 1 (search_recordings) to 600 chars",
+          "truncate:observation 1 (search_recordings) to 200 chars"
+        ],
+        "observations_dropped": 1,
+        "observations_truncated": 4,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "archivist_turn",
+        "estimated_prompt_tokens": 1231,
+        "before_compression": 1985,
+        "actual_prompt_tokens": 1283,
+        "over_budget": false,
+        "actions": [
+          "truncate:observation 0 (list_recordings) to 600 chars",
+          "truncate:observation 0 (list_recordings) to 200 chars",
+          "digest:observation 0 (list_recordings)",
+          "truncate:observation 1 (search_recordings) to 600 chars",
+          "truncate:observation 1 (search_recordings) to 200 chars",
+          "digest:observation 1 (search_recordings)",
+          "truncate:observation 2 (fetch_web) to 600 chars"
+        ],
+        "observations_dropped": 2,
+        "observations_truncated": 5,
+        "candidates_dropped": [],
+        "excerpts_truncated": 0
+      },
+      {
+        "stage": "verifier_pass",
+        "estimated_prompt_tokens": 1263,
+        "before_compression": 2321,
+        "actual_prompt_tokens": null,
+        "over_budget": false,
+        "actions": [
+          "omit:candidate 3f8aea2ba254",
+          "omit:candidate 9bd8dae2a67a",
+          "omit:candidate 046de128cb41",
+          "omit:candidate 29263c84a036",
+          "omit:candidate 398a479e261c",
+          "truncate:excerpt ddc93ff1c98c to 400 chars"
+        ],
+        "observations_dropped": 0,
+        "observations_truncated": 0,
+        "candidates_dropped": [
+          "3f8aea2ba254",
+          "9bd8dae2a67a",
+          "046de128cb41",
+          "29263c84a036",
+          "398a479e261c"
+        ],
+        "excerpts_truncated": 1
+      }
+    ],
+    "refused_stages": [],
+    "calibration": {
+      "pairs": 5,
+      "estimate_total": 4449,
+      "actual_total": 4359,
+      "ratio_est_to_actual": 1.021,
+      "conservative": false,
+      "underestimated_cases": 3
+    }
+  },
+  "grounding": {
+    "verifier_contract": "unmet:schema",
+    "definitive": false,
+    "conflicts": 0,
+    "resolved_conflicts": 0,
+    "confidence_cap": "HIGH",
+    "claim_audit": []
+  },
+  "generated_at": "2026-11-30T05:12:02+00:00"
+}

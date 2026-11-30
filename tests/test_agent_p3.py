@@ -1277,13 +1277,49 @@ class VerdictRequestContractTests(OrchestratorTestCase):
         # the contract violation is visible as a rejected first attempt that
         # the bounded repair loop then recovered from (attempt/repairs are
         # recorded on the model-call events, repairs also in result meta)
-        self.assertTrue([event for event in events
+        schema_events = [event for event in events
                          if event.get("stage") == "verifier_pass"
                          and event.get("event") == "provider_error"
-                         and event.get("kind") == "schema"], events)
+                         and event.get("kind") == "schema"]
+        self.assertTrue(schema_events, events)
+        # the trace must say WHICH path was rejected, not only "schema": on
+        # 2026-11-30 two real-model runs failed this way and the cause (one
+        # over-strict optional field) was invisible in the artifacts
+        self.assertTrue([event for event in schema_events if event.get("field")],
+                        "a schema rejection must name the offending schema path")
+        for event in schema_events:
+            if event.get("field"):
+                self.assertRegex(event["field"], r"^[A-Za-z0-9_.\[\]]{1,120}$")
         passes = [event for event in events
                   if event.get("stage") == "verifier_pass" and event.get("event") == "ok"]
         self.assertGreaterEqual(passes[0].get("attempt", 0), 2)
+
+    def test_a_wrongly_typed_field_names_its_path_in_the_trace(self):
+        """The path hint must cover ordinary field failures, not only a missing
+        conditional key.
+
+        Observed 2026-11-30: the C-1 context-budget run recorded two
+        `kind=schema` failures with **no** `field`, because the extractor was
+        anchored on the root label `value` while the providers validate under
+        the label `response` (`validate(data, schema, "response")`). The one
+        scenario where the hint mattered most was the one it failed to help."""
+        bad = self.insufficient(request={"queries": ["revised budget"], "reasons": ["gap"]})
+        bad["claims"] = [{"claim": "a claim about the budget", "status": "probably"}]
+        out = self.run_scenario([
+            ROUTE,
+            search_tool("budget", "business"),
+            submit_tool([self.ref("business", 0.0, 5.0)]),
+            bad, bad, bad, bad,
+        ])
+        events = [event for event in trace_events(out["directory"]) if event.get("kind") == "schema"]
+        self.assertTrue(events)
+        self.assertTrue([event for event in events if event.get("field") == "claims[0].status"],
+                        events)
+        result = out["result"]
+        self.assertEqual(result["status"], "abstain")
+        self.assertIn("verifier_contract_unmet:schema", result["issues"])
+        blob = json.dumps(events)
+        self.assertNotIn("probably", blob, "the offending VALUE must not reach the trace")
 
     def test_a_verdict_that_never_complies_fails_closed(self):
         bad = self.insufficient()
@@ -1523,7 +1559,7 @@ class ExternalHostVisibilityTests(OrchestratorTestCase):
     def registry(self, *, hosts=("en.wikipedia.org",), policy_hosts=("en.wikipedia.org",)):
         directory = Path(self.temp.name) / "hosts"
         directory.mkdir(parents=True, exist_ok=True)
-        adapter = ek.WikipediaKnowledge(transport=FakeTransport(
+        adapter = ek.WikipediaKnowledge(hosts=hosts, transport=FakeTransport(
             FakeTransport.json_reply(FakeTransport.search_payload(("Differential privacy",)))))
         orchestrator = AgentOrchestrator(
             ScriptedModelProvider([]), corpus(), state_root=self.state,
@@ -1566,3 +1602,35 @@ class ExternalHostVisibilityTests(OrchestratorTestCase):
         registry, _ = self.registry(hosts=("en.wikipedia.org",), policy_hosts=())
         spec = registry.specs["fetch_web"]
         self.assertNotIn("enum", spec.arguments["properties"]["host"])
+
+    def test_non_overlapping_allow_lists_offer_nothing_and_never_execute(self):
+        """Finding F-5 (2026-11-29, from the F-1 injection in
+        tools/run_pa3_experiments.py): the adapter allow-list and the policy
+        allow-list did not overlap, so NO destination was reachable — yet the
+        schema still advertised `host: en.wikipedia.org` and the model was told
+        the tool was available while every call died with `host_denied`. The
+        reachable set is now the strict intersection when both gates declare
+        hosts, which for a disjoint pair is empty."""
+        directory = Path(self.temp.name) / "hosts-disjoint"
+        directory.mkdir(parents=True, exist_ok=True)
+        transport = FakeTransport(FakeTransport.json_reply(
+            FakeTransport.search_payload(("Differential privacy",))))
+        adapter = ek.WikipediaKnowledge(hosts=("de.wikipedia.org",), transport=transport)
+        orchestrator = AgentOrchestrator(
+            ScriptedModelProvider([]), corpus(), state_root=self.state,
+            outbound_policy=OutboundPolicy(enabled=True, hosts=("en.wikipedia.org",),
+                                           approver=lambda host, query: True),
+            external_handler=adapter)
+        registry = orchestrator._registry(Trace(directory, False), TaskBudget(), directory,
+                                          EvidenceBoard(directory, "a" * 12))
+        spec = registry.specs["fetch_web"]
+        self.assertNotIn("enum", spec.arguments["properties"]["host"],
+                         "nothing is reachable, so no destination may be offered")
+        dispatcher = registry.dispatcher("archivist", "a" * 12, TaskBudget())
+        outcome = dispatcher.call("fetch_web", {"query": "differential privacy",
+                                                "host": "en.wikipedia.org"})
+        self.assertEqual(outcome["error"], "host_denied")
+        self.assertEqual(transport.calls, [], "a refused destination opens no socket")
+        self.assertEqual(adapter.retry.attempt_log, [], "a permanent code is never retried")
+        self.assertEqual(adapter.breaker.status()["state"], "closed",
+                         "a configuration fault is not an outage")

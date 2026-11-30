@@ -18,9 +18,32 @@ round limit, and final publication.
 import re
 import time
 
+from .agent_context import (ContextBudget, calibrate, fit_evidence_view,
+                            fit_observations)
 from .agent_llm import ProviderError
 from .agent_messages import CLAIM_SCHEMA, EVIDENCE_REF
 from .schemas import SchemaError
+
+class Prompt(tuple):
+    """(system, user) with a `.meta` attribute attached.
+
+    A 2-tuple subclass on purpose: every existing `system, user = ...` call
+    site (the benchmark harness, tests) keeps unpacking two values, while the
+    context report — what the budget fitter did to build this exact prompt —
+    travels with it. See prototype/agent_context.py."""
+
+    def __new__(cls, system, user, meta=None):
+        prompt = super().__new__(cls, (system, user))
+        prompt.meta = meta or {}
+        return prompt
+
+    @property
+    def system(self):
+        return self[0]
+
+    @property
+    def user(self):
+        return self[1]
 
 # Bounded model-call controller defaults (overridable per orchestrator config
 # or per benchmark case). The reasoning model observed on this machine can
@@ -151,16 +174,22 @@ VERIFIER_SYSTEM = (
     "You are the Verifier agent. You may not call any tool; you judge ONLY the "
     "evidence below, which arrives in two tiers: \"selected\" (vetted by the "
     "Archivist) and \"candidate\" (retrieved but not selected - judge its "
-    "relevance yourself). Reply with JSON: "
+    "relevance yourself). Anything the prompt says was omitted to fit the "
+    "context budget was NOT shown to you: never cite it. Reply with JSON: "
     '{{"sufficient":true|false,"confidence":"HIGH|MED|LOW","answer":"...",'
     '"claims":[{"claim":"...","status":"supported|contradicted|conflicting|'
     'unsupported","evidence_ids":[...],"contradicting_evidence_ids":[...],'
     '"resolution":"none|explicit_supersession|later_statement_supersedes|'
     'scope_or_definition_difference|independent_alternatives|other",'
-    '"resolution_evidence_ids":[...]}], "citations":["<evidence_id>",...],'
+    '"resolution_evidence_ids":[...],"alternatives":[{"statement":"...",'
+    '"evidence_ids":[...]}]}], "citations":["<evidence_id>",...],'
     '"issues":[...]}. One claim per assertion your answer makes. If records '
     "say incompatible things about the same fact, set that claim conflicting "
-    "and put BOTH sides in the id lists. Do NOT assume a later recording "
+    "and put BOTH sides in the id lists. When you mark a claim conflicting "
+    "WITHOUT resolving it, also fill \"alternatives\": one entry per side, "
+    "each stating that side in your own words with the evidence_id that "
+    "carries it - an unresolved conflict with no alternatives gets published "
+    "as a stated disagreement instead of as your sentence. Do NOT assume a later recording "
     "overrides an earlier one: declare supersession only when cited evidence "
     "actually replaces another statement (it says the value was changed, "
     "corrected, moved, is no longer the case), and cite that evidence in "
@@ -203,6 +232,39 @@ def repair_reason(error):
     # only needs the path, and the bracket is noise it may start imitating
     message = re.sub(r"\[(?:then|else)\]", "", message)
     return message.strip()[:200]
+
+
+TRACE_PATH_SHAPE = re.compile(r"^[A-Za-z0-9_.\[\]]{0,120}$")
+
+
+def schema_path_hint(error):
+    """The offending schema PATH only, for a content-free trace.
+
+    `repair_reason` deliberately never reaches the trace (a key name can carry
+    user text). Losing the reason entirely is also a cost: on 2026-11-30 two
+    final-tree runs failed as `verifier_contract_unmet:schema` and the trace
+    said only `kind=schema`, so the actual cause - a field *I* had just made
+    stricter - could not be seen without rerunning the scenario by hand. The
+    path is schema vocabulary (`claims[0].alternatives`), never model text, and
+    it is checked against a path-shaped pattern before it is written, so a
+    permissive schema cannot smuggle a value into it.
+    """
+    message = " ".join(str(part) for part in getattr(error, "args", ())) or str(error)
+    # The providers validate with the root label "response"
+    # (`validate(data, schema, "response")`), so a regex anchored on `value`
+    # found nothing for exactly the failures that needed it - the C-1 context
+    # run on 2026-11-30 shows `kind=schema` with no `field`, twice, in the very
+    # scenario the hint was added for. Any root label works: what matters is the
+    # path *below* it, and the root label carries no information.
+    match = re.search(r"[A-Za-z_][A-Za-z0-9_]*((?:\.[A-Za-z0-9_]+|\[[0-9A-Za-z]+\])+)", message)
+    path = re.sub(r"\[(?:then|else)\]", "", match.group(1) if match else "").lstrip(".")
+    # a conditional violation reports the branch ("value[then] is missing
+    # request"), so the useful name is the key the branch was asking for
+    missing = re.search(r"is missing ([A-Za-z0-9_]+)", message)
+    if missing:
+        path = (path + "." if path else "") + missing.group(1)
+    path = path[:120]
+    return path if TRACE_PATH_SHAPE.fullmatch(path) else ""
 
 
 def _attempt_meta(kinds, escalations, repairs, tokens, totals, usage_seen):
@@ -281,8 +343,15 @@ def call_model(provider, system, user, schema, *, stage, trace=None, model_budge
             kinds.append(error.kind)
             last_kind = error.kind
             if trace is not None:
-                trace.event(stage, "provider_error", kind=error.kind, attempt=attempt,
-                            max_tokens=tokens, escalations=escalations, repairs=repairs)
+                fields = {"kind": error.kind, "attempt": attempt, "max_tokens": tokens,
+                          "escalations": escalations, "repairs": repairs}
+                if error.kind == "schema":
+                    # path only (see schema_path_hint): "which field" without
+                    # any chance of carrying reply text into the trace
+                    hint = schema_path_hint(error)
+                    if hint:
+                        fields["field"] = hint
+                trace.event(stage, "provider_error", **fields)
             if (error.kind in ("empty", "truncated") and escalations < int(cfg["max_escalations"])
                     and tokens < int(cfg["max_max_tokens"])):
                 tokens = min(int(cfg["max_max_tokens"]), tokens * 2)
@@ -332,12 +401,20 @@ def routing_prompt(question, external_available):
     return system, "Question: " + question
 
 
-def archivist_prompt(question, route, dispatcher, observations, remaining_calls, tools_open=True):
+def archivist_prompt(question, route, dispatcher, observations, remaining_calls, tools_open=True,
+                     context_budget=None):
     """Exactly the per-turn Archivist prompt the product builds.
 
     tools_open=False is the wrap-up turn: the round's tool-decision budget is
     spent, so the model is asked to select from what it already retrieved.
-    The choice of WHICH passages to select is still the model's."""
+    The choice of WHICH passages to select is still the model's.
+
+    Context management (PA3 §4.2, prototype/agent_context.py): the objective
+    and the tool contract are always sent in full; accumulated tool
+    observations are the droppable part, degraded oldest-first down a ladder
+    that ends in a provenance-only digest, so a long investigation stays
+    inside the prompt budget without losing the pointers the model needs to
+    select passages it found several turns ago."""
     if tools_open:
         # Signatures, not bare names: the B scenario (2026-11-29) showed the
         # model calling fetch_web four times with a shape it could not see.
@@ -346,33 +423,56 @@ def archivist_prompt(question, route, dispatcher, observations, remaining_calls,
         system = ARCHIVIST_SYSTEM.format(tools=", ".join(dispatcher.signatures()) or "(none)")
     else:
         system = ARCHIVIST_WRAPUP_SYSTEM
-    user = (
+    objective = (
         "Question: " + question + "\nRoute: " + route
         + "\nRemaining tool calls: " + str(remaining_calls if tools_open else 0)
-        + "\nTool results so far:\n" + observations_text(observations)
     )
-    return system, user
+    budget = context_budget if isinstance(context_budget, ContextBudget) else ContextBudget(
+        context_budget)
+    observations, report = fit_observations(budget, system, objective, observations)
+    report["stage"] = "archivist_turn"
+    user = objective + "\nTool results so far:\n" + observations
+    return Prompt(system, user, report)
 
 
-def verifier_prompt(question, evidence_view, round_number):
+def verifier_prompt(question, evidence_view, round_number, context_budget=None):
     """Exactly the Verifier prompt the product builds (evidence fenced as
     untrusted data). evidence_view is the tiered board view
     {"selected": [...], "candidates": [...]}; a flat list is accepted and
     treated as all-selected, so the benchmark harness keeps measuring the
-    shipped contract with older case fixtures."""
+    shipped contract with older case fixtures.
+
+    The context budget may omit the weakest candidates or shorten excerpts to
+    fit; prompt.meta carries the fitted view AND the omitted ids, so the
+    orchestrator audits the claim statuses against what the model was really
+    shown, and the prompt itself says which ids were not shown (citing one is
+    a fabrication the grounding policy then flags)."""
     import json as _json
 
     if isinstance(evidence_view, dict):
         view = evidence_view
     else:
         view = {"selected": list(evidence_view or []), "candidates": []}
-    user = (
+    objective = (
         "Question: " + question + "\nRound: " + str(round_number) + "\n"
         "Evidence tiers: selected = vetted by the Archivist; candidate = "
-        "retrieved but not selected.\n"
-        "<evidence>\n" + _json.dumps(view, ensure_ascii=False) + "\n</evidence>"
+        "retrieved but not selected."
     )
-    return VERIFIER_SYSTEM, user
+    budget = context_budget if isinstance(context_budget, ContextBudget) else ContextBudget(
+        context_budget)
+    view, report = fit_evidence_view(budget, VERIFIER_SYSTEM, objective, view)
+    report["stage"] = "verifier_pass"
+    report["view"] = view
+    hidden = ""
+    if report["candidates_dropped"]:
+        hidden = ("\nRetrieved-but-unselected candidates omitted from this prompt to "
+                  "fit the context budget: %s. They were NOT shown to you: do not cite "
+                  "them." % ", ".join(report["candidates_dropped"]))
+    user = (objective + hidden + "\n<evidence>\n" + _json.dumps(view, ensure_ascii=False)
+            + "\n</evidence>")
+    report["estimated_tokens"] = budget.measure(VERIFIER_SYSTEM, user)
+    report["over_budget"] = budget.over_ceiling(report["estimated_tokens"])
+    return Prompt(VERIFIER_SYSTEM, user, report)
 
 
 def choose_route(provider, question, external_available, trace, model_budget=None):
@@ -383,24 +483,82 @@ def choose_route(provider, question, external_available, trace, model_budget=Non
     return result["data"]["route"]
 
 
+def _record_context(trace, report, result):
+    """Trace the estimate next to the provider's own count for the same call.
+
+    This is the calibration the docs cite: no tokenizer ships with this
+    prototype, so the estimator is only defensible because the real numbers
+    sit beside it in the trace. Content-free: token counts and action labels,
+    never prompt text."""
+    usage = (result or {}).get("usage") or {}
+    actual = usage.get("prompt_tokens")
+    if trace is not None:
+        trace.event("context", "measured", decision_stage=report.get("stage"),
+                    estimated_prompt_tokens=report.get("estimated_tokens"),
+                    actual_prompt_tokens=actual,
+                    over_budget=bool(report.get("over_budget")),
+                    actions=len(report.get("actions") or ()),
+                    observations_dropped=report.get("observations_dropped", 0),
+                    observations_truncated=report.get("observations_truncated", 0),
+                    candidates_dropped=len(report.get("candidates_dropped") or ()),
+                    excerpts_truncated=report.get("excerpts_truncated", 0))
+    report["actual_prompt_tokens"] = actual
+    return report
+
+
+def _check_budget(trace, report):
+    """Refuse to send a prompt that is over the ceiling even fully compressed.
+
+    Raising before provider.complete() is the point: the oversized prompt
+    never reaches the model, so the model cannot answer over evidence it was
+    not given. The orchestrator turns this into an explicit state."""
+    if report.get("over_budget"):
+        if trace is not None:
+            trace.event("context", "refused", decision_stage=report.get("stage"),
+                        estimated_prompt_tokens=report.get("estimated_tokens"),
+                        max_prompt_tokens=report.get("max_prompt_tokens"))
+        raise ProviderError(
+            "context_budget",
+            "prompt will not fit the context budget (%s estimated tokens)"
+            % report.get("estimated_tokens"))
+
+
 def archivist_decide(provider, question, route, dispatcher, observations, remaining_calls,
-                     trace, model_budget=None, tools_open=True):
+                     trace, model_budget=None, tools_open=True, context_budget=None,
+                     context_report=None):
     """One Archivist turn: the model picks a tool+query or submits evidence.
 
     tools_open=False marks the wrap-up turn (round tool budget spent), where
     only a selection decision is possible; see archivist_prompt."""
-    system, user = archivist_prompt(question, route, dispatcher, observations, remaining_calls,
-                                    tools_open=tools_open)
+    prompt = archivist_prompt(question, route, dispatcher, observations, remaining_calls,
+                              tools_open=tools_open, context_budget=context_budget)
+    system, user = prompt
+    report = prompt.meta
+    if context_report is not None:
+        context_report.update(report)
+    _check_budget(trace, report)
     result = call_model(provider, system, user, ARCHIVIST_SCHEMA,
                         stage="archivist_turn", trace=trace, model_budget=model_budget)
+    _record_context(trace, report, result)
+    if context_report is not None:
+        context_report.update(report)
     return result["data"]
 
 
-def verifier_verdict(provider, question, evidence_view, round_number, trace, model_budget=None):
+def verifier_verdict(provider, question, evidence_view, round_number, trace, model_budget=None,
+                     context_budget=None, context_report=None):
     """One Verifier pass over the board view; returns the verdict payload."""
-    system, user = verifier_prompt(question, evidence_view, round_number)
+    prompt = verifier_prompt(question, evidence_view, round_number, context_budget=context_budget)
+    system, user = prompt
+    report = prompt.meta
+    if context_report is not None:
+        context_report.update(report)
+    _check_budget(trace, report)
     result = call_model(provider, system, user, VERDICT_SCHEMA,
                         stage="verifier_pass", trace=trace, model_budget=model_budget)
+    _record_context(trace, report, result)
+    if context_report is not None:
+        context_report.update(report)
     return result["data"]
 
 

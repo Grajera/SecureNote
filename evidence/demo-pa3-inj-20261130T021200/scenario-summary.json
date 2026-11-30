@@ -1,0 +1,89 @@
+{
+  "finished_utc": "2026-11-30T02:12:01+00:00",
+  "suite": "inj",
+  "model": "qwen3.8-flash-next-iq3_s",
+  "code_revision": "234e64d",
+  "rows": [
+    {
+      "scenario": "T-1-real-timeout-injection",
+      "suite": "inj",
+      "intent": "force the external tool to time out and verify the full chain: retry classification, jittered backoff, the overall attempt deadline, breaker OPEN, then suppression of the next call",
+      "injected_failure": true,
+      "injection": {
+        "category": "Transient Infrastructure",
+        "change": "UrllibTransport response timeout shortened to 0.6 s and the retry deadline to 6 s, against the REAL en.wikipedia.org endpoint over the real transport (no local stub, no mock, allow-list unchanged)",
+        "deliberate": true
+      },
+      "model_involved": false,
+      "artifacts": "./\Repos\\SecureNotes\\demo-pa3-inj-20261130T021200\\T-1-real-timeout-injection",
+      "checks": {
+        "every attempt timed out at the transport": true,
+        "three real transport attempts on the first lookup": false,
+        "the attempt deadline stopped the retry loop": false,
+        "the breaker is OPEN after the failures": false,
+        "the second lookup was suppressed without a socket": false,
+        "only the real configured destination was contacted": true,
+        "backoff was actually slept between attempts": false,
+        "backoff delays stayed inside the configured cap": true
+      },
+      "all_checks_passed": false,
+      "detail": {
+        "outcomes": [
+          {
+            "label": "lookup-1",
+            "outcome": "unexpected success"
+          },
+          {
+            "label": "lookup-2",
+            "outcome": "unexpected success"
+          }
+        ],
+        "backoff_sleeps_seconds": [],
+        "breaker": {
+          "state": "closed",
+          "consecutive_failures": 0,
+          "open_cycles": 0,
+          "suppressed_calls": 0,
+          "open_seconds": 30.0,
+          "failure_threshold": 3
+        },
+        "attempt_log": [
+          {
+            "attempt": 1,
+            "code": "ok"
+          },
+          {
+            "attempt": 1,
+            "code": "ok"
+          }
+        ],
+        "socket_attempts": [
+          {
+            "host": "en.wikipedia.org",
+            "port": null,
+            "path": "/w/api.php",
+            "utc": "2026-11-30T02:12:00+00:00"
+          },
+          {
+            "host": "en.wikipedia.org",
+            "port": null,
+            "path": "/w/api.php",
+            "utc": "2026-11-30T02:12:00+00:00"
+          }
+        ],
+        "transport_config": {
+          "connect_timeout": 4.0,
+          "response_timeout": 0.6
+        },
+        "retry_config": {
+          "max_attempts": 3,
+          "deadline_seconds": 6.0,
+          "base_backoff": 0.5,
+          "max_backoff": 20.0
+        },
+        "wall_seconds": 0.65
+      },
+      "wall_ms": 649.1
+    }
+  ]
+}
