@@ -122,8 +122,72 @@ def scan_text(text, secrets):
 
 def relativize(text):
     text = text.replace(str(ROOT), ".").replace(ROOT.as_posix(), ".")
-    text = re.sub(r"[A-Za-z]:[\\/](?:[Uu]sers[\\/]\w+[\\/])?", "./", text)
+    # ...and the JSON-escaped spelling of the same root, which is what actually
+    # appears inside a JSON artifact ("D:\\Repos\\SecureNotes\\eval-results"). Without
+    # this the drive rule below leaves "./Repos\\SecureNotes\\…" behind: valid, but it
+    # still names this machine's folder layout in shipped evidence.
+    text = text.replace(str(ROOT).replace("\\", "\\\\"), ".")
+    # Consume the WHOLE separator run after a drive letter. In a JSON artifact the
+    # separators are escaped ("D:\\Repos\\…"), and swallowing only the first
+    # backslash left ".\Repos…" behind — an invalid \escape that made the JSON
+    # unparseable. Observed 2026-11-30: the tracked copy of
+    # eval-results/merged-summary.json could not be read by tools/build_eval_suite.py
+    # in a clean clone, i.e. the scrubber had silently corrupted shipped evidence.
+    #
+    # The lookbehind is load-bearing too: without it [A-Za-z]: also matches the "s:"
+    # inside "https://", and 13 exported artifacts shipped with provenance URLs
+    # mangled to "http./en.wikipedia.org/…" (seen 2026-11-30 by diffing a clean
+    # clone's rebuild against the live tree: the live tree reads the RAW run folders,
+    # so only the exported copies were wrong, which is exactly the set a grader
+    # reads). A drive letter is preceded by a quote, space or separator - never by
+    # another letter.
+    text = re.sub(r"(?<![A-Za-z])[A-Za-z]:[\\/]+(?:[Uu]sers[\\/]+\w+[\\/]+)?", "./", text)
     return text
+
+
+# enough of the RFC 3986 host+path charset to capture a whole URL in prose or JSON
+URL_RE = re.compile(r"https?://[A-Za-z0-9._~:/?#@!$&'*+,;=%()-]*")
+
+
+def scrub(path, text, secrets, manifest):
+    """Relativize, then prove the scrub did not break the file's own format.
+
+    A text-level path rewrite is dangerous precisely on JSON, where separators are
+    escaped: the drive rule once consumed only the FIRST escaped separator after the
+    drive letter, leaving one dangling backslash in front of "Repos", so the tracked
+    copy of `eval-results/merged-summary.json` shipped unparseable (observed
+    2026-11-30, when `tools/build_eval_suite.py` read it in a clean clone and
+    crashed). It also matched a URL scheme and rewrote `https://en.wikipedia.org/…`
+    into `http./en.wikipedia.org/…`. Evidence that cannot be read, or that names a
+    URL the run never used, is not evidence — so a scrub that invalidates JSON or
+    changes any URL is refused here and recorded in the manifest instead of written.
+    """
+    out = relativize(text)
+    try:
+        relative = path.relative_to(ROOT).as_posix()
+    except ValueError:
+        relative = path.as_posix()   # a test may hand us a temp path
+    still = set(URL_RE.findall(out))
+    gone = sorted({u for u in URL_RE.findall(text) if u not in still})
+    if gone:
+        manifest["refused"].append({
+            "path": relative,
+            "reasons": ["scrub rewrote %d URL(s), e.g. %s" % (len(gone), gone[0])]})
+        return None
+    if path.suffix == ".json":
+        try:
+            json.loads(text)
+        except ValueError as exc:
+            manifest["refused"].append({"path": relative,
+                                        "reasons": ["source JSON does not parse (%s)" % exc]})
+            return None
+        try:
+            json.loads(out)
+        except ValueError as exc:
+            manifest["refused"].append({"path": relative,
+                                        "reasons": ["scrub broke JSON validity (%s)" % exc]})
+            return None
+    return out
 
 
 def is_probably_binary(path):
@@ -192,7 +256,10 @@ def main():
             # (it just resets), so files landed in the right place while every link
             # in INDEX.md and the manifest recorded this machine path instead
             target = "evidence/" + path.relative_to(ROOT).as_posix()
-            staged[target] = relativize(text)
+            clean = scrub(path, text, secrets, manifest)
+            if clean is None:
+                continue          # refused by scrub(); nothing written for it
+            staged[target] = clean
             rows.append((target, path, folder))
 
     gate_rows = []
@@ -220,7 +287,10 @@ def main():
                                             "reasons": sorted(set(reasons))})
                 continue
             target = "evidence/" + relative
-            staged[target] = relativize(text)
+            clean = scrub(path, text, secrets, manifest)
+            if clean is None:
+                continue          # refused by scrub(); nothing written for it
+            staged[target] = clean
             recorded = (" ".join(counts[-2:]) if counts else
                         "%d recorded benchmark rows" % len(
                             json.loads(text).get("rows", [])))

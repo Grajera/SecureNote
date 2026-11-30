@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-11-30T07:15:45+00:00",
+  "generated_utc": "2026-11-30T08:03:47+00:00",
   "tool": "tools/export_submission_evidence.py",
   "written": [
     {
@@ -862,6 +862,9 @@
     },
     {
       "target": "evidence/eval-results/regression-20261130T0600.log"
+    },
+    {
+      "target": "evidence/eval-results/regression-20261130T080117.log"
     },
     {
       "target": "evidence/eval-results/retrieval-20261129T205131/RETRIEVAL_REPORT.md"

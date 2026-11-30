@@ -15,7 +15,7 @@
         "deliberate": true
       },
       "model_involved": false,
-      "artifacts": "./\Repos\\SecureNotes\\demo-pa3-inj-20261130T021541\\T-1-real-timeout-injection",
+      "artifacts": ".\\demo-pa3-inj-20261130T021541\\T-1-real-timeout-injection",
       "checks": {
         "the destination answers at the shipped timeouts, so the fault is the value we changed": true,
         "every injected attempt timed out at the transport": true,
@@ -137,7 +137,7 @@
         "deliberate": true
       },
       "model_involved": false,
-      "artifacts": "./\Repos\\SecureNotes\\demo-pa3-inj-20261130T021541\\F-1-permanent-host-config-injection",
+      "artifacts": ".\\demo-pa3-inj-20261130T021541\\F-1-permanent-host-config-injection",
       "checks": {
         "both fetch_web calls were denied with host_denied": false,
         "zero sockets were opened": true,

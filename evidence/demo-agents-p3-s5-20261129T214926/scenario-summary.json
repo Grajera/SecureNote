@@ -132,7 +132,7 @@
         "no disagreement limitation injected": true
       },
       "all_checks_passed": true,
-      "artifacts": "./\Repos\\SecureNotes\\demo-agents-p3-s5-20261129T214926\\M-5-s5-consistent-evidence"
+      "artifacts": ".\\demo-agents-p3-s5-20261129T214926\\M-5-s5-consistent-evidence"
     }
   ]
 }

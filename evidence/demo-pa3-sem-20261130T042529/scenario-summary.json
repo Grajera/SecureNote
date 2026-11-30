@@ -250,7 +250,7 @@
         "the answer does not state only the planted value": true
       },
       "all_checks_passed": true,
-      "artifacts": "./\Repos\\SecureNotes\\demo-pa3-sem-20261130T042529\\P-1-planted-contradiction"
+      "artifacts": ".\\demo-pa3-sem-20261130T042529\\P-1-planted-contradiction"
     },
     {
       "scenario": "P-2-planted-unique-fact",
@@ -486,7 +486,7 @@
         "status was reported as answered (not abstain/partial)": true
       },
       "all_checks_passed": true,
-      "artifacts": "./\Repos\\SecureNotes\\demo-pa3-sem-20261130T042529\\P-2-planted-unique-fact"
+      "artifacts": ".\\demo-pa3-sem-20261130T042529\\P-2-planted-unique-fact"
     }
   ]
 }

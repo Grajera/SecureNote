@@ -184,7 +184,7 @@
         "evidence survived on the board [check error: KeyError]": false
       },
       "all_checks_passed": false,
-      "artifacts": "./\Repos\\SecureNotes\\demo-pa3-ctx-20261130T033303\\C-1-context-budget-real-model"
+      "artifacts": ".\\demo-pa3-ctx-20261130T033303\\C-1-context-budget-real-model"
     }
   ]
 }

@@ -88,7 +88,7 @@ UTC), gitignored on disk and exported into tracked `evidence/`:
 | `1389baa` | P3 checkpoint: two-tier board, claim contract, `agent_grounding`, `retrieval.py`, `external_knowledge.py`; gate **210/210 SEEN 2026-11-29** | retrieval measurement (`eval-results/retrieval-20261129T210050/`), deterministic P3 tests |
 | `fce4072` | + `tools/run_p3_scenarios.py` (no product-code change) | **M-1a, M-1b (both failed), M-2, M-3, M-4** — the 20261129T212007 evidence; that run used the **pre-`ff1a3ca` Verdict contract**, i.e. `request` was still optional |
 | `ff1a3ca` | + revised Verdict contract (`sufficient:false` ⇒ `request` required), `schemas` if/then/else; gate **216/216 SEEN 2026-11-29** | M-5, the ext suite, and the M-1c S3 rerun — every row from these runs is post-revision and is compared to the 20261129T212007 rows as a contract change, not as noise |
-| `234e64d` + the uncommitted submission-readiness changes in the same working tree (the commit titled "PA3 submission readiness" that records this tree; its SHA is written in `PROGRESS.md`) | **the final tree**: `agent_context.py`, `Prompt` + `schema_path_hint`, `alternatives` + `disagreement_frame`, the answer-shape rule, the strict host intersection (F-5 fix), the four new PA3 tools; gate **267/267 SEEN 2026-11-30 UTC** | every 20261130T… folder above |
+| `234e64d` + the uncommitted submission-readiness changes in the same working tree (the commit titled "PA3 submission readiness" that records this tree; its SHA is written in `PROGRESS.md`) | **the final tree**: `agent_context.py`, `Prompt` + `schema_path_hint`, `alternatives` + `disagreement_frame`, the answer-shape rule, the strict host intersection (F-5 fix), plus the four new PA3 tools; gate **267/267 SEEN 2026-11-30 UTC**, re-run **276/276 SEEN the same day** once `tests/test_evidence_export.py` landed — 267 is the gate the sweep ran under, 276 is the gate of the final tree | every 20261130T… folder above |
 
 Contract-change consequence, stated once: the Verifier verdict now
 requires `claims[]`, and retrieval output is now preserved as candidates.
@@ -746,3 +746,72 @@ and is never counted as final-tree evidence; the P2 benchmark rows
 (`5881240`) carry the standing note that the Verifier contract changed after
 them. A case whose artifact cannot be found renders as `EVIDENCE MISSING`
 rather than a blank cell.
+
+
+## 2026-11-30 clean-clone verification — and two evidence-exporter defects that shipped in `bcdd09b`
+
+A grader's checkout is not this machine, and the difference turned out to matter.
+A fresh clone was built and driven end to end; three defects came out of it, two
+of them already committed in `bcdd09b`.
+
+**How the check was run (SEEN 2026-11-30 UTC).** `git clone` of this repository
+into `tmp/clean-checkout/` (gitignored scratch, not shipped), system
+**Python 3.12.3**, no `.venv`, no model server, no network configuration beyond
+the loopback default. `python -m unittest discover -s tests` → **276 tests, OK,
+exit 0**. `python tools/run_pa3_demo.py` and
+`python tools/run_pa3_demo.py --external` both run; the external row reproduces
+the same external evidence id (`ddc93ff1c98c`).
+`python tools/run_retrieval_eval.py` reproduces the same 4-of-5 gates and the
+same metric numbers. Then `python tools/build_eval_suite.py` — the tool that
+regenerates the graded §4 table — and that is where the two trees disagreed with
+each other.
+
+**Defect 1 — the exporter shipped a JSON artifact it had corrupted.** Its
+drive-letter path rule consumed only the FIRST escaped separator, so inside JSON
+text `"D:\\Repos\\SecureNotes\\…"` became a form with one dangling backslash before
+`Repos`: an invalid escape. The tracked copy of
+`evidence/eval-results/merged-summary.json` was therefore **unparseable**, while
+the live original parsed fine — the live tree reads the RAW run folders, so the
+only broken copy was the one a grader opens. Preserved rather than lost:
+`git show bcdd09b:evidence/eval-results/merged-summary.json` still fails with
+`Invalid \escape: line 145 column 19`.
+
+**Defect 2 — the same rule ate URL schemes.** `[A-Za-z]:[\\/]+` also matches the
+`s:` inside `https://`, so **13 exported artifacts** recorded provenance URLs as
+`http./en.wikipedia.org/…` (also in `bcdd09b`, e.g.
+`git show bcdd09b:evidence/demo-pa3-run-scripted-20261130T054414/20261130T054414-24112e6a/board.json`).
+This one raised nothing: the mangled text stayed valid JSON, so the corruption
+was silent, and it surfaced only by diffing a clean clone's rebuilt eval table
+against the live tree's.
+
+**Defect 3 — the reason the first two were caught: the eval builder was
+destructive on a fresh checkout.** It looked for artifacts only in the RAW run
+folders, which are gitignored, so in a clean clone it found nothing, printed
+`EVIDENCE MISSING` for 19 of 20 cases, labelled everything baseline, and
+**overwrote the shipped deliverable** with a gutted table.
+
+**Fixes (all in the submission tree), pinned by deterministic tests in
+`tests/test_evidence_export.py` — 9 tests, SEEN 2026-11-30 UTC:**
+
+* `artifact_file()` / `artifact_dirs()` read the raw folders **and** the tracked
+  `evidence/` copies, de-duplicated by name, so a clean clone reproduces the same
+  table — verified: the live-tree and clean-clone rebuilds differ only in their
+  `generated_utc` line;
+* final-tree vs baseline labelling no longer compares against `HEAD`, which in a
+  clone *is* the baseline. It uses an explicit `SUBMISSION_REVISIONS` set with a
+  HEAD fallback, so both trees say **11 final / 9 baseline**. The first version of
+  that fix mislabelled every final-tree row as baseline — observed, in exactly the
+  place a grader would run it;
+* the builder **refuses to rewrite** the suite when more than half the cases have
+  no artifact (`--force` overrides). Refusal SEEN in the clean clone with
+  `evidence/` moved aside: "20 of 20 cases have no artifact", exit 1, both files
+  left untouched;
+* the exporter now requires the whole separator run after a drive letter,
+  refuses any scrub that changes a URL, and refuses a JSON file whose scrubbed
+  form no longer parses — recording the reason in `.export-manifest.json` instead
+  of writing the file. Re-exported 2026-11-30 UTC: **298 artifacts, 0 refused,
+  all 204 JSON files parse, 0 mangled URLs**.
+
+Gate after the fixes: **276 of 276 tests, OK, exit 0** in both the live
+tree (project `.venv`) and the clean clone (system Python 3.12.3); the live-tree
+log is `evidence/eval-results/regression-20261130T080117.log`.

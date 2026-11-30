@@ -149,7 +149,7 @@
         "a feedback round event exists": false
       },
       "all_checks_passed": false,
-      "artifacts": "./\Repos\\SecureNotes\\demo-agents-p3-s3-20261129T212007\\M-1a-s3-original-config"
+      "artifacts": ".\\demo-agents-p3-s3-20261129T212007\\M-1a-s3-original-config"
     },
     {
       "scenario": "M-1b-s3-strictest-round",
@@ -245,7 +245,7 @@
         "a tool call was denied by round_tool_cap_reached": false
       },
       "all_checks_passed": false,
-      "artifacts": "./\Repos\\SecureNotes\\demo-agents-p3-s3-20261129T212007\\M-1b-s3-strictest-round"
+      "artifacts": ".\\demo-agents-p3-s3-20261129T212007\\M-1b-s3-strictest-round"
     }
   ]
 }

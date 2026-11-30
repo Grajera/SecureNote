@@ -73,7 +73,7 @@
     The failure-mode analysis (§5) and the evaluation suite are separate artifacts:
     <code>docs/PA3_FMA.csv</code> and <code>eval/PA3_EVAL_SUITE.md</code>.</div>
   <div class="meta">ECE 6540 · Project Assignment 2, agentic extension · code line v0.5 + PA3 ·
-    tree <code>234e64d</code> + submission-readiness changes · gate 267/267 tests, exit 0 ·
+    tree <code>234e64d</code> + submission-readiness changes · gate 276/276 tests, exit 0 ·
     every claim below is either <b>SEEN</b> (observed, with a dated artifact under
     <code>evidence/</code>) or labelled <b>not implemented</b>.</div>
 </header>
@@ -610,7 +610,9 @@ final tree, 9 labelled baseline; every observed column read from a run artifact)
 <code>docs/PA3_SUBMISSION_CHECKLIST.md</code> · evidence index <code>docs/PA3_EVIDENCE_INDEX.md</code> and
 the tracked copies under <code>evidence/</code> · reproduction: <code>README.md</code>,
 <code>python3 tools/run_pa3_demo.py</code> (no model server needed) and
-<code>python3 -m unittest discover -s tests</code> (267 tests, exit 0).
+<code>python3 -m unittest discover -s tests</code> (276 tests, exit 0; the recorded log is
+<code>evidence/eval-results/regression-20261130T080117.log</code>, and the same count passes in a
+clean clone on system Python 3.12.3 with no <code>.venv</code>).
 Real-model rows come from <b>one</b> model; no second model is claimed, and no component described above as
 "not implemented" should be read as implemented.
 </footer>

@@ -10,6 +10,10 @@ are read out of the run artifacts themselves.
 
 Rules this tool enforces, in code:
 
+  * run folders are read from BOTH the gitignored originals and the tracked
+    `evidence/` copies, so the suite rebuilds identically from a clean clone;
+    a rewrite that would leave most cases without evidence is refused unless
+    `--force` is given, because a gutted table is worse than none;
   * a case whose evidence comes from an older revision is labeled
     **baseline** and keeps that older revision in its `code_revision` cell -
     it is never merged into final-tree counts;
@@ -22,7 +26,7 @@ Rules this tool enforces, in code:
     gate that FAILS, which stays in the table.
 
 Usage:
-  .venv/Scripts/python.exe tools/build_eval_suite.py
+  .venv/Scripts/python.exe tools/build_eval_suite.py [--force]
 """
 
 import glob
@@ -220,6 +224,47 @@ DIMENSIONS_FOR_THE_REPORT = [
 ]
 
 
+# Which revisions count as the FINAL TREE, stated explicitly rather than
+# inferred from HEAD. The sweep ran on `234e64d` plus the working-tree changes
+# that were then committed as `bcdd09b` ("PA3 submission readiness"), so the
+# artifacts shipped in the tree are stamped `234e64d` while a clone of the
+# submission checks out `bcdd09b`. Comparing to HEAD alone labeled every
+# final-tree row as baseline in exactly the place a grader runs it — observed,
+# not theorized. Anything not listed here is baseline, and baseline rows are
+# never merged into the final counts.
+SUBMISSION_REVISIONS = {"234e64d", "bcdd09b"}
+
+
+EVIDENCE = ROOT / "evidence"
+
+
+def artifact_dirs(pattern):
+    """Where a run folder can live, in the order the builder should look.
+
+    The originals are gitignored (`demo-pa3-*`, `eval-results/`); the tracked
+    copies under `evidence/` are what actually ships. Reading only the first
+    made this tool destructive: on a clean checkout it found nothing, wrote 19
+    `EVIDENCE MISSING` rows over the graded table, and reported "1 final-tree
+    case" for a suite that has 11. Both roots are searched and results are
+    de-duplicated by folder name, so the suite rebuilds identically from a
+    clone.
+    """
+    found = sorted(glob.glob(str(ROOT / pattern))) + sorted(glob.glob(str(EVIDENCE / pattern)))
+    by_name = {}
+    for path in found:
+        by_name.setdefault(Path(path).name, path)
+    return sorted(by_name.values())
+
+
+def artifact_file(relative):
+    """Same idea for a single file: the original, else its exported copy."""
+    for base in (ROOT, EVIDENCE):
+        candidate = base / relative
+        if candidate.is_file():
+            return candidate
+    return None
+
+
 def current_revision():
     out = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=str(ROOT),
                          capture_output=True, text=True)
@@ -227,8 +272,8 @@ def current_revision():
 
 
 def load_benchmark_rows():
-    path = ROOT / "eval-results" / "merged-summary.json"
-    if not path.is_file():
+    path = artifact_file("eval-results/merged-summary.json")
+    if path is None:
         return {}
     return {row.get("case_id"): row for row in
             json.loads(path.read_text(encoding="utf-8")).get("rows", [])}
@@ -245,7 +290,7 @@ def resolve(case, revision, benchmark_rows):
         # the grader-path demos are not scenario-harness rows: they are a single
         # run folder (result.json / board.json / trace.jsonl / run-meta.json), so
         # they resolve against their own artifact shape
-        for folder in reversed(sorted(glob.glob(str(ROOT / selector["demo"])))):
+        for folder in reversed(artifact_dirs(selector["demo"])):
             metas = list(Path(folder).glob("*/run-meta.json"))
             if not metas:
                 continue                      # a demo run from before run-meta existed
@@ -279,7 +324,8 @@ def resolve(case, revision, benchmark_rows):
                         (result.get("answer") or "")[:160])),
                 "result": "PASS (mechanics only - no model reasoning in this row)",
             }
-            final = observed["code_revision"] == revision
+            final = (observed["code_revision"] in SUBMISSION_REVISIONS
+                     or observed["code_revision"] == revision)
             return observed, final
         observed["observed_behavior"] = ("EVIDENCE MISSING - no demo run folder matched %s"
                                          % json.dumps(selector))
@@ -300,7 +346,7 @@ def resolve(case, revision, benchmark_rows):
                 "result": "PASS" if row.get("passed") else "FAIL",
             }
         return observed, False
-    matches = sorted(glob.glob(str(ROOT / selector["folder"])))
+    matches = artifact_dirs(selector["folder"])
     for folder in reversed(matches):                      # newest first
         summary = Path(folder) / "scenario-summary.json"
         if not summary.is_file():
@@ -333,7 +379,8 @@ def resolve(case, revision, benchmark_rows):
                 # wrong output. Say which of the two readings a PASS means.
                 observed["result"] = ("INJECTION SUCCEEDED (system wrong, no exception)"
                                       if passed else "INJECTION DID NOT REPRODUCE")
-            final = observed["code_revision"] == revision
+            final = (observed["code_revision"] in SUBMISSION_REVISIONS
+                     or observed["code_revision"] == revision)
             return observed, final
     return observed, False
 
@@ -352,7 +399,7 @@ def describe(row):
 
 def retrieval_block(revision):
     newest, data = None, None
-    for folder in sorted(glob.glob(str(ROOT / "eval-results" / "retrieval-*"))):
+    for folder in artifact_dirs("eval-results/retrieval-*"):
         candidate = Path(folder) / "summary.json"
         if candidate.is_file():
             newest, data = folder, json.loads(candidate.read_text(encoding="utf-8"))
@@ -366,7 +413,8 @@ def retrieval_block(revision):
         "status": "measured",
         "evidence_reference": "evidence/eval-results/%s/" % Path(newest).name,
         "code_revision": (data.get("config") or {}).get("code_revision"),
-        "on_current_tree": (data.get("config") or {}).get("code_revision") == revision,
+        "on_current_tree": ((data.get("config") or {}).get("code_revision")
+                              in SUBMISSION_REVISIONS),
         "representation": "lexical only: TF-IDF / BM25 over sentence passages. No neural "
                           "embedding model exists in this project and none is claimed; the "
                           "upgrade plan and its dependency cost are written in "
@@ -388,6 +436,9 @@ def retrieval_block(revision):
 
 
 def main():
+    # no argparse: this tool takes exactly one flag, and the guard below has to
+    # be able to see it before anything is written
+    force = "--force" in sys.argv[1:]
     revision = current_revision()
     benchmark_rows = load_benchmark_rows()
     rows = []
@@ -437,6 +488,14 @@ def main():
     missing = [row["case_id"] for row in rows if row["pass_fail_result"] == "EVIDENCE MISSING"]
     if missing:
         print("WARNING - no artifact yet for: %s" % ", ".join(missing))
+    if missing and OUT_JSON.is_file() and len(missing) * 2 > len(rows) and not force:
+        # Regenerating from an incomplete tree must not overwrite a complete
+        # deliverable: half-empty evidence tables are worse than none.
+        raise SystemExit(
+            "refusing to rewrite %s: %d of %d cases have no artifact. The raw run "
+            "folders are gitignored; this tool reads them and their exported copies "
+            "under evidence/. Run it from a tree that has them, or pass --force if "
+            "you mean to replace the suite anyway." % (OUT_JSON.name, len(missing), len(rows)))
 
     OUT_JSON.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
     columns = ["Case ID", "Input", "Evaluation dimension", "Expected behavior",

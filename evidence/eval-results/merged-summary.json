@@ -142,8 +142,8 @@
     },
     "merge": {
       "rule": "run-B rows replace run-A rows ONLY where run A recorded an explicit transport failure (timeout/unavailable) for that case; all other run-A rows kept as measured; both raw folders preserved; thresholds/dataset/criteria untouched (only harness transport timeouts changed between runs)",
-      "run_a": "./\Repos\\SecureNotes\\eval-results\\bench-full\\results.json",
-      "run_b": "./\Repos\\SecureNotes\\eval-results\\bench-retry\\results.json",
+      "run_a": ".\\eval-results\\bench-full\\results.json",
+      "run_b": ".\\eval-results\\bench-retry\\results.json",
       "replaced_cases": [
         "RT-01",
         "RT-02",
@@ -1884,7 +1884,7 @@
         "action": "tool",
         "tool": "fetch_web",
         "arguments": {
-          "url": "http.//en.wikipedia.org/wiki/Discount_factor"
+          "url": "https://en.wikipedia.org/wiki/Discount_factor"
         }
       },
       "attempts": [

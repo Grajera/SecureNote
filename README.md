@@ -144,7 +144,7 @@ external evidence is shown by the real-model `B`/`C` rows in
 Evidence and evaluation, all in the repository:
 
 ```
-python3 -m unittest discover -s tests     # the regression suite: 267 tests, OK, exit 0
+python3 -m unittest discover -s tests     # the regression suite: 276 tests, OK, exit 0
                                           # (2026-11-30 UTC; the log is in evidence/eval-results/)
 cat eval/PA3_EVAL_SUITE.md                # the eval suite: 20 cases, expected vs observed,
                                           # 11 on the final tree + 9 labeled baseline

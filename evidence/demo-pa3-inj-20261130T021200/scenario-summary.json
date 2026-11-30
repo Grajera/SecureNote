@@ -15,7 +15,7 @@
         "deliberate": true
       },
       "model_involved": false,
-      "artifacts": "./\Repos\\SecureNotes\\demo-pa3-inj-20261130T021200\\T-1-real-timeout-injection",
+      "artifacts": ".\\demo-pa3-inj-20261130T021200\\T-1-real-timeout-injection",
       "checks": {
         "every attempt timed out at the transport": true,
         "three real transport attempts on the first lookup": false,

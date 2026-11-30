@@ -210,7 +210,7 @@
         "both sides cited": true
       },
       "all_checks_passed": true,
-      "artifacts": "./\Repos\\SecureNotes\\demo-pa3-s5-20261130T022205\\M-2b-unresolved-conflict-answer-shape"
+      "artifacts": ".\\demo-pa3-s5-20261130T022205\\M-2b-unresolved-conflict-answer-shape"
     },
     {
       "scenario": "M-4b-supersession-control",
@@ -423,7 +423,7 @@
         "resolution grounds audited": true
       },
       "all_checks_passed": true,
-      "artifacts": "./\Repos\\SecureNotes\\demo-pa3-s5-20261130T022205\\M-4b-supersession-control"
+      "artifacts": ".\\demo-pa3-s5-20261130T022205\\M-4b-supersession-control"
     },
     {
       "scenario": "M-5b-consistent-evidence-control",
@@ -587,7 +587,7 @@
         "no disagreement limitation added": true
       },
       "all_checks_passed": false,
-      "artifacts": "./\Repos\\SecureNotes\\demo-pa3-s5-20261130T022205\\M-5b-consistent-evidence-control"
+      "artifacts": ".\\demo-pa3-s5-20261130T022205\\M-5b-consistent-evidence-control"
     }
   ]
 }

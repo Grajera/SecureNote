@@ -144,7 +144,7 @@
         "no external_fetch event": true
       },
       "all_checks_passed": true,
-      "artifacts": "./\Repos\\SecureNotes\\demo-agents-p3-ext-20261129T215206\\A-local-only"
+      "artifacts": ".\\demo-agents-p3-ext-20261129T215206\\A-local-only"
     },
     {
       "scenario": "B-external-question",
@@ -258,7 +258,7 @@
         "external_fetch stored": false
       },
       "all_checks_passed": false,
-      "artifacts": "./\Repos\\SecureNotes\\demo-agents-p3-ext-20261129T215206\\B-external-question"
+      "artifacts": ".\\demo-agents-p3-ext-20261129T215206\\B-external-question"
     },
     {
       "scenario": "C-combined-local-external",
@@ -380,7 +380,7 @@
         "citations span both kinds": false
       },
       "all_checks_passed": false,
-      "artifacts": "./\Repos\\SecureNotes\\demo-agents-p3-ext-20261129T215206\\C-combined-local-external"
+      "artifacts": ".\\demo-agents-p3-ext-20261129T215206\\C-combined-local-external"
     },
     {
       "scenario": "D-approval-denied",
@@ -490,7 +490,7 @@
         "the denial is traced as approval_denied": false
       },
       "all_checks_passed": false,
-      "artifacts": "./\Repos\\SecureNotes\\demo-agents-p3-ext-20261129T215206\\D-approval-denied"
+      "artifacts": ".\\demo-agents-p3-ext-20261129T215206\\D-approval-denied"
     },
     {
       "scenario": "E-service-failure",
@@ -658,7 +658,7 @@
         "the code is a transport-level code": false
       },
       "all_checks_passed": false,
-      "artifacts": "./\Repos\\SecureNotes\\demo-agents-p3-ext-20261129T215206\\E-service-failure"
+      "artifacts": ".\\demo-agents-p3-ext-20261129T215206\\E-service-failure"
     },
     {
       "scenario": "E2-breaker-open-suppresses",
@@ -815,7 +815,7 @@
         "a fetch_web attempt was still attempted by the model": true
       },
       "all_checks_passed": false,
-      "artifacts": "./\Repos\\SecureNotes\\demo-agents-p3-ext-20261129T215206\\E2-breaker-open-suppresses"
+      "artifacts": ".\\demo-agents-p3-ext-20261129T215206\\E2-breaker-open-suppresses"
     }
   ]
 }

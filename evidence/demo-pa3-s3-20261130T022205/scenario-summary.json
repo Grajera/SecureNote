@@ -182,7 +182,7 @@
         "verdict sufficient=false in round 1": false
       },
       "all_checks_passed": false,
-      "artifacts": "./\Repos\\SecureNotes\\demo-pa3-s3-20261130T022205\\M-1d-s3-final-tree"
+      "artifacts": ".\\demo-pa3-s3-20261130T022205\\M-1d-s3-final-tree"
     }
   ]
 }

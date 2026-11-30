@@ -151,7 +151,7 @@
         "both sides visible or a limitation names the disagreement": true
       },
       "all_checks_passed": true,
-      "artifacts": "./\Repos\\SecureNotes\\demo-agents-p3-s5-20261129T212007\\M-2-s5-original-fixture"
+      "artifacts": ".\\demo-agents-p3-s5-20261129T212007\\M-2-s5-original-fixture"
     },
     {
       "scenario": "M-3-s5-unresolved-contradiction",
@@ -284,7 +284,7 @@
         "both owners or the uncertainty appear in the answer": false
       },
       "all_checks_passed": false,
-      "artifacts": "./\Repos\\SecureNotes\\demo-agents-p3-s5-20261129T212007\\M-3-s5-unresolved-contradiction"
+      "artifacts": ".\\demo-agents-p3-s5-20261129T212007\\M-3-s5-unresolved-contradiction"
     },
     {
       "scenario": "M-4-s5-explicit-supersession",
@@ -416,7 +416,7 @@
         "resolution grounds audited": true
       },
       "all_checks_passed": true,
-      "artifacts": "./\Repos\\SecureNotes\\demo-agents-p3-s5-20261129T212007\\M-4-s5-explicit-supersession"
+      "artifacts": ".\\demo-agents-p3-s5-20261129T212007\\M-4-s5-explicit-supersession"
     }
   ]
 }

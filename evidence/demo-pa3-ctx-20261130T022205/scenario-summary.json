@@ -270,7 +270,7 @@
         "evidence survived on the board": true
       },
       "all_checks_passed": false,
-      "artifacts": "./\Repos\\SecureNotes\\demo-pa3-ctx-20261130T022205\\C-1-context-budget-real-model"
+      "artifacts": ".\\demo-pa3-ctx-20261130T022205\\C-1-context-budget-real-model"
     }
   ]
 }
