@@ -12,13 +12,13 @@ import platform
 import re
 import threading
 import time
+import traceback
 from functools import lru_cache
+from collections import Counter
 from pathlib import Path
 
 from .analysis import (
     safe_markdown,
-    search_passages,
-    sentence_passages,
     timestamp,
     validate_segments,
 )
@@ -28,11 +28,9 @@ MODEL_REPOSITORY = "google/flan-t5-small"
 MODEL_REVISION = "0fc9ddf78a1e988dac52e2dac162b0ede4fd74ab"
 MAX_CHUNKS = 5
 MIN_SCORE = 0.10
-MAX_CHUNK_CHARS = 600
-MAX_PROMPT_TOKENS = 1024
+MAX_CHUNK_CHARS = 400
+MAX_PROMPT_TOKENS = 512
 MAX_NEW_TOKENS = 128
-RETRIEVAL_CANDIDATES = 15
-CONTEXT_SENTENCES = 2
 NOT_FOUND = "No relevant passages were found by this search. Try different wording."
 UNANSWERED = "Could not answer from the retrieved passages. Review the evidence below; it may contain the answer."
 GENERATION_LOCK = threading.Lock()
@@ -44,91 +42,138 @@ def validate_question(question):
     return question.strip()
 
 
+# Keep retrieval-specific normalization separate from automatic notes and PA3.
+_QUERY_STOP = set("a an the and or but to of in on for is are was were be been being it its this that we i you he she they our your with as at by from have has had will would can could should do does did so if then than into about also just what when where which who whom whose how why okay ok yeah uh um hmm please tell me any there".split())
+_DATE = re.compile(r"\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december|today|tomorrow|yesterday|\d{1,2}(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)\b", re.I)
+_DURATION = re.compile(r"\b(?:\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|sixty)[ -]+(?:seconds?|minutes?|hours?|days?|weeks?)\b", re.I)
+
+
+def _terms(text):
+    words = re.findall(r"[a-z0-9]+", text.casefold())
+    return [w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith(("ss", "us", "is")) else w
+            for w in words if w not in _QUERY_STOP and len(w) > 1]
+
+
+def _intent(question):
+    q = question.casefold().strip()
+    if re.search(r"\b(?:how long|how much time|duration)\b", q):
+        return "duration"
+    if re.search(r"\b(?:when|what (?:day|date|time)|which (?:day|date|time))\b", q):
+        return "date"
+    return "general"
+
+
+def _windows(segments):
+    # Split long ASR turns without dropping words; timestamps remain containing
+    # segment timestamps, not invented word-level times.
+    parts = []
+    for seg in segments:
+        text = " ".join(seg["text"].split())
+        if not text:
+            continue
+        while len(text) > MAX_CHUNK_CHARS:
+            cut = text.rfind(" ", 0, MAX_CHUNK_CHARS + 1)
+            if cut <= 0:
+                # Do not fail the entire recording because of a malformed token.
+                cut = MAX_CHUNK_CHARS
+            parts.append((seg["start"], seg["end"], text[:cut]))
+            text = text[cut:].lstrip()
+        if text:
+            parts.append((seg["start"], seg["end"], text))
+    windows = []
+    for i in range(len(parts)):
+        selected = []
+        size = 0
+        for j in range(i, min(i + 12, len(parts))):
+            start, end, text = parts[j]
+            if j > i and start - parts[j-1][1] > 25:
+                break
+            if size + len(text) + bool(selected) > MAX_CHUNK_CHARS:
+                break
+            selected.append(parts[j])
+            size += len(text) + (len(selected) > 1)
+        if selected:
+            windows.append({"id": i, "start": selected[0][0],
+                            "end": max(p[1] for p in selected),
+                            "text": " ".join(p[2] for p in selected)})
+    return windows
+
+
 def retrieve(segments, question, source):
-    """Retrieve relevant sentences with surrounding transcript context."""
-    passages = []
+    """Rank overlapping ASR windows with lexical and answer-type evidence.
 
-    for passage in sentence_passages(segments):
-        fragment = ""
-
-        for word in passage["text"].split():
-            if len(word) > MAX_CHUNK_CHARS:
-                raise ValueError(
-                    "Transcript contains an oversized unbroken word."
-                )
-
-            if fragment and len(fragment) + 1 + len(word) > MAX_CHUNK_CHARS:
-                passages.append({
-                    "id": len(passages),
-                    "start": passage["start"],
-                    "end": passage["end"],
-                    "text": fragment,
-                })
-                fragment = ""
-
-            fragment = (fragment + " " + word).strip()
-
-        if fragment:
-            passages.append({
-                "id": len(passages),
-                "start": passage["start"],
-                "end": passage["end"],
-                "text": fragment,
-            })
-
-    if not passages:
+    A nearby topical match can support a date/duration window even when the
+    answer itself omits the topic. This is a heuristic, not semantic search.
+    """
+    intent = _intent(validate_question(question))
+    query = set(_terms(question))
+    if intent == "date":
+        query -= {"day", "date", "time"}
+    elif intent == "duration":
+        query -= {"long", "much", "time", "duration"}
+    if not query:
         return []
-
-    hits = search_passages(
-        passages,
-        question,
-        RETRIEVAL_CANDIDATES,
-    )
-
-    results = []
-    covered = set()
-
-    for hit in hits:
-        if hit["score"] < MIN_SCORE:
+    windows = _windows(segments)
+    if not windows:
+        return []
+    counts = [Counter(_terms(w["text"])) for w in windows]
+    df = Counter(t for c in counts for t in c)
+    avg = max(1, sum(sum(c.values()) for c in counts) / len(counts))
+    weights = {t: math.log(1 + (len(counts) - df[t] + .5) / (df[t] + .5)) for t in query}
+    denominator = sum(weights.values()) or 1
+    direct = []
+    for c in counts:
+        norm = 1.2 * (.25 + .75 * sum(c.values()) / avg)
+        bm = sum(weights[t] * c[t] * 2.2 / (c[t] + norm) for t in query if c[t])
+        coverage = sum(weights[t] for t in query if c[t]) / denominator
+        direct.append(.65 * (bm / (bm + denominator)) + .35 * coverage)
+    intent = _intent(question)
+    # Propagate topical evidence over a short, bounded neighborhood (not the
+    # whole lecture). Answer-type signals cannot create relevance on their own.
+    ranked = []
+    for i, w in enumerate(windows):
+        score = direct[i]
+        if intent != "general":
+            near = max((direct[j] * math.exp(-abs(w["start"] - windows[j]["start"]) / 95)
+                        for j in range(max(0, i-45), min(len(windows), i+46))
+                        if abs(w["start"] - windows[j]["start"]) <= 110), default=0)
+            cue = _DATE if intent == "date" else _DURATION
+            matches = len(cue.findall(w["text"]))
+            if matches and near >= .13:
+                score = .15 * score + .65 * near + .15 * min(1, matches / 2)
+                if intent == "date" and re.search(r"\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d", w["text"], re.I):
+                    score += .12
+                if intent == "date":
+                    # Prefer explicit scheduling statements over questions and
+                    # incidental ordinal mentions, without removing corrections.
+                    if not re.search(r"\b(?:last|previous|original|old|formerly)\b", question, re.I) and re.search(r"\b(?:last year|previous year|last year.s)\b", w["text"], re.I):
+                        score -= .12
+                    weekdays = set(re.findall(r"\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\b", w["text"].casefold()))
+                    if weekdays:
+                        score += .12 + .16 * (len(weekdays) > 1)
+                    if weekdays and re.search(r"\b\d{1,2}(?:st|nd|rd|th)\b", w["text"], re.I):
+                        score += .10
+                    if re.search(r"\b(?:going to|will|plan|scheduled|sessions?|sign up|open)\b", w["text"], re.I):
+                        score += .08
+                    if "?" in w["text"]:
+                        score -= .07
+            else:
+                score *= .30
+        if score >= MIN_SCORE:
+            ranked.append({**w, "score": round(min(1, score), 6), "source": source})
+    ranked.sort(key=lambda w: (-w["score"], w["start"], w["id"]))
+    result = []
+    for w in ranked:
+        if any(abs(w["start"] - old["start"]) < 15 or
+               max(0, min(w["end"], old["end"]) - max(w["start"], old["start"])) /
+               max(1, min(w["end"]-w["start"], old["end"]-old["start"])) > .55
+               for old in result):
             continue
-
-        index = hit["id"]
-
-        if index in covered:
-            continue
-
-        selected = [index]
-        length = len(passages[index]["text"])
-
-        for offset in range(1, CONTEXT_SENTENCES + 1):
-            for neighbor in (index + offset, index - offset):
-                if not 0 <= neighbor < len(passages):
-                    continue
-
-                text = passages[neighbor]["text"]
-
-                if length + len(text) + 1 <= MAX_CHUNK_CHARS:
-                    selected.append(neighbor)
-                    length += len(text) + 1
-
-        selected.sort()
-        window = [passages[i] for i in selected]
-
-        results.append({
-            "id": index,
-            "start": min(p["start"] for p in window),
-            "end": max(p["end"] for p in window),
-            "text": " ".join(p["text"] for p in window),
-            "score": hit["score"],
-            "source": source,
-        })
-
-        covered.update(selected)
-
-        if len(results) >= MAX_CHUNKS:
+        result.append(w)
+        if len(result) == MAX_CHUNKS:
             break
+    return result
 
-    return results
 
 def validate_chunks(chunks):
     """Enforce the retriever/prompt contract before treating text as evidence."""
@@ -206,55 +251,61 @@ def load_answer_model(model_directory):
     return tokenizer, model
 
 
+def _token_count(tokenizer, text):
+    # verbose=False prevents warnings while measuring a candidate that may be
+    # too large; only fitted prompts ever reach model.generate.
+    try:
+        return len(tokenizer.encode(text, truncation=False, verbose=False))
+    except TypeError:  # lightweight test adapters may only accept text
+        return len(tokenizer.encode(text))
+
+
+def _prompt_limit(tokenizer):
+    limit = getattr(tokenizer, "model_max_length", MAX_PROMPT_TOKENS)
+    return min(MAX_PROMPT_TOKENS, limit) if type(limit) is int and limit > 0 else MAX_PROMPT_TOKENS
+
+
+def _qa_prompt(question, chunks, extract=False):
+    context = "\n".join(c["text"] for c in sorted(chunks, key=lambda c: (c["start"], c["id"])))
+    instruction = ("Copy a short answer phrase from the context. If absent, say not found."
+                   if extract else "Answer briefly using the context. If absent, say not found.")
+    return f"{instruction}\nContext: {context}\nQuestion: {question}\nAnswer:"
+
+
 def build_prompt(question, chunks, tokenizer):
-    """Fit whole chunks so the answer cites exactly the text the model saw."""
-    validate_question(question)
+    question = validate_question(question)
     validate_chunks(chunks)
     if not chunks:
         return None, [], 0
-
-    def prompt_for(selected):
-        context = "\n".join(chunk["text"] for chunk in selected)
-        return (
-            'Answer the question using only the context. If the answer is not in the context, say "not found".\n'
-            "Context: " + context + "\nQuestion: " + question + "\nAnswer:"
-        )
-
-    if len(tokenizer.encode(prompt_for([]))) > 160:
+    limit = _prompt_limit(tokenizer)
+    if _token_count(tokenizer, _qa_prompt(question, [])) > min(160, limit):
         raise ValueError("Question uses too many tokens; please shorten it.")
     selected = []
     for chunk in chunks:
-        candidate = prompt_for(selected + [chunk])
-        if len(tokenizer.encode(candidate)) <= MAX_PROMPT_TOKENS:
+        if _token_count(tokenizer, _qa_prompt(question, selected + [chunk])) <= limit:
             selected.append(chunk)
     if not selected:
         raise ValueError("No complete retrieval chunk fits the model context.")
-    prompt = prompt_for(selected)
-    return prompt, selected, len(tokenizer.encode(prompt))
+    prompt = _qa_prompt(question, selected)
+    return prompt, selected, _token_count(tokenizer, prompt)
+
+
+class IncompleteGeneration(RuntimeError):
+    """An incomplete model response must never be published as evidence."""
 
 
 def generate_answer(prompt, tokenizer, model):
-    """Generate deterministically; the time budget is soft, not process isolation."""
+    """Generate short deterministic answers with a strict input budget."""
     import torch
-
     encoded = tokenizer(prompt, return_tensors="pt", truncation=False)
-    if encoded["input_ids"].shape[1] > MAX_PROMPT_TOKENS:
+    if encoded["input_ids"].shape[1] > _prompt_limit(tokenizer):
         raise ValueError("Prompt exceeds the model token budget.")
     with torch.inference_mode():
-        output = model.generate(
-            **encoded,
-            max_new_tokens=MAX_NEW_TOKENS,
-            do_sample=False,
-            num_beams=1,
-            max_time=30,
-        )
-    if (
-        output.shape[1] >= MAX_NEW_TOKENS + 1
-        and int(output[0, -1]) != tokenizer.eos_token_id
-    ):
-        raise ValueError(
-            "Answer reached its generation limit; ask a narrower question."
-        )
+        output = model.generate(**encoded, max_new_tokens=MAX_NEW_TOKENS,
+                                do_sample=False, num_beams=1, max_time=10)
+    eos = tokenizer.eos_token_id
+    if eos is not None and int(output[0, -1]) != eos:
+        raise IncompleteGeneration("Model response ended before its EOS token.")
     return tokenizer.decode(output[0], skip_special_tokens=True)
 
 
@@ -269,7 +320,7 @@ def postprocess_answer(raw_answer, chunks):
     Citations are assigned by code to retrieved passages, never invented by T5.
     """
     if not isinstance(raw_answer, str) or not 1 <= len(raw_answer.strip()) <= 2000:
-        raise ValueError("Model returned an empty, oversized or malformed answer.")
+        return UNANSWERED, [], "needs_review"
     answer = " ".join(raw_answer.split())
     normalized = normalize(answer)
     if normalized in (
@@ -277,6 +328,8 @@ def postprocess_answer(raw_answer, chunks):
         "not found in this recording",
         "unknown",
         "unanswerable",
+        "yes",
+        "no",
     ):
         return UNANSWERED, [], "needs_review"
     sources = [
@@ -381,7 +434,7 @@ def answer_question(
                 )
                 summary["prompt_tokens"] = token_count
                 summary["supplied_count"] = len(supplied)
-                result["retrieved"] = supplied
+                result["retrieved"] = list(supplied)
                 log.emit(
                     "prompt_building",
                     "result",
@@ -389,45 +442,50 @@ def answer_question(
                     chunk_ids=[chunk["id"] for chunk in supplied],
                 )
             with log.stage("model_inference"):
-                raw_answer = generate_answer(prompt, tokenizer, model)
-                log.emit(
-                    "model_inference",
-                    "result",
-                    output_characters=len(raw_answer),
-                    **({"raw_answer": raw_answer} if log_content else {}),
-                )
+                try:
+                    raw_answer = generate_answer(prompt, tokenizer, model)
+                except IncompleteGeneration:
+                    raw_answer = "not found"
+                    summary["incomplete_generations"] = 1
+                log.emit("model_inference", "result", output_characters=len(raw_answer),
+                         **({"raw_answer": raw_answer} if log_content else {}))
             with log.stage("postprocessing"):
                 answer, sources, status = postprocess_answer(raw_answer, supplied)
-                log.emit(
-                    "postprocessing", "result", status=status, source_count=len(sources)
-                )
-            # One bounded retry reduces distraction from weaker matches. It is
-            # still checked against the exact passage supplied to the model.
-            # A lexical match is not a guarantee of relevance or completeness.
+                log.emit("postprocessing", "result", status=status, source_count=len(sources))
+            summary["retry_count"] = 0
+            # A generated yes/no or paraphrase is useful as a hypothesis, not
+            # proof. Never silently turn it into a verified answer.
+            initial = raw_answer.strip() if isinstance(raw_answer, str) else ""
             if status == "needs_review":
                 with log.stage("model_retry"):
-                    strongest = [max(supplied, key=lambda chunk: chunk["score"])]
-                    retry_prompt = (
-                        "Answer the question by copying a short phrase from the context.\n"
-                        "Context: "
-                        + strongest[0]["text"]
-                        + "\nQuestion: "
-                        + question
-                        + "\nAnswer:"
-                    )
-                    retry_raw = generate_answer(retry_prompt, tokenizer, model)
-                    answer, sources, status = postprocess_answer(retry_raw, strongest)
-                    summary["retry_count"] = 1
-                    log.emit(
-                        "model_retry",
-                        "result",
-                        status=status,
-                        output_characters=len(retry_raw),
-                        source_count=len(sources),
-                        **({"raw_answer": retry_raw} if log_content else {}),
-                    )
-            else:
-                summary["retry_count"] = 0
+                    deadline = time.perf_counter() + 20
+                    for chunk in chunks:
+                        if time.perf_counter() >= deadline or summary["retry_count"] >= MAX_CHUNKS:
+                            break
+                        retry_prompt = _qa_prompt(question, [chunk], extract=True)
+                        if _token_count(tokenizer, retry_prompt) > _prompt_limit(tokenizer):
+                            continue
+                        summary["retry_count"] += 1
+                        if chunk not in result["retrieved"]:
+                            result["retrieved"].append(chunk)
+                        try:
+                            retry_raw = generate_answer(retry_prompt, tokenizer, model)
+                        except IncompleteGeneration:
+                            summary["incomplete_generations"] = summary.get("incomplete_generations", 0) + 1
+                            continue
+                        retry_answer, retry_sources, retry_status = postprocess_answer(retry_raw, [chunk])
+                        log.emit("model_retry", "result", status=retry_status,
+                                 output_characters=len(retry_raw), source_count=len(retry_sources),
+                                 **({"raw_answer": retry_raw} if log_content else {}))
+                        if retry_status == "answered":
+                            # A single-window retry may miss corrections elsewhere.
+                            # Do not upgrade an uncertain multi-window answer.
+                            answer = "Retrieved quote (review in context): " + retry_answer
+                            sources = retry_sources
+                            break
+                if normalize(initial) in ("yes", "no"):
+                    answer = "Possible answer (not verified): " + initial.capitalize() + ". " + (
+                        answer if sources else "Review the transcript evidence below.")
             with log.stage("answer_selection"):
                 result.update(answer=answer, sources=sources)
                 summary["status"] = status
@@ -467,11 +525,12 @@ def answer_question(
     except Exception as error:
         summary.update(
             status="failed",
+            error_location=(f"{Path(frame.filename).name}:{frame.lineno}" if (frames := traceback.extract_tb(error.__traceback__)) and (frame := frames[-1]) else None),
             error_type=type(error).__name__,
             error=(
                 str(error)
                 if isinstance(error, (ValueError, RuntimeError))
-                else "Local RAG failed. Check requirements-rag.txt and the local model files."
+                else f"Local RAG failed ({type(error).__name__}). See the run summary for diagnostics."
             ),
         )
         result.update(status="failed", error=summary["error"], run_id=directory.name)

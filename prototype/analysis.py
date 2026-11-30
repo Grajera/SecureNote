@@ -5,7 +5,14 @@ import re
 from collections import Counter
 
 STOP_WORDS = set(
-    "a an the and or but to of in on for is are was were be been being it its this that we i you he she they our your with as at by from have has had will would can could should do does did not so if then than into about also just".split()
+    """
+    a an the and or but to of in on for is are was were
+    be been being it its this that we i you he she they
+    our your with as at by from have has had will would
+    can could should do does did so if then than into
+    about also just what when where which who whom whose
+    how why okay ok yeah uh um hmm
+    """.split()
 )
 
 
