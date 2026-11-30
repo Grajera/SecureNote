@@ -4,6 +4,35 @@ SecureNote is a local recording and note-taking application for classes, meeting
 
 The project started as part of ECE 6540 (AI Architecture) at Utah State University and now includes an experimental two-agent system for answering questions across multiple recordings.
 
+## Project Assignment 3 — Quick Start
+
+The PA3 agentic prototype runs independently of the browser application. Python 3.10–3.12 is required, but no additional Python packages, transcription models, FFmpeg, or GPU are needed for the scripted demonstration.
+
+```bash
+git clone https://github.com/Grajera/SecureNote.git
+cd SecureNote
+python tools/run_pa3_demo.py
+```
+
+To demonstrate live external knowledge retrieval:
+
+```bash
+python tools/run_pa3_demo.py --external --approve-term "discount factor"
+```
+
+The default demonstration uses a scripted provider and synthetic recordings to demonstrate agent coordination. Real-model inference requires a compatible local model server, as described in the [Asking questions with agents](#asking-questions-with-agents) section.
+
+### Assignment deliverables
+
+- [Architecture, failure injection report, and reflection](docs/PA3_REPORT.pdf)
+- [Failure mode analysis (CSV)](docs/PA3_FMA.csv)
+- [Failure mode analysis (Markdown)](docs/PA3_FMA.md)
+- [Evaluation suite (JSON)](eval/PA3_EVAL_SUITE.json)
+- [Evaluation suite (Markdown)](eval/PA3_EVAL_SUITE.md)
+- [Supporting experimental evidence](evidence/INDEX.md)
+
+The evaluation documents include successful results, observed failures, and known limitations.
+
 ## Features
 
 - Import audio and video or record audio directly.
