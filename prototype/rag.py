@@ -26,11 +26,13 @@ from .pipeline import RunLog, create_run, save_json
 
 MODEL_REPOSITORY = "google/flan-t5-small"
 MODEL_REVISION = "0fc9ddf78a1e988dac52e2dac162b0ede4fd74ab"
-MAX_CHUNKS = 3
-MIN_SCORE = 0.20
+MAX_CHUNKS = 5
+MIN_SCORE = 0.10
 MAX_CHUNK_CHARS = 600
 MAX_PROMPT_TOKENS = 1024
 MAX_NEW_TOKENS = 128
+RETRIEVAL_CANDIDATES = 15
+CONTEXT_SENTENCES = 2
 NOT_FOUND = "No relevant passages were found by this search. Try different wording."
 UNANSWERED = "Could not answer from the retrieved passages. Review the evidence below; it may contain the answer."
 GENERATION_LOCK = threading.Lock()
@@ -43,44 +45,95 @@ def validate_question(question):
 
 
 def retrieve(segments, question, source):
-    """Bound sentence chunks, then rank them with the existing TF-IDF retriever."""
+    """Retrieve relevant sentences with surrounding transcript context."""
     passages = []
+
     for passage in sentence_passages(segments):
-        # Long sentences are split at word boundaries. All fragments retain the
-        # containing ASR interval rather than claiming exact word alignment.
-        words = passage["text"].split()
         fragment = ""
-        for word in words:
+
+        for word in passage["text"].split():
             if len(word) > MAX_CHUNK_CHARS:
-                raise ValueError("Transcript contains an oversized unbroken word.")
-            if fragment and len(fragment) + 1 + len(word) > MAX_CHUNK_CHARS:
-                passages.append(
-                    {
-                        "id": len(passages),
-                        "start": passage["start"],
-                        "end": passage["end"],
-                        "text": fragment,
-                    }
+                raise ValueError(
+                    "Transcript contains an oversized unbroken word."
                 )
-                fragment = ""
-            fragment = (fragment + " " + word).strip()
-        if fragment:
-            passages.append(
-                {
+
+            if fragment and len(fragment) + 1 + len(word) > MAX_CHUNK_CHARS:
+                passages.append({
                     "id": len(passages),
                     "start": passage["start"],
                     "end": passage["end"],
                     "text": fragment,
-                }
-            )
-    hits = search_passages(passages, question, MAX_CHUNKS)
-    return [{**hit, "source": source} for hit in hits if hit["score"] >= MIN_SCORE]
+                })
+                fragment = ""
 
+            fragment = (fragment + " " + word).strip()
+
+        if fragment:
+            passages.append({
+                "id": len(passages),
+                "start": passage["start"],
+                "end": passage["end"],
+                "text": fragment,
+            })
+
+    if not passages:
+        return []
+
+    hits = search_passages(
+        passages,
+        question,
+        RETRIEVAL_CANDIDATES,
+    )
+
+    results = []
+    covered = set()
+
+    for hit in hits:
+        if hit["score"] < MIN_SCORE:
+            continue
+
+        index = hit["id"]
+
+        if index in covered:
+            continue
+
+        selected = [index]
+        length = len(passages[index]["text"])
+
+        for offset in range(1, CONTEXT_SENTENCES + 1):
+            for neighbor in (index + offset, index - offset):
+                if not 0 <= neighbor < len(passages):
+                    continue
+
+                text = passages[neighbor]["text"]
+
+                if length + len(text) + 1 <= MAX_CHUNK_CHARS:
+                    selected.append(neighbor)
+                    length += len(text) + 1
+
+        selected.sort()
+        window = [passages[i] for i in selected]
+
+        results.append({
+            "id": index,
+            "start": min(p["start"] for p in window),
+            "end": max(p["end"] for p in window),
+            "text": " ".join(p["text"] for p in window),
+            "score": hit["score"],
+            "source": source,
+        })
+
+        covered.update(selected)
+
+        if len(results) >= MAX_CHUNKS:
+            break
+
+    return results
 
 def validate_chunks(chunks):
     """Enforce the retriever/prompt contract before treating text as evidence."""
     if not isinstance(chunks, list) or len(chunks) > MAX_CHUNKS:
-        raise ValueError("Retriever must return a list of at most three chunks.")
+        raise ValueError(f"Retriever must return a list of at most {MAX_CHUNKS} chunks.")
     seen = set()
     for chunk in chunks:
         if not isinstance(chunk, dict) or set(chunk) != {
