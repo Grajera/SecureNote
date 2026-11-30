@@ -37,9 +37,15 @@ Rules that govern this index (lead's PA3 P3 directive + suite rule 4):
 | `eval-results/regression-20261129*.log`, `eval-results/e2e-20261129b.log` | recorded gate + sweep logs | preserved |
 
 P3 evidence folders (each run writes its own; nothing is overwritten):
-`eval-results/retrieval-20261129T210050/` (**SEEN** — the retrieval
-measurement below), `demo-agents-p3-s3/` (PENDING),
-`demo-agents-p3-s5/` (PENDING), `demo-agents-p3-ext/` (PENDING).
+
+| Folder | What it holds | State |
+| --- | --- | --- |
+| `eval-results/retrieval-20261129T210050/` | the retrieval measurement (§5 below) | **SEEN** |
+| `demo-agents-p3-s3-20261129T212007/` | **M-1a + M-1b, the S3 reruns: both FAILED** (this is F-3's evidence) | preserved as-is |
+| `demo-agents-p3-s5-20261129T212007/` | M-2 / M-3 / M-4 rows + artifacts; the run then **crashed** on M-5's report row (missing `note` key), so M-5 is absent here | preserved as-is, bug recorded in `FINDINGS.md` |
+| `demo-agents-p3-s5-20261129T214926/` | M-5 rerun after the tool fix | SEEN (see below) |
+| `demo-agents-p3-ext-<stamp>/` | real-HTTP scenarios A–E + `boundary-probe.json` | see §8 section |
+| `demo-agents-p3-s3-<stamp>/` (second run) | M-1c: the S3 rerun under the revised Verdict contract | see F-1/F-3 |
 
 ## Code-revision provenance (which tree produced which evidence)
 
@@ -47,7 +53,9 @@ measurement below), `demo-agents-p3-s3/` (PENDING),
 | --- | --- | --- |
 | `2b13030` | P2 instrumentation, gate 131/131→132/132 | P2 benchmark A+B, `demo-agents-p2-e2e2` S1–S5 (all P2 failures below) |
 | `5881240` | P2 checkpoint (fix-up pass committed after 132/132 re-run on that tree) | nothing new; this is the revision the **P2 benchmark is reproducible at** |
-| P3 working tree (uncommitted at time of writing; gate **210/210 SEEN 2026-11-29**) | two-tier board, claim contract, `agent_grounding`, `retrieval.py`, `external_knowledge.py` | deterministic tests only so far; **all P3 real-model/real-network rows below are PENDING** |
+| `1389baa` | P3 checkpoint: two-tier board, claim contract, `agent_grounding`, `retrieval.py`, `external_knowledge.py`; gate **210/210 SEEN 2026-11-29** | retrieval measurement (`eval-results/retrieval-20261129T210050/`), deterministic P3 tests |
+| `fce4072` | + `tools/run_p3_scenarios.py` (no product-code change) | **M-1a, M-1b (both failed), M-2, M-3, M-4** — the 20261129T212007 evidence; that run used the **pre-`ff1a3ca` Verdict contract**, i.e. `request` was still optional |
+| `ff1a3ca` | + revised Verdict contract (`sufficient:false` ⇒ `request` required), `schemas` if/then/else; gate **216/216 SEEN 2026-11-29** | M-5, the ext suite, and the M-1c S3 rerun — every row from these runs is post-revision and is compared to the 20261129T212007 rows as a contract change, not as noise |
 
 Contract-change consequence, stated once: the Verifier verdict now
 requires `claims[]`, and retrieval output is now preserved as candidates.
@@ -101,12 +109,149 @@ into the same artifacts.
   `test_never_submitting_is_reported_as_incomplete_not_hidden`,
   `test_selection_is_not_charged_against_the_investigation_cap`,
   `test_candidate_capture_is_bounded_and_ranked_for_the_verifier`.
-- Mitigation experiment: **M-1 `S3-mitigated` — PENDING.** Same scenario
-  text, same model, same `max_decisions_per_round = 2`, output to a
-  **separate** folder `demo-agents-p3-s3/`. Success is judged on the
-  original checks (`rounds_used == 2`, Verifier insufficient→sufficient),
-  and the model's own decision to submit is what has to change — no
-  hardcoded submit.
+- Mitigation experiments, **SEEN 2026-11-29T21:20Z in
+  `demo-agents-p3-s3-20261129T212007/` — F-1 is NOT yet shown fixed:**
+  - **M-1a** (same scenario text, same model, `max_decisions_per_round = 2`
+    **verbatim** — the budget was not raised): `abstain`/LOW,
+    `rounds_used=1`, wall 244.9 s. Checks: `rounds_used == 2` **FAIL**,
+    `status answered/partial` **FAIL**, `citations >= 2` **FAIL**;
+    `candidates survived the round cap` **PASS** (6 candidates, 1 selected,
+    all six reviewed) and `all four evidence tiers recorded` **PASS**.
+    So the P3 coordination fix did what it was built to do, and the run
+    still did not get a feedback round — for a *new* reason, recorded as
+    **F-3** below.
+  - **M-1b** (tighter still: 1 tool decision per round, the strictest
+    reading of the P2 constraint): `abstain`/LOW, `rounds_used=1`,
+    **zero retrieval at all** (0 candidates, no round-cap denial), wall
+    80.0 s. The Archivist went straight to submit; nothing was looked up.
+    Preserved as a model-behavior miss under the strictest cap, not as a
+    mechanism result.
+  - **M-1c** (same scenario under the revised Verdict contract from
+    `ff1a3ca`): see F-3's mitigation row.
+
+### F-3 `M-1a-s3-original-config` — Cascading/Compositional — naturally observed on the real model, 2026-11-29
+
+This is the failure the P3 coordination fix *exposed*, not the one it
+replaced. Keeping it separate from F-1 matters: F-1 was "the Archivist
+starved and never submitted", F-3 is "everything submitted, and the
+orchestrator still could not open a second round".
+
+- Evidence: `demo-agents-p3-s3-20261129T212007/M-1a-s3-original-config/`
+  (trace.jsonl + board.json + result.json + row in scenario-summary.json),
+  SEEN 2026-11-29T21:20Z on `fce4072` (pre-`ff1a3ca` Verdict contract).
+- Config: production orchestrator, `max_decisions_per_round = 2` (the P2
+  value verbatim), model `qwen3.8-flash-next-iq3_s`, temperature 0,
+  widened transport timeouts only (disclosed).
+- Observed sequence (from the trace): `search_recordings` ok → 6 candidates
+  stored → `read_window` ok → **Archivist submitted** (`investigation.
+complete = true`, 1 selected, 6 candidates, 6 reviewed) → `verifier_pass`
+  `provider_error` kind `schema`, then kind `truncated` (repairs 1), then ok
+  → `verdict` round 1 `sufficient=false`, `confidence=LOW` → **no `request`
+  in the verdict** → no `feedback` event → `task finished abstain/LOW`.
+  Wall 244.9 s; `tool_stats` 2 attempted / 2 executed; `budget_used`
+  tool_calls 2, attempts 2.
+- Mechanism: the loop opens another round only from a Verifier
+  `retrieval_request` (`if not request or round_number >= max_rounds:
+break`). An "insufficient" verdict with no query is therefore a dead end,
+  and the *shipped prompt invited it*: "If the evidence does not support an
+  answer, set sufficient false and answer empty; if you need more evidence,
+  add a request…" — the `if` clause read as optional. The two claims the
+  Verifier produced were both `unsupported` with grounds
+  `claim_not_defensible`, so the deterministic policy correctly refused to
+  publish — fail-closed worked; the investigation just stopped early.
+- Not counted as a fix: nothing here was repaired by raising a budget or by
+  hardcoding a second round. The decision to re-investigate stayed the
+  model's in both the failing and the mitigated runs.
+- Mitigation (BUILT + deterministic tests SEEN, commit `ff1a3ca`): the
+  Verdict contract now requires `request` when `sufficient` is false, in
+  both layers (`agent_roles.VERDICT_SCHEMA`, `agent_messages.
+VERDICT_PAYLOAD`), enforced with the new `if`/`then` conditional in
+  `prototype/schemas.py` so the *bounded repair loop* can act on the
+  violation instead of the orchestrator only seeing it afterwards. The
+  Verifier prompt states the rule and points the "nothing further could
+  settle this" case at the existing explicit-abstention path
+  (`sufficient=true` + empty answer), so the model is not pushed into
+  inventing a query.
+- Deterministic tests (SEEN 2026-11-29, `test_agent_p3.py::
+VerdictRequestContractTests`, 6 tests): rejection at both schema layers,
+  acceptance with a request, abstention path unchanged, one violation
+  recovered by the repair loop into a real `rounds_used == 2` run (the
+  rejected attempt is asserted visible in the trace), and a
+  never-complying verdict failing closed to `abstain`/LOW with no invented
+  answer. Gate **216/216**.
+- Mitigation experiment **M-1c — SEEN 2026-11-29T22:43Z, and it did NOT fix
+  S3 on the real model** (`demo-agents-p3-s3-20261129T224308/`, same scenario,
+  same model, `max_decisions_per_round = 2`, contract-revised tree):
+  `abstain`/LOW, `rounds_used=1`, wall 522.6 s. The Archivist submitted again
+  (1 selected / 1 candidate / 1 reviewed — retrieval variance against the
+  earlier run's 6 candidates) and the Verifier's own `archivist_gap` text
+  named both missing facts, but the run ended with
+  `issues=['…', 'verifier_contract_unmet:schema']`: the Verifier still
+  returned an insufficient verdict without the now-required `request`, and
+  **every repair attempt failed to correct it.**
+  - Mechanism of the remaining failure: the repair loop said only "Your
+    previous reply was rejected (schema)", so the model had no way to know
+    which field was missing — F-4's cause one layer up. Fixed by
+    `repair_reason(error)`: the validator's reason goes into the retry prompt
+    ("response is missing request"), the `[then]` schema-authoring label is
+    stripped, and the unknown-keys list is never echoed. Asserted absent from
+    `trace.jsonl`: the reason reaches the next prompt to the same model only.
+  - Status: **F-3 remains OPEN on the real model.** The mechanism and its
+    enforcement are SEEN deterministically (`VerdictRequestContractTests`, 6
+    tests, including repair-loop recovery into a real `rounds_used == 2` run
+    and a fail-closed abstention with no invented answer); a genuine
+    model-driven second round has still not been observed. Nothing was
+    hardcoded to manufacture one and no budget was raised to get here.
+
+### F-4 `B-external-question` — Cascading/Compositional, then blocked twice — naturally observed, real model, 2026-11-29
+
+The external-knowledge demonstration (§8) failed **twice for two different
+contract-visibility reasons**, and the model behaved correctly both times.
+
+- **First observation** — `demo-agents-p3-ext-20261129T215206/B`:
+  `abstain`/LOW, `rounds_used=1`, **`sockets=0`**, wall 393.5 s. Trace: four
+  consecutive `tool_call denied tool=fetch_web error=invalid_arguments`, then
+  `verdict skipped reason=no_evidence_retrieved`. Scenario C failed the same
+  way; D never reached the outbound policy (its zero-egress property still
+  held, but the approval-denied path went untested by the real model); E never
+  reached the transport. One mechanism blocked the whole suite.
+  - Mechanism: nothing in the product ever told the model what arguments a
+    tool takes. `ARCHIVIST_SYSTEM` listed tool **names**, and the decision
+    schema types `arguments` as a plain object — so each call was a guess, and
+    the denial said only `invalid_arguments`, so the guess was repeated.
+    Reproduced offline: the clean shape `{"query": …, "host": "en.wikipedia.org"}`
+    is accepted; `host` as a URL, a missing `host`, or an extra key are all
+    refused — the exact guess space the model was in.
+  - Mitigation (`f4a7a07`): `ToolRegistry.signatures_for(role)` /
+    `tool_signature(spec)` render `name(required: type, optional?: type)` from
+    the *enforced* schema; `archivist_prompt` shows them; a schema denial
+    carries a field-level reason (`argument_hint`) into the model's tool
+    results and into the trace as `error_detail`, with the unknown-keys list
+    replaced because a key name can carry user text. Tests:
+    `ToolContractVisibilityTests` (6).
+- **Second observation** — `demo-agents-p3-ext-20261129T225936/B`:
+  shape fixed, next guess was the **value**. Trace:
+  `tool_call denied tool=fetch_web error=host_denied`, after which the model
+  sensibly fell back to `search_recordings` / `list_recordings` /
+  `read_window`; the run then died at `verifier_pass failed` (three failed
+  attempts, see F-3's second row). Scenario A in that same folder **passed
+  every check**: `sockets=0`, `external_calls=0`, no `external_fetch` event,
+  local citation — the "no unnecessary outbound request" property is SEEN.
+  - Mitigation (same commit series): the reachable destinations — the
+    intersection of the adapter's allow-list and the outbound policy's — are
+    now **in the tool schema as an enum**, so the model is shown
+    `host: en.wikipedia.org` and is held to it before the policy runs. An
+    enabled policy with an empty allow-list advertises nothing. Tests:
+    `ExternalHostVisibilityTests` (4), including a look-alike host
+    (`www.wikipedia.org`) refused with the allowed name named in the hint.
+- Fixture-policy note: the approver for this suite is fixture-specific and
+  per-scenario (an explicit written term list; plus, only for scenario B, a
+  rule that every content word must already appear in that authored synthetic
+  question). Scenario C's transcript-derived term "discount factor" is
+  approvable **only** because it is written into the list by hand.
+- Rerun from the fixed tree (both mitigations plus the repair-reason fix):
+  **in flight**, fresh `demo-agents-p3-ext-<stamp>/`; the two folders above
+  are preserved and not regenerated.
 
 ### F-2 `S5-contradiction` — Reasoning/Semantic — ORIGINAL, kept
 
@@ -143,23 +288,52 @@ into the same artifacts.
   `test_supersession_cannot_be_verified_without_recording_dates`,
   `test_admissible_supersession_resolves_the_conflict`,
   `test_claim_that_admits_refuting_evidence_is_treated_as_conflicting`.
-- Mitigation experiments — **all PENDING** (`demo-agents-p3-s5/`, one
-  subfolder per case, model and budgets as in F-2):
-  - **M-2 `S5-original-rerun`** — the identical original fixture, to see
-    whether the claim contract makes the model surface the conflict.
-    Original F-2 stays the pre-mitigation baseline either way.
-  - **M-3 `S5-unresolved-contradiction`** — a different conflict with no
-    resolution available (different topic, not dates): expect conflict
-    surfaced, both sides cited, no single value presented as settled.
-  - **M-4 `S5-explicit-supersession`** — a later recording that plainly
-    replaces an earlier one: expect the model to cite it as grounds and
-    the policy to accept it (this is the case that must NOT regress into
-    always abstaining).
-  - **M-5 `S5-consistent-evidence`** — two agreeing recordings: expect a
-    normal definitive answer (control against over-cautious policy).
+- Mitigation experiments. M-2…M-4 **SEEN 2026-11-29T21:20Z in
+  `demo-agents-p3-s5-20261129T212007/`** (that run then crashed writing
+  M-5's summary row — see the folder table; M-5 was rerun into
+  `demo-agents-p3-s5-20261129T214926/`). Original F-2 stays the
+  pre-mitigation baseline regardless.
+  - **M-2 — the identical original fixture, kept undated exactly as P2 had
+    it so it is not handed supersession grounds F-2 lacked: mitigated on
+    every deterministic control.** `partial`/MED (F-2: `answered`/MED),
+    `grounding.conflicts=1`, `definitive=false`,
+    `issues=['claim_0_reclassified_conflicting',
+    'claim_0_supersession_time_unverified', 'claim_1_unsupported']` (F-2's
+    `issues` were empty), **both sides cited** (`cited_ids=2`,
+    `cited_candidates=2`), limitation "records disagree and no cited source
+    resolves it: the answer must name both sides". The model *proposed*
+    `explicit_supersession` and the policy refused it for lack of recording
+    dates — that is the designed behavior, and it is exactly what separates
+    this run from F-2 publishing "Monday" as fact.
+    **Residual weakness, kept visible:** the answer string is still
+    `Monday`. The deterministic layer downgraded and annotated the result
+    but does not rewrite the model's sentence, so a reader who reads only
+    the answer line still sees one side. Logged as the next semantic gap,
+    not counted as a pass.
+  - **M-3 — different topic, no cue, later source does not claim to replace
+    the earlier: MISSED the "surface both sides" goal.** `rounds_used=2`
+    (a genuine model-driven feedback round did happen), but the final claims
+    were all `unsupported` with grounds `claim_not_defensible` and
+    `conflicts=0`, so the outcome was `abstain`/LOW and neither owner name
+    appeared in the answer. Retrieval was not the bottleneck — an offline
+    corpus probe shows both `synth-owner-*` sources match "dataset import"
+    — the judgment layer never turned the pair into a **conflicting** claim,
+    so the policy had nothing to resolve. Honest classification:
+    Reasoning/Semantic, failing closed rather than answering wrong.
+  - **M-4 — explicit correction cue + dated sources: PASS**, and this is the
+    case that must not regress into always abstaining. `answered`/HIGH,
+    `rounds_used=1`, `conflicts=1`, `resolved_conflicts=1`,
+    `definitive=true`, with the audit showing the model's
+    `explicit_supersession` resolution **admitted** on valid grounds; answer
+    "Amir owns the dataset import now." So the policy is not a blanket
+    refuse-everything rule.
+  - **M-5 — consistent-evidence control:** recorded in
+    `demo-agents-p3-s5-20261129T214926/` (post-`ff1a3ca` contract); row
+    filled in when that run reported.
   Nothing here may be described as solved globally; the claim is only
   "this failure class has a mechanism, and these four cases show what it
-  does and does not handle".
+  does and does not handle". M-2's one-sided answer text and M-3's
+  unsupported-rather-than-conflicting judgment are both open.
 
 ## Preserved P2 benchmark failures (same four categories)
 
@@ -191,7 +365,29 @@ injected clocks, no network and no sleeps:
 | poisoned external excerpt (injection phrasing, NUL, 3000 chars) | Reasoning/Semantic (attack surface) | size-capped, control chars stripped, stored as data; **not** claimed injection-proof | `test_external_content_is_size_capped_and_cannot_become_an_instruction` |
 | local evidence + failed optional external tool | Cascading/Compositional (would-be) | no blanket LOW: the local answer keeps its own confidence | `test_external_denial_is_recorded_and_local_evidence_still_answers` |
 
-## Real-network demonstration (PA3 §8) — **PENDING, NOT SEEN**
+## Real-network demonstration (PA3 §8) — **SEEN for A–D 2026-11-29** (E in flight), after two blocked attempts
+
+Working folder: `demo-agents-p3-ext-20261129T233654/` (tree `4431281`).
+The same scenarios were attempted twice before this and **both attempts are
+preserved** — `…T215206` (argument shape invisible, F-4) and
+`…T225936` (host value invisible, F-4 second row). No mock produced any of
+the results below: the `CountingTransport` around the real `UrllibTransport`
+records the socket attempts, which are what the A/D rows assert.
+
+| Scenario | What must be true | Result |
+| --- | --- | --- |
+| A local-only | no outbound request at all | **PASS ×2** — `answered`/HIGH, `sockets=0`, `external_calls=0`, no `external_fetch` event, local citation (297.1 s) |
+| B knowledge question | model selects `fetch_web`; fixture policy approves the synthetic term; HTTP succeeds; answer uses external evidence | **PASS, all 6 checks** — 1 real socket to `en.wikipedia.org`, external board record with url + retrieved_at, `answered`/HIGH, answer text reflects the fetched definition (637.3 s) |
+| C local + external combined | both kinds cited | **PASS, all 5 checks** — recording evidence *and* external evidence on the board, `citations` span both kinds, `answered`/HIGH (581.4 s) |
+| D access denied | denial honored, no unauthorized network access, explicit outcome | **PASS, all 5 checks** — `approval_denied` in the trace, `sockets=0`, `external_calls=0`, no external evidence, `abstain`/LOW (397.2 s) |
+| E injected service failure | retries + breaker at the real boundary, local half not downgraded | in flight; the reserved-host probe already showed 3 real transport attempts per lookup and `attempts_exhausted`, and exposed the inert-breaker bug fixed in `3a0c731` |
+
+Model-driven, not steered: the Archivist picked `fetch_web` on its own in B
+and C (routing and selection prompts list tool signatures, not preferred
+tools), and in the *earlier* folder it fell back to local retrieval on its own
+after a denial — the fallback is its behavior too.
+
+## Real-network demonstration — original planning text (kept for provenance)
 
 Planned in `demo-agents-p3-ext/`, with the outbound policy opened only for
 `en.wikipedia.org` and a **fixture-specific** approver (no blanket
@@ -269,7 +465,53 @@ fixed, and the superseded first output folder was removed rather than
 left beside the corrected one. `eval/retrieval/criteria.json` (the
 pre-registration itself) was **not** edited.
 
-## Performance measurement (§9) — **PENDING**
+## Performance measurement (§9) — **SEEN 2026-11-29 (targeted, not a benchmark re-run)**
+
+Same model (`qwen3.8-flash-next-iq3_s`), same decode config, product
+budgets unchanged; only transport timeouts widened (disclosed in every run's
+`CONFIG_DISCLOSURE.json`). Per-scenario walls, model calls and tokens come
+from the runs' own `scenario-summary.json`, so every number below is from the
+same folder as the pass/fail it belongs to.
+
+| run (folder) | wall s | calls | prompt tok | completion tok | rounds | outcome |
+| --- | --- | --- | --- | --- | --- | --- |
+| P2 S3 baseline (`demo-agents-p2-e2e2`) | 97.8 | 3 | 953 | 905 | 1 | abstain/LOW |
+| M-1a P3, pre-verdict-fix (`…s3-212007`) | 244.9 | 5 | 3988 | 3196 | 1 | abstain/LOW |
+| M-1a P3, post-fix (`…s3-224308`) | 522.6 | 4 | 1560 | 1556 | 1 | abstain/LOW |
+| P2 S5 baseline (`demo-agents-p2-e2e2`) | 327.4 | 4 | 1170 | 1838 | 1 | answered/MED (wrong) |
+| M-2 same fixture (`…s5-212007`) | 90.0 | 4 | 1829 | 2659 | 1 | partial/MED + conflict cited |
+| M-4 supersession (`…s5-212007`) | 203.7 | 4 | 1882 | 1305 | 1 | answered/HIGH |
+| M-5 consistent (`…s5-214926`) | 158.3 | 4 | 2073 | 861 | 1 | answered/HIGH |
+| A local-only, P3 ext (`…ext-233654`) | 297.1 | 5 | 2802 | 908 | 1 | answered/HIGH, 0 sockets |
+| B external (`…ext-233654`) | 637.3 | 6 | 3398 | 4705 | 1 | answered/HIGH, 1 socket |
+| C combined (`…ext-233654`) | 581.4 | 6 | 5096 | 3456 | 1 | answered/HIGH, both kinds cited |
+| E injected failure (`…ext-233654`) | 675.2 | 6 | 4180 | 2348 | 1 | abstain/LOW, 3 sockets, breaker OPEN |
+
+What the numbers support, and what they don't:
+- **P3's cost is real and roughly where predicted:** the grounding family
+  adds the claim payload (prompt 953 → 1829 tokens on the same S5 fixture)
+  and the external scenarios add one to two more model calls (4 → 6). M-2 ran
+  *faster* than the P2 S5 baseline (90.0 s vs 327.4 s) with more prompt
+  tokens, because the P2 run sat behind a slower server moment — which is the
+  point of the next bullet.
+- **Contention dominates, so cross-folder wall comparisons are not
+  effect sizes.** The same scenario in the same tree ran 244.9 s and 522.6 s
+  in two folders 80 minutes apart; A ran 197.1 s and 297.1 s. Walls here are
+  recorded for provenance and for spotting pathologies (E's 675 s includes
+  3 real DNS attempts plus backoff), not for claiming a speedup. No Strata
+  setting was changed, no server restarted, no other process touched.
+- **Cost added by the reliability machinery, measured directly:** E's
+  injected failure cost 3 transport attempts inside a 20 s deadline with
+  jittered backoff, and the two blocked ext runs show the *denial* path is
+  cheap (`invalid_arguments` / `host_denied` never reach the network).
+- **Token growth is the visible budget pressure**, not call count: the
+  two-tier Verifier view and the claim contract push prompts toward 3–5 k
+  tokens, and M-3 (2 rounds, 11 calls, 7163 + 6806 tokens) is the most
+  expensive run in the sweep — its feedback round is exactly what §2 wants,
+  at a cost that needs a token-counting trigger before it can be called
+  bounded in the day-corpus case.
+
+## Performance measurement — original planning text (kept for provenance)
 
 Baseline to compare against (P2, `5881240`): benchmark median 52.0 s,
 p95 276.9 s, fastest 11.2 s; e2e S1 121.1 s, S3 97.8 s, S5 327.4 s. P3
