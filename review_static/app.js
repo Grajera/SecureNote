@@ -2,6 +2,7 @@
 const byId = (id) => document.getElementById(id);
 const audio = byId('audio');
 let trashMode = false;
+let bulkMode = false; const bulkSelected = new Set();
 let csrf = '', recordings = [], current = null, activeRow = -1, previewFor = '', pendingSeek = null;
 let searchTerm = '', editAction = null, saving = false, selecting = 0, previewRequested = new Set();
 let recorder = null, microphone = null, captureChunks = [], cancelCapture = false, captureTimer = null;
@@ -219,15 +220,35 @@ function renderLibrary() {
   const filter = byId('librarySearch').value.toLowerCase(); const container = byId('library');
   container.replaceChildren(); byId('libraryCount').textContent = recordings.length;
   for (const recording of recordings.filter(item => item.title.toLowerCase().includes(filter))) {
-    const button = element('button', 'library-item' + (current?.id === recording.id ? ' selected' : ''));
+    const chosen = bulkSelected.has(recording.id);
+    const button = element('button', 'library-item' + (current?.id === recording.id ? ' selected' : '') + (chosen ? ' bulk-chosen' : ''));
     button.dataset.recordingId = recording.id;
+    if (bulkMode) button.prepend(element('span', 'bulk-box', chosen ? '☑' : '☐'));
     button.append(element('strong', '', recording.title));
     const meta = element('small'); meta.append(element('span', '', new Date(recording.created_at).toLocaleDateString()),
       element('span', '', recording.reviewed ? '✓ Reviewed' : recording.status === 'completed' ? 'Ready to review' : recording.status));
-    button.append(meta); button.onclick = () => run(() => selectRecording(recording.id)); container.append(button);
+    button.append(meta);
+    // In select mode a click toggles the checkbox instead of opening —
+    // the single-item flows (open, trash, purge) stay exactly as they were.
+    button.onclick = () => bulkMode ? toggleBulk(recording.id) : run(() => selectRecording(recording.id));
+    container.append(button);
   }
 }
-async function refreshLibrary() { recordings = await api('/api/jobs' + (trashMode ? '?trash=1' : '')); renderLibrary(); }
+function toggleBulk(identifier) {
+  if (bulkSelected.has(identifier)) bulkSelected.delete(identifier); else bulkSelected.add(identifier);
+  renderLibrary(); updateBulkBar();
+}
+function updateBulkBar() {
+  byId('bulkBar').hidden = !(bulkMode && bulkSelected.size);
+  byId('bulkCount').textContent = bulkSelected.size + ' selected';
+  byId('bulkTrash').hidden = trashMode; byId('bulkRestore').hidden = !trashMode;
+}
+async function refreshLibrary() {
+  recordings = await api('/api/jobs' + (trashMode ? '?trash=1' : ''));
+  const present = new Set(recordings.map(item => item.id));
+  for (const id of [...bulkSelected]) if (!present.has(id)) bulkSelected.delete(id);
+  renderLibrary(); updateBulkBar();
+}
 function showJobStatus() {
   const failed = current.status === 'failed'; const busy = ['queued', 'processing'].includes(current.status);
   byId('jobStatus').hidden = !busy && !failed;
@@ -446,6 +467,52 @@ byId('restoreRecording').onclick = () => run(async () => { await api(jobPath('/r
 byId('purgeRecording').onclick = () => run(async () => {
   if (!current || !confirm('Permanently delete the managed recording, transcript, results and personal notes? This cannot be undone. Original imported files, separate recorder spools and backups are not removed.')) return;
   await api(jobPath('/purge'), 'POST'); await resetSelection(); notify('Managed recording files deleted.');
+});
+/* Multi-select (lead ask 2026-12-07): trash/restore/export several
+   recordings at once. The server validates the whole id list up front;
+   per-item refusals (e.g. an answer running) are reported, never hidden. */
+byId('bulkMode').onclick = () => {
+  bulkMode = !bulkMode;
+  bulkSelected.clear();
+  byId('bulkMode').textContent = bulkMode ? 'Done selecting' : 'Select several';
+  byId('bulkMode').setAttribute('aria-pressed', String(bulkMode));
+  renderLibrary(); updateBulkBar();
+};
+byId('bulkClear').onclick = () => { bulkSelected.clear(); renderLibrary(); updateBulkBar(); };
+function finishBulk(result, okMessage) {
+  const entries = Object.entries(result.results);
+  const failed = entries.filter(([, outcome]) => outcome.error);
+  notify(failed.length
+    ? (entries.length - failed.length) + ' done · skipped: ' + failed.map(([id, outcome]) => id.slice(0, 8) + ' — ' + outcome.error).join(' · ')
+    : okMessage);
+  bulkSelected.clear(); renderLibrary(); updateBulkBar();
+}
+byId('bulkTrash').onclick = () => run(async () => {
+  const ids = [...bulkSelected]; if (!ids.length) return;
+  if (!confirm('Move these ' + ids.length + ' recording(s) and their notes to Trash? You can restore them later.')) return;
+  finishBulk(await api('/api/jobs/bulk/trash', 'POST', {ids}), ids.length + ' moved to Trash. Open Trash to restore or delete permanently.');
+});
+byId('bulkRestore').onclick = () => run(async () => {
+  const ids = [...bulkSelected]; if (!ids.length) return;
+  finishBulk(await api('/api/jobs/bulk/restore', 'POST', {ids}), ids.length + ' recordings restored.');
+});
+byId('bulkExport').onclick = () => run(async () => {
+  const ids = [...bulkSelected]; if (!ids.length) return;
+  // binary response: fetch directly (api() parses JSON), save via object URL
+  const response = await fetch('/api/jobs/bulk/export', {method: 'POST',
+    headers: {'X-Review-CSRF': csrf, 'Content-Type': 'application/json'}, body: JSON.stringify({ids})});
+  if (!response.ok) {
+    let message = 'Export failed';
+    try { message = (await response.json()).error || message; } catch (ignored) {}
+    throw new Error(message);
+  }
+  const disposition = response.headers.get('Content-Disposition') || '';
+  const match = disposition.match(/filename="([^"]+)"/);
+  const url = URL.createObjectURL(await response.blob());
+  const anchor = element('a'); anchor.href = url; anchor.download = match ? match[1] : 'securenote-export.zip';
+  document.body.append(anchor); anchor.click(); anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  notify(ids.length + ' recording(s) exported as text artifacts — audio stays on this machine; EXPORT-MANIFEST.json inside lists exactly what each recording contains.');
 });
 byId('closeGlobalSearch').onclick = () => { byId('globalResults').hidden = true; byId('globalQuery').value = ''; };
 byId('globalSearchForm').onsubmit = event => {

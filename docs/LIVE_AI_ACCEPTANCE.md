@@ -168,3 +168,57 @@ under the running tree): session gate → config reachable → example
 import → 6 segments/18.7 s → real chat turn `complete`, sources=2 with
 validated citations, `chat.json` persisted — **SMOKE OK**. The tracked
 tools are now SEEN end to end, not just syntax-checked.
+
+## 8. Re-earning on the streaming-styling tree (HEAD `f502532`, 2026-12-07 late)
+
+The Live AI work is now committed (`6d0ba05` chat assistant, `f502532`
+streaming caret + markdown-lite rendering); the 13/13 passes in §2/§7
+PREDATE that page styling. Re-ran the tracked harness on `f502532` with
+the same commands and prerequisites (Node 22.16, live Basalt untouched):
+
+- Gate: **301/301 OK, exit 0, SEEN** on `f502532`
+  (`Ran 301 tests in 18.064s`).
+- Browser: **11/13 first attempt** —
+  `demo-liveai-browser-20261207T223831-f502532/` (gitignored),
+  `basalt_unchanged: true`; checks 2, 3a, 3b, 4, 6, 7, 8, 9, 10, 11 all
+  PASS. The two failures are model timing/length variance on the
+  reasoning serve, not product regressions (the preserved `chat.json`
+  and `run.log` agree):
+  - Check 1 sampled `early=0, later=0`: the streaming bubble now opens
+    with a caret at "writing the answer…" (lead-requested design,
+    2026-12-07) and stays text-free through the model's reasoning
+    phase — the serve emitted zero content tokens during the check's
+    4-second sampling window, which is the bubble's intended
+    zero-text state. The answer then landed `answered` (396 chars,
+    ~15 s after the ask); every other check-1 assertion passed.
+  - Check 5: the cancel scar behaved exactly (question kept, partial
+    turn persisted `interrupted` 375 chars, Retry offered), but the
+    retry's answer hit the completion cap and came back **`truncated`**
+    (8545 chars — honestly badged; the same run's check 9 expected/
+    observed badge list contains it and matched). The harness's
+    `settled()` waits for an `answered` badge, so it timed out at 300 s.
+- Both failing assertions are the HARNESS meeting the new design or the
+  model's variance for the first time (earlier green needed six
+  attempts). Whether to relax check 1's fixed 4 s sample and check 5's
+  `answered`-only settle (accepting an honest `truncated` retry) is a
+  lead call; a judge change gets its own dated note here when made.
+- Status: **13/13 is NOT yet re-earned on the styled tree.** Re-run is
+  planned after the lead's three follow-up Live AI changes (picker
+  option contrast, note timestamp choice, richer per-claim answer
+  citations) land, so the record is earned once on the current surface.
+
+**Re-run on the polished (uncommitted) tree — SEEN 2026-12-07 late:**
+`demo-liveai-browser-20261207T225554-polish/` → **12/13**, Basalt
+untouched. Check 4a was updated TOGETHER with the product change and is
+now a stronger judge: it opens the save-as-note timestamp picker, clicks
+the LAST chip (never the default first), and requires the bookmark's
+`start` to equal the chosen time — PASSED (picked `here · 0:02`,
+bookmark `start: 2.64`). 3a/3b/4b/5 (retry clean this run) and 6–11 all
+PASS. The single remaining FAIL is check 1, now **2/2 runs — systematic,
+not bad luck**: the fixed `+4 s` sample lands inside the caret bubble's
+intended zero-text reasoning phase on this model. This is the harness
+assertion predating the 2026-12-07 streaming design; options are (a)
+sample until the bubble closes, or (b) treat caret-present as the
+streaming proof and assert progress only once content starts. Either is
+a dated judge change by the lead; until made, 13/13 on the current
+surface stays owed and the 12/13 stands as the honest record.

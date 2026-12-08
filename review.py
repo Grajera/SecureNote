@@ -7,6 +7,7 @@ This viewer binds only to loopback; it is not a network deployment frontend.
 
 import argparse
 import hmac
+import io
 import json
 import os
 import re
@@ -19,6 +20,7 @@ import tempfile
 import threading
 import time
 import webbrowser
+import zipfile
 from datetime import datetime, timezone
 from http.cookies import SimpleCookie
 from http.server import ThreadingHTTPServer
@@ -638,6 +640,10 @@ class WorkspaceHandler(Handler):
             parts = self.path.strip("/").split("/")
             if len(parts) not in (4, 5) or parts[:2] != ["api", "jobs"]:
                 return self.reply(404, {"error": "Not found"})
+            if parts[2] == "bulk":
+                # "bulk" is a route word, never a recording id; validate_identifier
+                # would reject it (32 hex only), so it branches before that.
+                return self.handle_bulk(parts)
             identifier = validate_identifier(parts[2])
             if parts[3] == "ask":
                 from prototype.rag import answer_question
@@ -693,8 +699,12 @@ class WorkspaceHandler(Handler):
                     return self.stream_assistant_turn(identifier, "retry")
                 if parts[4] == "note":
                     payload = self.read_json()
-                    if set(payload) != {"turn"}:
-                        raise ValueError("Expected exactly one field: turn")
+                    if not set(payload) <= {"turn", "source", "start"} or "turn" not in payload:
+                        raise ValueError(
+                            "Expected turn, and at most one of source/start"
+                        )
+                    if "source" in payload and "start" in payload:
+                        raise ValueError("Pick one timestamp: source or start")
                     turn_index = payload["turn"]
                     if type(turn_index) is not int:
                         raise ValueError("turn must be an integer index")
@@ -712,13 +722,43 @@ class WorkspaceHandler(Handler):
                         raise ValueError("No such assistant turn to save")
                     # Explicit user action -> existing note mechanism:
                     # the turn becomes a bookmark ("Your note"), capped to
-                    # the annotation contract, timestamped from its sources.
+                    # the annotation contract. The timestamp is the user's
+                    # pick (lead feedback 2026-12-07, always-first was wrong):
+                    # a segment this answer cited (provenance stays inside
+                    # the turn), or an explicit player position validated
+                    # against the recording duration; default stays the
+                    # first cited source.
                     text = " ".join(str(turn["text"]).split())[:1000]
-                    start = (
-                        float(turn["sources"][0]["start"])
-                        if turn.get("sources")
-                        else 0.0
-                    )
+                    if "source" in payload:
+                        source_row = next(
+                            (
+                                row
+                                for row in turn.get("sources", [])
+                                if row.get("id") == payload["source"]
+                            ),
+                            None,
+                        )
+                        if source_row is None:
+                            raise ValueError("That timestamp was not cited by this answer")
+                        start = float(source_row["start"])
+                    elif "start" in payload:
+                        requested = payload["start"]
+                        if type(requested) not in (int, float):
+                            raise ValueError("start must be a number of seconds")
+                        duration = float(
+                            self.server.store.detail(identifier)["duration"]
+                        )
+                        if not 0.0 <= float(requested) <= duration:
+                            raise ValueError(
+                                "start is outside this recording (0..%.1f s)" % duration
+                            )
+                        start = float(requested)
+                    else:
+                        start = (
+                            float(turn["sources"][0]["start"])
+                            if turn.get("sources")
+                            else 0.0
+                        )
                     bookmark = {
                         "id": secrets.token_hex(16),
                         "start": start,
@@ -739,6 +779,30 @@ class WorkspaceHandler(Handler):
                         {"saved": True, "bookmark": bookmark["id"],
                          "version": updated["version"]},
                     )
+                if parts[4] == "clear":
+                    payload = self.read_json()
+                    if payload:
+                        raise ValueError("Expected an empty object")
+                    detail = self.server.store.detail(identifier)
+                    if detail["status"] != "completed" or detail["annotation"].get(
+                        "trashed"
+                    ):
+                        raise ValueError("Choose a completed recording outside Trash")
+                    if identifier in self.server.rag_active or self.server.assistant_busy(
+                        identifier
+                    ):
+                        raise RuntimeError(
+                            "Wait for the current answer to finish before clearing"
+                        )
+                    # Lead ask 2026-12-07: the live conversation is cleared
+                    # explicitly. Everything that is NOT conversation (the
+                    # recording, Workspace notes/bookmarks, the context cache)
+                    # stays — Trash/Purge remain the only destructive paths.
+                    removed = self.server.assistant_store.clear_conversation(
+                        identifier
+                    )
+                    return self.reply(200, {"cleared": True,
+                                            "turns_removed": removed})
                 return self.reply(404, {"error": "Not found"})
             if parts[3] in ("trash", "restore", "purge"):
                 with self.server.processor.lock, self.server.store.lock:
@@ -779,6 +843,142 @@ class WorkspaceHandler(Handler):
             self.reply(400, {"error": str(error)})
         except OSError:
             self.reply(500, {"error": "Unable to access local recording storage"})
+
+    def handle_bulk(self, parts):
+        """Multi-select operations for the library (lead ask 2026-12-07):
+        bulk Trash/Restore and bulk export. The whole id list is validated
+        FIRST — unknown ids, malformed ids, and (for export) trashed or
+        unfinished recordings reject the request before anything is touched;
+        then items are processed one by one and reported per-item honestly
+        (a recording with an answer running is skipped with its reason,
+        never silently)."""
+        if len(parts) != 4 or parts[3] not in ("trash", "restore", "export"):
+            return self.reply(404, {"error": "Not found"})
+        payload = self.read_json()
+        if set(payload) != {"ids"}:
+            raise ValueError("Expected exactly one field: ids")
+        ids = payload["ids"]
+        if (
+            not isinstance(ids, list)
+            or not 1 <= len(ids) <= 100
+            or any(not isinstance(item, str) for item in ids)
+        ):
+            raise ValueError("ids must be a list of 1..100 recording ids")
+        ids = list(dict.fromkeys(ids))
+        for identifier in ids:
+            try:
+                validate_identifier(identifier)
+                _, job = self.server.store.locate(identifier)
+            except FileNotFoundError:
+                raise ValueError("Recording not found: " + identifier[:12])
+            if parts[3] == "export":
+                annotation = self.server.store.annotation(identifier)
+                if annotation.get("trashed"):
+                    raise ValueError(
+                        "Restore before exporting a Trashed recording: "
+                        + identifier[:12]
+                    )
+                if job["status"] != "completed":
+                    raise ValueError(
+                        "Export only finished recordings: " + identifier[:12]
+                    )
+        if parts[3] == "export":
+            return self.bulk_export(ids)
+        results = {}
+        with self.server.processor.lock, self.server.store.lock:
+            for identifier in ids:
+                if identifier in self.server.rag_active or self.server.assistant_busy(
+                    identifier
+                ):
+                    results[identifier] = {"error": "an answer is running for it"}
+                    continue
+                try:
+                    results[identifier] = self.server.store.trash(
+                        identifier, parts[3] == "restore"
+                    )
+                except (OSError, ValueError, RuntimeError) as error:
+                    results[identifier] = {"error": str(error)}
+        return self.reply(200, {"results": results})
+
+    def bulk_export(self, ids):
+        """One ZIP of the TEXT artifacts for the selected recordings: job
+        metadata, the result folder's JSON/text files (transcript, summary,
+        notes), the Workspace annotation (title/edits/bookmarks), and the
+        Live AI chat — plus an EXPORT-MANIFEST.json stating exactly what is
+        included and skipped per recording. Audio is deliberately not
+        included; the manifest says so, so the ZIP is never oversold as the
+        whole recording."""
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        rows = []
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            for identifier in ids:
+                root, job = self.server.store.locate(identifier)
+                annotation = self.server.store.annotation(identifier)
+                prefix = identifier + "/"
+                included, skipped = [], []
+
+                def add(path, name):
+                    if path.is_file():
+                        archive.writestr(prefix + name, path.read_bytes())
+                        included.append(name)
+
+                add(root / "inbox" / identifier / "job.json", "job.json")
+                # The annotation FILE only exists once someone edited
+                # title/notes/bookmarks; a self-contained export writes the
+                # computed (possibly default) annotation either way.
+                archive.writestr(
+                    prefix + "annotation.json", json.dumps(annotation, indent=1)
+                )
+                included.append("annotation.json")
+                assistant_dir = self.server.assistant_store.directory(identifier)
+                add(assistant_dir / "chat.json", "assistant/chat.json")
+                add(assistant_dir / "run.jsonl", "assistant/run.jsonl")
+                name = job.get("result_directory", "")
+                if re.fullmatch(r"\d{8}T\d{6}-[a-f0-9]{8}", name):
+                    directory = root / "results" / name
+                    for path in sorted(directory.rglob("*")):
+                        if not path.is_file():
+                            continue
+                        rel = "result/" + path.relative_to(directory).as_posix()
+                        if path.suffix.lower() in (".json", ".jsonl", ".txt", ".md"):
+                            archive.writestr(prefix + rel, path.read_bytes())
+                            included.append(rel)
+                        else:
+                            skipped.append(rel)
+                rows.append(
+                    {
+                        "id": identifier,
+                        "title": annotation["title"] or identifier[:8],
+                        "status": job["status"],
+                        "included": included,
+                        "skipped": skipped,
+                    }
+                )
+            archive.writestr(
+                "EXPORT-MANIFEST.json",
+                json.dumps(
+                    {
+                        "schema": "securenote-export/1.0",
+                        "exported_at": datetime.now(timezone.utc).isoformat(
+                            timespec="seconds"
+                        ),
+                        "note": "Text artifacts only — audio/media are NOT in "
+                                "this ZIP; managed recording files stay on this "
+                                "machine. Trash is emptied separately.",
+                        "recordings": rows,
+                    },
+                    indent=1,
+                ),
+            )
+        return self.send_bytes(
+            buffer.getvalue(),
+            "application/zip",
+            extra={
+                "Content-Disposition": 'attachment; filename="securenote-export-'
+                + stamp + '.zip"'
+            },
+        )
 
     def stream_assistant_turn(self, identifier, mode, question=None):
         """One Live AI turn, streamed as close-delimited NDJSON.

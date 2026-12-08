@@ -9,7 +9,10 @@
   <button id="recordButton" class="quiet wide">● Record microphone</button>
   <div id="captureControls" class="capture" hidden><span id="captureTime">Recording…</span><button id="stopRecording">Stop &amp; process</button><button id="cancelRecording">Cancel</button></div>
   <label class="library-search">Find a recording<input id="librarySearch" placeholder="Search titles…" type="search"></label>
-  <button id="trashView" class="quiet wide">Open Trash</button><div class="section-label">RECORDINGS <span id="libraryCount">0</span></div>
+  <button id="trashView" class="quiet wide">Open Trash</button>
+  <button id="bulkMode" class="quiet wide" aria-pressed="false">Select several</button>
+  <div id="bulkBar" class="bulk-bar" hidden><span id="bulkCount">0 selected</span><button id="bulkTrash" class="quiet">Trash</button><button id="bulkRestore" class="quiet" hidden>Restore</button><button id="bulkExport" class="quiet">Export ↓</button><button id="bulkClear" class="text-button">Clear selection</button></div>
+  <div class="section-label">RECORDINGS <span id="libraryCount">0</span></div>
   <nav id="library" aria-label="Recordings"></nav>
   <div class="sidebar-bottom"><span class="local-dot"></span> Local processing<small>Audio and notes stay on this computer.</small><button id="sampleButton" class="text-button">Try a sample meeting →</button></div>
 </aside>

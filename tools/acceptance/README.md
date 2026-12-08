@@ -35,7 +35,9 @@ this from a folder holding other demos' state), imports two disposable
 sessions from the tracked fixture `examples/media/business.wav` via
 `POST /api/example`, then drives real Chrome over CDP through 11 checks
 (13 recorded items): streaming answers, history follow-up, click-to-seek
-citations, notes surviving reload, cancel→interrupted→retry,
+citations (bracketed + bare-id tiers), save-as-note through its timestamp
+picker (the chosen time must reach the bookmark), notes surviving reload,
+cancel→interrupted→retry,
 mid-answer session isolation, busy 409, provider-error handling via a
 second server configured with `SECURENOTE_ASSISTANT_URL` at a **closed
 local port** (the shared model server is never reconfigured or stopped),

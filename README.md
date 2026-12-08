@@ -38,7 +38,8 @@ The evaluation documents include successful results, observed failures, and know
 - Import audio and video or record audio directly.
 - Generate timestamped transcripts locally using faster-whisper.
 - Review recordings, seek to specific passages, and manage personal notes in a browser.
-- **Live AI**: chat conversationally with any recorded session through your own local model server, with clickable source timestamps, streaming answers, and support for multi-hour sessions.
+- **Live AI**: chat conversationally with any recorded session through your own local model server, with clickable source timestamps, streaming answers, and support for multi-hour sessions. **Clear this conversation** wipes the chat without touching the recording, its notes or bookmarks.
+- **Multi-select in the library**: select several recordings to move them all to Trash, restore them together, or export their transcripts, notes and Live AI chats as one ZIP of text artifacts (audio stays on this machine; the ZIP's manifest lists exactly what each recording contains).
 - Search transcripts and ask questions about individual recordings.
 - Ask questions across multiple recordings using the Archivist and Verifier agents (currently through the CLI).
 - Optionally retrieve external information from Wikipedia, with explicit query approval.

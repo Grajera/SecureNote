@@ -36,7 +36,12 @@ let orbMode = 'idle';
 
 const INDIGO = [99, 102, 241];
 const CYAN = [34, 211, 238];
-const MARKER = /\[(?:[0-9]{1,2}(?::[0-9]{1,2})+(?:\.[0-9]+)?\s+)?(s\d{1,7})\]/g;
+/* Two tiers, mirroring the server's CITATION/BARE_ID (lead feedback
+   2026-12-07: prose "s134 - s140" mentions produced no clickable times):
+   bracketed markers are the citation grammar; a BARE sN whose id the server
+   resolved into the source list renders as a chip too. Unknown ids stay
+   plain text in both tiers — hiding a miscite would hide the miscite. */
+const MARKER = /\[(?:[0-9]{1,2}(?::[0-9]{1,2})+(?:\.[0-9]+)?\s+)?(s\d{1,7})\]|\bs\d{1,7}\b/g;
 
 const trunc = (text, max) => (text.length > max ? text.slice(0, max - 1) + '…' : text);
 function clock(seconds) {
@@ -160,7 +165,10 @@ function renderTurn(turn) {
         metaRow.append(why);
       }
     }
-    for (const source of turn.sources || []) {
+    // Same UI cap as inline chips (see appendCitedText): the meta row
+    // shows the first 20 seek chips and honestly counts the rest.
+    const sources = turn.sources || [];
+    for (const source of sources.slice(0, 20)) {
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'src';
@@ -169,12 +177,17 @@ function renderTurn(turn) {
       chip.onclick = () => seek(source.start);
       metaRow.append(chip);
     }
+    if (sources.length > 20) {
+      const more = document.createElement('span');
+      more.textContent = '+' + (sources.length - 20) + ' more cited';
+      metaRow.append(more);
+    }
     if (turn.text && turn.status === 'complete') {
       const save = document.createElement('button');
       save.type = 'button';
       save.className = 'notebtn';
       save.textContent = 'Save as note';
-      save.onclick = () => saveNote(turn, save);
+      save.onclick = () => openNotePicker(turn, save);
       metaRow.append(save);
     }
     const when = document.createElement('span');
@@ -209,15 +222,24 @@ function renderTurn(turn) {
    appear under flags — hiding them would hide that the model miscited. */
 function appendCitedText(paragraph, text, turn) {
   const known = new Set((turn.sources || []).map((source) => source.id));
+  // UI caps (2026-12-07, after a real 40-min run cited 400+ segments):
+  // only the first 24 in-text markers become chips — the rest stay as the
+  // model's plain text (never hidden, just not hundreds of buttons).
+  // Stored turn data is complete either way; a flagged overload answer
+  // also shows under flags.
+  let chipBudget = 24;
   let last = 0;
   for (const match of text.matchAll(MARKER)) {
     if (match.index > last) renderInline(text.slice(last, match.index), paragraph);
-    if (known.has(match[1])) {
-      const source = turn.sources.find((row) => row.id === match[1]);
+    const identifier = match[1] || match[2];
+    if (known.has(identifier) && chipBudget > 0) {
+      chipBudget -= 1;
+      const source = turn.sources.find((row) => row.id === identifier);
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'src';
       chip.textContent = clock(source.start);
+      chip.title = 'Play from ' + identifier;
       chip.onclick = () => seek(source.start);
       paragraph.append(chip);
     } else {
@@ -254,14 +276,57 @@ function seek(seconds) {
   player.play().catch(() => noteLine.textContent = 'Press play to hear that moment.');
 }
 
-async function saveNote(turn, button) {
+/* Save-as-note used to bookmark the answer's FIRST cited time — the lead
+   wanted to choose which moment the note anchors to (2026-12-07). One
+   click opens a picker over the timestamps this turn really has (its
+   cited sources, plus the player position if the player is running);
+   the server re-validates every choice against the turn. */
+function openNotePicker(turn, button) {
   button.disabled = true;
+  const row = document.createElement('div');
+  row.className = 'notepick';
+  const label = document.createElement('span');
+  label.className = 'notepick-label';
+  label.textContent = 'bookmark at:';
+  row.append(label);
+  for (const source of turn.sources || []) {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'src';
+    chip.textContent = clock(source.start);
+    chip.title = 'Anchor the note to this cited timestamp';
+    chip.onclick = () => saveNote(turn, button, row, {source: source.id}, source.start);
+    row.append(chip);
+  }
+  if (player.currentTime > 0) {
+    const here = document.createElement('button');
+    here.type = 'button';
+    here.className = 'src';
+    here.textContent = 'here · ' + clock(player.currentTime);
+    here.title = 'Anchor the note to where the player is right now';
+    here.onclick = () => saveNote(turn, button, row, {start: player.currentTime}, player.currentTime);
+    row.append(here);
+  }
+  const off = document.createElement('button');
+  off.type = 'button';
+  off.className = 'notebtn';
+  off.textContent = 'never mind';
+  off.onclick = () => { row.remove(); button.disabled = false; };
+  row.append(off);
+  button.closest('.turn').append(row);
+}
+
+async function saveNote(turn, button, row, extra, atSeconds) {
+  for (const chip of row.querySelectorAll('button')) chip.disabled = true;
   try {
-    await post('/api/jobs/' + recordingId + '/chat/note', {turn: turn.index});
+    await post('/api/jobs/' + recordingId + '/chat/note', Object.assign({turn: turn.index}, extra));
     button.textContent = 'saved as note';
-    noteLine.textContent = 'Answer saved as a note (bookmark) on this recording.';
+    noteLine.textContent = 'Answer saved as a note (bookmark at ' +
+      clock(atSeconds) + ') on this recording.';
   } catch (error) {
-    button.disabled = false;
+    for (const chip of row.querySelectorAll('button')) {
+      if (chip.className === 'src') chip.disabled = false;
+    }
     noteLine.textContent = 'Could not save the note: ' + error.message;
   }
   setTimeout(() => { noteLine.textContent = ''; }, 6000);
@@ -405,6 +470,31 @@ function showContext(context) {
   lead.textContent = modes[context.mode] || context.mode;
   contextLine.append(lead, ' ' + (context.note || ''));
 }
+
+/* Clear the live conversation (lead ask 2026-12-07: progress should not
+   silently pile up). It removes turns + history digest only: the recording,
+   Workspace notes/bookmarks and the context cache stay; Trash/Purge remain
+   the only destructive paths. The server refuses while an answer runs. */
+const clearButton = $('clearChat');
+clearButton.onclick = () => {
+  if (!recordingId) { noteLine.textContent = 'Pick a recording first.'; return; }
+  if (!confirm('Clear this conversation? The recording and its Workspace notes and bookmarks stay.')) return;
+  (async () => {
+    try {
+      const result = await post('/api/jobs/' + recordingId + '/chat/clear', {});
+      chat.replaceChildren();
+      retryButton.hidden = true;
+      turnstatus.textContent = '';
+      contextLine.textContent = result.turns_removed
+        ? 'Conversation cleared (' + result.turns_removed +
+          ' turns removed). Ask anything about this recording. Answers cite timestamps.'
+        : 'This conversation was already empty.';
+    } catch (error) {
+      noteLine.textContent = 'Could not clear: ' + error.message;
+      setTimeout(() => { noteLine.textContent = ''; }, 6000);
+    }
+  })();
+};
 
 askForm.onsubmit = (event) => {
   event.preventDefault();

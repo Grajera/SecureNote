@@ -9,12 +9,14 @@ dates in PROGRESS.md).
 """
 
 import http.client
+import io
 import json
 import os
 import re
 import tempfile
 import threading
 import unittest
+import zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -530,6 +532,122 @@ class AssistantTests(unittest.TestCase):
                                    {"turn": 99})
         self.assertEqual(status, 400)
 
+    def test_note_anchors_on_a_chosen_cited_time_or_player_position(self):
+        # Lead feedback 2026-12-07: Save-as-note always used the FIRST
+        # cited time. The endpoint now takes an explicit pick: a segment
+        # this answer cited (provenance stays inside the turn) or a player
+        # position validated against the recording duration.
+        self.chat.answers = ["First claim [s0]. Second claim [s1]. Also s1 bare."]
+        events = self.ask("What was said?")
+        final = [e for e in events if e["event"] == "final"][0]["turn"]
+        self.assertEqual([s["id"] for s in final["sources"]], ["s0", "s1"])
+        note = "/api/jobs/%s/chat/note" % self.identifier
+        status, _, body = self.mutate(note, {"turn": final["index"], "source": "s1"})
+        self.assertEqual(status, 200, body)  # cited second source, not the first
+        status, _, body = self.mutate(note, {"turn": final["index"], "start": 30.0})
+        self.assertEqual(status, 200, body)  # player position inside the recording
+        detail = json.loads(self.request("GET", "/api/jobs/%s" % self.identifier)[2])
+        self.assertEqual([b["start"] for b in detail["annotation"]["bookmarks"]],
+                         [60.0, 30.0])
+        for payload in ({"turn": final["index"], "source": "s46"},    # not cited
+                        {"turn": final["index"], "start": 66.0},      # past duration
+                        {"turn": final["index"], "start": -1.0},
+                        {"turn": final["index"], "start": "30"},      # not a number
+                        {"turn": final["index"], "start": True},      # bool is not seconds
+                        {"turn": final["index"], "source": "s1", "start": 5.0}):
+            status, _, _ = self.mutate(note, payload)
+            self.assertEqual(status, 400, payload)
+
+    def test_clear_conversation_keeps_recording_notes_and_log(self):
+        # Lead ask 2026-12-07: the live section must not keep progress unless
+        # we choose to. Clear removes turns + digest; transcript, bookmarks,
+        # and the context cache survive; the content-free run log records
+        # the clear itself (counts, never content); Trash/Purge untouched.
+        self.chat.answers = ["First [s0].", "Second [s1]."]
+        events = self.ask("What did Alice say?")
+        final = [e for e in events if e["event"] == "final"][0]["turn"]
+        self.mutate("/api/jobs/%s/chat/note" % self.identifier,
+                    {"turn": final["index"]})
+        self.ask("And the deployment?")
+        cancel = threading.Event()  # refusing mid-answer, like Trash does
+        self.server.assistant_runs["feeder"] = {"recording_id": self.identifier,
+                                                "cancel": cancel}
+        status, _, _ = self.mutate("/api/jobs/%s/chat/clear" % self.identifier, {})
+        self.assertEqual(status, 409)
+        self.assertEqual(len(self.get_chat(self.identifier)["turns"]), 4)  # unchanged
+        self.server.assistant_runs.pop("feeder")
+        status, _, body = self.mutate("/api/jobs/%s/chat/clear" % self.identifier, {})
+        self.assertEqual(status, 200, body)
+        self.assertEqual(json.loads(body)["turns_removed"], 4)
+        self.assertEqual(self.get_chat(self.identifier)["turns"], [])
+        detail = json.loads(self.request("GET", "/api/jobs/%s" % self.identifier)[2])
+        self.assertEqual(len(detail["annotation"]["bookmarks"]), 1)  # note kept
+        self.assertTrue(detail["segments"])
+        runlog = (self.state / "assistant" / self.identifier / "run.jsonl").read_text(
+            encoding="utf-8")
+        self.assertIn('"event": "clear"', runlog)
+        self.assertNotIn("First", runlog)  # the log stays content-free
+        self.ask("Fresh start?")  # indices count turns: user 0, assistant 1 —
+        fresh = self.get_chat(self.identifier)["turns"]  # exactly a brand-new chat
+        self.assertEqual([turn["index"] for turn in fresh], [0, 1])
+
+    def test_bulk_trash_restore_all_or_nothing_per_item_honest(self):
+        # Lead ask 2026-12-07: multi-select bulk operations. The whole id
+        # list is validated before anything is touched; then each item is
+        # trashed/restored and reported honestly.
+        self.login()
+        status, _, _ = self.mutate("/api/jobs/bulk/trash",
+                                   {"ids": [self.identifier, "z" * 32]})
+        self.assertEqual(status, 400)  # bogus id rejects the whole request...
+        for identifier in (self.identifier, self.other):
+            detail = json.loads(self.request("GET", "/api/jobs/%s" % identifier)[2])
+            self.assertFalse(detail["annotation"].get("trashed"))  # ...touching nothing
+        status, _, body = self.mutate(
+            "/api/jobs/bulk/trash", {"ids": [self.identifier, self.other]})
+        self.assertEqual(status, 200, body)
+        results = json.loads(body)["results"]
+        for identifier in (self.identifier, self.other):
+            self.assertTrue(results[identifier]["trashed"], results)
+        listed = json.loads(self.request("GET", "/api/jobs")[2])
+        self.assertEqual(listed, [])  # library empty...
+        trashed = json.loads(self.request("GET", "/api/jobs?trash=1")[2])
+        self.assertEqual({item["id"] for item in trashed},
+                         {self.identifier, self.other})  # ...Trash holds both
+        status, _, body = self.mutate("/api/jobs/bulk/restore",
+                                      {"ids": [self.identifier]})
+        self.assertEqual(status, 200, body)
+        listed = json.loads(self.request("GET", "/api/jobs")[2])
+        self.assertEqual([item["id"] for item in listed], [self.identifier])
+
+    def test_bulk_export_zip_holds_text_artifacts_and_manifest(self):
+        # Export = the TEXT artifacts plus an honest manifest; audio stays
+        # local and the manifest says so. Trashed recordings are refused.
+        self.chat.answers = ["The budget is due Friday [s0]."]
+        self.ask("When is the budget due?")
+        status, headers, body = self.mutate("/api/jobs/bulk/export",
+                                            {"ids": [self.identifier]})
+        self.assertEqual(status, 200, body)
+        self.assertIn('filename="securenote-export-',
+                      headers.get("Content-Disposition", ""))
+        archive = zipfile.ZipFile(io.BytesIO(body))
+        names = set(archive.namelist())
+        prefix = self.identifier + "/"
+        for name in ("job.json", "annotation.json", "assistant/chat.json",
+                     "result/transcript.json", "result/summary.json"):
+            self.assertIn(prefix + name, names, names)
+        transcript = json.loads(archive.read(prefix + "result/transcript.json"))
+        self.assertEqual(len(transcript["segments"]), 2)
+        chat = json.loads(archive.read(prefix + "assistant/chat.json"))
+        self.assertEqual(len(chat["turns"]), 2)
+        manifest = json.loads(archive.read("EXPORT-MANIFEST.json"))
+        row = manifest["recordings"][0]
+        self.assertEqual(row["id"], self.identifier)
+        self.assertTrue(any("chat.json" in name for name in row["included"]))
+        self.assertIn("NOT in", manifest["note"])  # audio honesty
+        self.mutate("/api/jobs/bulk/trash", {"ids": [self.other]})
+        status, _, _ = self.mutate("/api/jobs/bulk/export", {"ids": [self.other]})
+        self.assertEqual(status, 400)  # Trashed recordings are not exported
+
     def test_purge_takes_chat_and_derived_context_with_the_recording(self):
         self.seed_recording(self.identifier, self.long_transcript())
         self.shrink_budget()
@@ -594,6 +712,34 @@ class AssistantTests(unittest.TestCase):
             "Bogus [00:00:05.00 s9999] stays visible and flagged.", canon)
         self.assertEqual(sources, [])
         self.assertEqual(issues, ["unknown_citation:s9999"])
+
+    def test_citation_overload_is_flagged_not_trimmed(self):
+        # SEEN 2026-12-07 (real 40-min session): a per-claim prompt made the
+        # model cite hundreds of segments — answer truncated, UI flooded.
+        # The count becomes a visible issue on the turn; the source list
+        # stays complete (the fix is prompt-side, never a silent trim).
+        self.seed_recording(self.identifier, self.long_transcript())
+        self.chat.answers = ["Covered: " + " ".join("[s%d]" % n for n in range(31)) + "."]
+        events = self.ask("What does the session cover?")
+        final = [e for e in events if e["event"] == "final"][0]["turn"]
+        self.assertIn("citation_overload:31", final["issues"])
+        self.assertEqual(len(final["sources"]), 31)
+
+    def test_bare_segment_mentions_expand_the_source_list(self):
+        # Lead feedback 2026-12-07: answers that mention "s134 - s140" in
+        # prose offered almost no clickable timestamps. Bracketed [sN] stays
+        # the citation grammar (unknown bracketed markers stay visible and
+        # flagged); a BARE mention of a REAL segment now also resolves into
+        # the source list. A bare unknown stays plain and UNflagged — prose
+        # is not citation grammar, and flagging every s2-shaped word is noise.
+        canon = [{"id": "s1", "start": 60.0, "end": 65.0, "text": "x"},
+                 {"id": "s461", "start": 11986.0, "end": 11990.0, "text": "y"}]
+        sources, issues = assistant_module.validate_citations(
+            "Between s1 and [01:00 s461] the budget moved; bogus s9999 stays "
+            "plain, bogus [s9998] stays flagged.", canon)
+        self.assertEqual([s["id"] for s in sources], ["s1", "s461"])
+        self.assertEqual([s["start"] for s in sources], [60.0, 11986.0])
+        self.assertEqual(issues, ["unknown_citation:s9998"])
 
 
 class AssistantConfigLoadTests(unittest.TestCase):

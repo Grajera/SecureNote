@@ -488,15 +488,25 @@ async function main() {
   } catch (e) { record('3a', 'real-model citation chip seek', false, String(e)); }
 
   /* ---------- check 4a: Save as note on a real answered turn --------------- */
+  // 2026-12-08: one click on "Save as note" now opens the timestamp picker
+  // (lead asked the note anchor be chosen, not always the first cited time),
+  // so the harness clicks the LAST chip — "here" (player position) when the
+  // player has been used, else the last cited source, never the default
+  // first — and asserts the bookmark carries exactly that time.
   try {
     await live.js(`(()=>{const b=Array.from(document.querySelectorAll('#chat .notebtn')).pop();b.click();})()`);
+    await live.wait('document.querySelectorAll("#chat .notepick .src").length >= 1', 15000);
+    const picked = await live.js(`(()=>{const row=Array.from(document.querySelectorAll('#chat .notepick')).pop();const chips=row.querySelectorAll('.src');const c=chips[chips.length-1];const label=c.textContent;c.click();return label})()`);
     await live.wait('document.getElementById("note-line").textContent.includes("saved as a note")', 15000);
     const savedLabel = await live.js('Array.from(document.querySelectorAll("#chat .notebtn")).map(b=>b.textContent).join("|")');
     const detail = JSON.parse((await admin('GET', '/api/jobs/' + A)).text);
     const bookmark = detail.annotation.bookmarks[0];
-    record('4a', 'Save as note creates a bookmark on the recording',
-      savedLabel.includes('saved as note') && !!bookmark && bookmark.text.length > 20,
-      { bookmarkText: bookmark?.text.slice(0, 160), start: bookmark?.start });
+    const want = picked.replace('here · ', '').split(':').map(Number)
+      .reduce((acc, v) => acc * 60 + v, 0);
+    record('4a', 'Save as note opens a timestamp picker; the CHOSEN timestamp (last chip, not the default first) becomes the bookmark start, and the button confirms',
+      savedLabel.includes('saved as note') && !!bookmark && bookmark.text.length > 20 &&
+      Math.abs(bookmark.start - want) <= 2,
+      { bookmarkText: bookmark?.text.slice(0, 160), start: bookmark?.start, pickedChip: picked });
   } catch (e) { record('4a', 'save as note', false, String(e)); }
 
   /* ---------- check 3b: SEEDED turn with combined + unknown citations ------ */
