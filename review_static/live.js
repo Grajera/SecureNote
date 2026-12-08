@@ -211,7 +211,7 @@ function appendCitedText(paragraph, text, turn) {
   const known = new Set((turn.sources || []).map((source) => source.id));
   let last = 0;
   for (const match of text.matchAll(MARKER)) {
-    if (match.index > last) paragraph.append(text.slice(last, match.index));
+    if (match.index > last) renderInline(text.slice(last, match.index), paragraph);
     if (known.has(match[1])) {
       const source = turn.sources.find((row) => row.id === match[1]);
       const chip = document.createElement('button');
@@ -225,7 +225,28 @@ function appendCitedText(paragraph, text, turn) {
     }
     last = match.index + match[0].length;
   }
-  paragraph.append(text.slice(last));
+  renderInline(text.slice(last), paragraph);
+}
+
+/* Markdown-lite: local models emit **bold**, *italics* and `code` in chat
+   text; render those three inline forms as real elements. Nothing else is
+   interpreted — no links, no HTML, no raw innerHTML anywhere. Unpaired
+   markers (common mid-stream) stay literal, so partial answers never
+   render half-open spans. */
+function renderInline(text, container) {
+  if (!text) return;
+  const EMPH = /\*\*[^*\n]+\*\*|\*[^*\n]+\*|`[^`\n]+`/g;
+  let last = 0;
+  for (const match of text.matchAll(EMPH)) {
+    if (match.index > last) container.append(text.slice(last, match.index));
+    const token = match[0];
+    const node = document.createElement(
+      token.startsWith('**') ? 'strong' : token.startsWith('`') ? 'code' : 'em');
+    node.textContent = token.slice(token.startsWith('**') ? 2 : 1, -1);
+    container.append(node);
+    last = match.index + token.length;
+  }
+  container.append(text.slice(last));
 }
 
 function seek(seconds) {
@@ -273,6 +294,15 @@ async function streamTurn(path, body) {
   setPill('generating locally', 'busy');
   let live = null;   // the in-flight assistant bubble
   let streamed = '';
+  const startBubble = () => {
+    if (live) return;
+    live = renderTurn({role: 'assistant', text: '', status: 'complete',
+                       created_at: '', sources: [], index: -1});
+    live.classList.add('streaming');
+    const caret = document.createElement('span');
+    caret.className = 'caret';
+    live.querySelector('p').append(caret);
+  };
   try {
     const response = await fetch(path, {
       method: 'POST',
@@ -312,17 +342,28 @@ async function streamTurn(path, body) {
           turnstatus.textContent = labels[event.state] || event.state;
           if (event.state === 'preparing_overview') setOrb('preparing');
           else if (event.state === 'reading_evidence') setOrb('reading');
-          else if (event.state === 'generating') setOrb('generating');
+          else if (event.state === 'generating') {
+            setOrb('generating');
+            // Reasoning models spend a long phase thinking BEFORE the first
+            // content token; opening the bubble (with a blinking caret) at
+            // "writing the answer…" shows something is happening while the
+            // model reasons. The bubble never lies: it holds no text until
+            // real deltas arrive, and it is removed on final/error/cancel.
+            startBubble();
+          }
           else setOrb('planning');
           if (event.context) showContext(event.context);
         } else if (event.event === 'delta') {
-          if (!live) {
-            live = renderTurn({role: 'assistant', text: '', status: 'complete',
-                               created_at: '', sources: [], index: -1});
-            live.classList.add('streaming');
-          }
+          startBubble();
           streamed += event.text;
-          live.querySelector('p').textContent = streamed;
+          // repaint markdown-lite progressively (same renderer as final
+          // turns); a caret element trails the text so growth is visible
+          const para = live.querySelector('p');
+          para.replaceChildren();
+          renderInline(streamed, para);
+          const caret = document.createElement('span');
+          caret.className = 'caret';
+          para.append(caret);
           chat.scrollTop = chat.scrollHeight;
         } else if (event.event === 'final') {
           if (live) live.remove();

@@ -87,6 +87,22 @@ a { color: var(--cyan); text-decoration: none; }
 .turn.user { align-self: flex-end; background: rgba(99, 102, 241, 0.16); border: 1px solid rgba(99, 102, 241, 0.35); }
 .turn.assistant { align-self: flex-start; background: var(--panel); border: 1px solid var(--edge); }
 .turn p { margin: 0; white-space: pre-wrap; font-size: 14.5px; line-height: 1.6; }
+/* markdown-lite (models emit **bold**, *em*, `code` in chat text) */
+.turn p strong { color: var(--ink); font-weight: 650; }
+.turn p code {
+  background: rgba(148, 163, 184, 0.14); border-radius: 5px;
+  padding: 1px 6px; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 13px;
+}
+/* streaming caret: shown from "writing the answer…" onward, including
+   through the reasoning phase before the first content token (2026-12-07
+   lead feedback: the page has to look alive while the model thinks) */
+.caret {
+  display: inline-block; width: 7px; height: 1.02em; margin-left: 3px;
+  background: var(--cyan); vertical-align: -0.14em; border-radius: 1px;
+  animation: caret-blink 1.1s steps(2, start) infinite;
+}
+@keyframes caret-blink { 50% { opacity: 0.15; } }
 .turn .turnmeta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 9px; font-size: 11px; color: var(--faint); }
 .badge { border: 1px solid var(--edge); border-radius: 7px; padding: 2px 8px; letter-spacing: 0.08em; text-transform: uppercase; font-size: 10px; }
 .badge.ok { color: var(--ok); border-color: rgba(52, 211, 153, 0.4); }
