@@ -18,7 +18,7 @@
 <header class="topbar">
   <div class="brand"><span class="mark" aria-hidden="true"></span><span class="brand-text">SecureNote<small>Live AI</small></span></div>
   <div id="pill" class="pill idle" role="status" aria-live="polite"><span class="pill-dot"></span><span id="pill-text">connecting…</span></div>
-  <nav class="links"><a href="/">Workspace</a></nav>
+  <nav class="links"><a href="/">← Back to Workspace</a></nav>
 </header>
 <main class="frame">
   <aside class="side">
@@ -28,10 +28,6 @@
       <div id="meta" class="meta">Pick a recording.</div>
       <audio id="player" preload="metadata" controls aria-label="Playback for source timestamps"></audio>
       <button id="clearChat" class="notebtn clearbtn" type="button">Clear this conversation</button>
-    </div>
-    <div class="panel">
-      <div class="panel-label">Context</div>
-      <div id="context-line" class="context-line">Waiting for a question.</div>
     </div>
     <div class="panel orb-panel">
       <canvas id="orb" role="img" aria-label="Assistant state animation"></canvas>
@@ -44,13 +40,14 @@
   </aside>
   <section class="chat-wrap" aria-label="Conversation">
     <div id="chat" class="chat"></div>
+    <div id="context-line" class="context-line chat-status">Waiting for a question.</div>
     <div id="turnstatus" class="turnstatus" role="status" aria-live="polite"></div>
   </section>
 </main>
 <footer class="composer">
   <form id="askForm">
     <input id="question" type="text" maxlength="4000" required autocomplete="off"
-           placeholder="What happened near the end? What did we decide? Why was it rejected?"
+           placeholder="Say Something"
            aria-label="Question about this recording">
     <button id="askButton" class="primary" type="submit">Ask</button>
     <button id="cancelButton" class="stop" type="button" hidden>Cancel</button>

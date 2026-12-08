@@ -498,15 +498,19 @@ async function main() {
     await live.wait('document.querySelectorAll("#chat .notepick .src").length >= 1', 15000);
     const picked = await live.js(`(()=>{const row=Array.from(document.querySelectorAll('#chat .notepick')).pop();const chips=row.querySelectorAll('.src');const c=chips[chips.length-1];const label=c.textContent;c.click();return label})()`);
     await live.wait('document.getElementById("note-line").textContent.includes("saved as a note")', 15000);
-    const savedLabel = await live.js('Array.from(document.querySelectorAll("#chat .notebtn")).map(b=>b.textContent).join("|")');
+    // Post-save UI contract (lead 2026-12-08): picker row closes, and the
+    // button RE-ARMS as "Save another note" — one answer, many bookmarks.
+    const after = await live.js(`(()=>({closed: document.querySelectorAll('#chat .notepick').length === 0,
+      buttons: Array.from(document.querySelectorAll('#chat .notebtn')).map(b=>b.textContent).join('|')}))()`);
     const detail = JSON.parse((await admin('GET', '/api/jobs/' + A)).text);
     const bookmark = detail.annotation.bookmarks[0];
     const want = picked.replace('here · ', '').split(':').map(Number)
       .reduce((acc, v) => acc * 60 + v, 0);
-    record('4a', 'Save as note opens a timestamp picker; the CHOSEN timestamp (last chip, not the default first) becomes the bookmark start, and the button confirms',
-      savedLabel.includes('saved as note') && !!bookmark && bookmark.text.length > 20 &&
+    record('4a', 'Save as note opens a timestamp picker; the CHOSEN timestamp (last chip, not the default first) becomes the bookmark start; the picker closes and the button re-arms for multiple saves',
+      after.closed && after.buttons.includes('Save another note') &&
+      !!bookmark && bookmark.text.length > 20 &&
       Math.abs(bookmark.start - want) <= 2,
-      { bookmarkText: bookmark?.text.slice(0, 160), start: bookmark?.start, pickedChip: picked });
+      { bookmarkText: bookmark?.text.slice(0, 160), start: bookmark?.start, pickedChip: picked, after });
   } catch (e) { record('4a', 'save as note', false, String(e)); }
 
   /* ---------- check 3b: SEEDED turn with combined + unknown citations ------ */

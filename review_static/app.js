@@ -2,7 +2,7 @@
 const byId = (id) => document.getElementById(id);
 const audio = byId('audio');
 let trashMode = false;
-let bulkMode = false; const bulkSelected = new Set();
+const bulkSelected = new Set();
 let csrf = '', recordings = [], current = null, activeRow = -1, previewFor = '', pendingSeek = null;
 let searchTerm = '', editAction = null, saving = false, selecting = 0, previewRequested = new Set();
 let recorder = null, microphone = null, captureChunks = [], cancelCapture = false, captureTimer = null;
@@ -18,6 +18,28 @@ function clock(seconds) {
     String(Math.floor(total / 60) % 60).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
 }
 function notify(text) { byId('message').textContent = text; byId('message').hidden = !text; }
+/* Light/dark theme (lead ask 2026-12-08): the toggle sits top-right. The
+   stylesheet carries both palettes as [data-theme] overrides; the choice
+   is remembered in localStorage (try/catch — the page must still work if
+   storage is blocked), and a first visit follows the OS preference.
+   No inline scripts: the CSP serves scripts from this origin only. */
+const THEME_KEY = 'securenote-theme';
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  byId('themeToggle').textContent = theme === 'dark' ? '☀ Light' : '☾ Dark';
+  byId('themeToggle').setAttribute('aria-pressed', String(theme === 'dark'));
+}
+let theme = 'light';
+try {
+  theme = localStorage.getItem(THEME_KEY)
+    || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+} catch (storageError) { /* private mode / blocked storage: stay light */ }
+applyTheme(theme === 'dark' ? 'dark' : 'light');
+byId('themeToggle').onclick = () => {
+  theme = theme === 'dark' ? 'light' : 'dark';
+  applyTheme(theme);
+  try { localStorage.setItem(THEME_KEY, theme); } catch (storageError) {}
+};
 async function api(path, method = 'GET', data) {
   const headers = {};
   if (method !== 'GET') headers['X-Review-CSRF'] = csrf;
@@ -142,7 +164,11 @@ function renderNotes() {
   const container = byId('notes'); container.replaceChildren();
   const filter = byId('noteFilter').value.toLowerCase();
   const visible = current.notes.filter(note => (!note.hidden || byId('showHidden').checked) && filter.split(/\s+/).filter(Boolean).every(word => note.text.toLowerCase().includes(word)));
-  byId('noteCount').textContent = current.notes.filter(note => !note.hidden).length;
+  /* The header chip counts YOUR notebook (bookmarks — never capped);
+     the capped automatic proposals live in their own collapsed expander
+     (lead 2026-12-08: the old mixed display made the notebook look capped). */
+  byId('noteCount').textContent = current.annotation.bookmarks.length;
+  byId('autoCount').textContent = current.notes.filter(note => !note.hidden).length;
   for (const category of ['Decisions', 'Action items', 'Key points', 'Follow-ups']) {
     const group = visible.filter(note => note.category === category);
     if (!group.length) continue;
@@ -223,14 +249,19 @@ function renderLibrary() {
     const chosen = bulkSelected.has(recording.id);
     const button = element('button', 'library-item' + (current?.id === recording.id ? ' selected' : '') + (chosen ? ' bulk-chosen' : ''));
     button.dataset.recordingId = recording.id;
-    if (bulkMode) button.prepend(element('span', 'bulk-box', chosen ? '☑' : '☐'));
+    // Checkbox model (lead 2026-12-08, replacing the Select-several mode):
+    // every item carries a box that fades in on hover (CSS) or stays shown
+    // while chosen; clicking the box toggles selection WITHOUT opening,
+    // clicking anywhere else on the item opens it as always.
+    const box = element('span', 'bulk-box', chosen ? '☑' : '☐');
+    box.title = 'Select for bulk actions';
+    box.onclick = (event) => { event.stopPropagation(); toggleBulk(recording.id); };
+    button.prepend(box);
     button.append(element('strong', '', recording.title));
     const meta = element('small'); meta.append(element('span', '', new Date(recording.created_at).toLocaleDateString()),
       element('span', '', recording.reviewed ? '✓ Reviewed' : recording.status === 'completed' ? 'Ready to review' : recording.status));
     button.append(meta);
-    // In select mode a click toggles the checkbox instead of opening —
-    // the single-item flows (open, trash, purge) stay exactly as they were.
-    button.onclick = () => bulkMode ? toggleBulk(recording.id) : run(() => selectRecording(recording.id));
+    button.onclick = () => run(() => selectRecording(recording.id));
     container.append(button);
   }
 }
@@ -239,9 +270,10 @@ function toggleBulk(identifier) {
   renderLibrary(); updateBulkBar();
 }
 function updateBulkBar() {
-  byId('bulkBar').hidden = !(bulkMode && bulkSelected.size);
+  byId('bulkBar').hidden = !bulkSelected.size;
   byId('bulkCount').textContent = bulkSelected.size + ' selected';
   byId('bulkTrash').hidden = trashMode; byId('bulkRestore').hidden = !trashMode;
+  byId('bulkPurge').hidden = !trashMode;
 }
 async function refreshLibrary() {
   recordings = await api('/api/jobs' + (trashMode ? '?trash=1' : ''));
@@ -414,8 +446,6 @@ async function start() {
     } else csrf = (await api('/api/session')).csrf;
     const savedSpeed = localStorage.getItem('securenote-speed');
     if (['0.75', '1', '1.25', '1.5', '2'].includes(savedSpeed)) byId('speed').value = savedSpeed;
-    const engine = await api('/api/engine');
-    document.querySelector('.privacy-badge').textContent = '● ' + engine.device.toUpperCase() + ' · ' + engine.compute_type + ' · Local AI';
     await refreshLibrary();
     if (recordings.length) await selectRecording(recordings[0].id);
     setInterval(() => run(async () => {
@@ -471,13 +501,6 @@ byId('purgeRecording').onclick = () => run(async () => {
 /* Multi-select (lead ask 2026-12-07): trash/restore/export several
    recordings at once. The server validates the whole id list up front;
    per-item refusals (e.g. an answer running) are reported, never hidden. */
-byId('bulkMode').onclick = () => {
-  bulkMode = !bulkMode;
-  bulkSelected.clear();
-  byId('bulkMode').textContent = bulkMode ? 'Done selecting' : 'Select several';
-  byId('bulkMode').setAttribute('aria-pressed', String(bulkMode));
-  renderLibrary(); updateBulkBar();
-};
 byId('bulkClear').onclick = () => { bulkSelected.clear(); renderLibrary(); updateBulkBar(); };
 function finishBulk(result, okMessage) {
   const entries = Object.entries(result.results);
@@ -491,6 +514,11 @@ byId('bulkTrash').onclick = () => run(async () => {
   const ids = [...bulkSelected]; if (!ids.length) return;
   if (!confirm('Move these ' + ids.length + ' recording(s) and their notes to Trash? You can restore them later.')) return;
   finishBulk(await api('/api/jobs/bulk/trash', 'POST', {ids}), ids.length + ' moved to Trash. Open Trash to restore or delete permanently.');
+});
+byId('bulkPurge').onclick = () => run(async () => {
+  const ids = [...bulkSelected]; if (!ids.length) return;
+  if (!confirm('Permanently delete these ' + ids.length + ' Trashed recording(s)? Their transcripts, results, notes and Live AI chats are removed. This cannot be undone.')) return;
+  finishBulk(await api('/api/jobs/bulk/purge', 'POST', {ids}), ids.length + ' recordings permanently deleted.');
 });
 byId('bulkRestore').onclick = () => run(async () => {
   const ids = [...bulkSelected]; if (!ids.length) return;

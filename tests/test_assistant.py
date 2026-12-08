@@ -619,6 +619,36 @@ class AssistantTests(unittest.TestCase):
         listed = json.loads(self.request("GET", "/api/jobs")[2])
         self.assertEqual([item["id"] for item in listed], [self.identifier])
 
+    def test_bulk_purge_only_trashed_and_rejects_before_touching(self):
+        # Lead ask 2026-12-08: permanent delete for the bulk selection in
+        # the Trash view. Same discipline as the other bulk ops: any
+        # not-trashed id rejects the WHOLE request up front; then each
+        # trashed recording is purged (its managed artifacts gone) and
+        # reported per item.
+        self.login()
+        status, _, body = self.mutate("/api/jobs/bulk/purge",
+                                      {"ids": [self.identifier]})
+        self.assertEqual(status, 400, body)  # not trashed -> refused
+        status, _, body = self.mutate("/api/jobs/bulk/purge",
+                                      {"ids": [self.identifier, self.other]})
+        self.assertEqual(status, 400, body)  # other not trashed -> all-or-nothing
+        self.assertEqual(  # nothing was deleted by the refused attempts
+            {item["id"] for item in
+             json.loads(self.request("GET", "/api/jobs")[2])},
+            {self.identifier, self.other})
+        self.mutate("/api/jobs/bulk/trash",
+                    {"ids": [self.identifier, self.other]})
+        status, _, body = self.mutate("/api/jobs/bulk/purge",
+                                      {"ids": [self.identifier, self.other]})
+        self.assertEqual(status, 200, body)
+        results = json.loads(body)["results"]
+        for identifier in (self.identifier, self.other):
+            self.assertTrue(results[identifier].get("purged"), results)
+        self.assertEqual(
+            json.loads(self.request("GET", "/api/jobs?trash=1")[2]), [])
+        for identifier in (self.identifier, self.other):
+            self.assertEqual(self.request("GET", "/api/jobs/" + identifier)[0], 404)
+
     def test_bulk_export_zip_holds_text_artifacts_and_manifest(self):
         # Export = the TEXT artifacts plus an honest manifest; audio stays
         # local and the manifest says so. Trashed recordings are refused.

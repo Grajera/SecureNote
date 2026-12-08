@@ -154,7 +154,11 @@ function renderTurn(turn) {
       badge.className = 'badge ok';
       badge.textContent = 'answered';
       metaRow.append(badge);
-    } else {
+    } else if (turn.status !== 'streaming') {
+      /* 'streaming' is the in-flight bubble (lead, 2026-12-08): it must
+         claim NOTHING — the old code built it as 'complete', so an empty
+         bubble displayed an "answered" badge while the model was still
+         thinking. The caret is the only proof of life it may show. */
       const badge = document.createElement('span');
       badge.className = 'badge ' + (turn.status === 'interrupted' ? 'warn' : 'bad');
       badge.textContent = turn.status;
@@ -190,10 +194,12 @@ function renderTurn(turn) {
       save.onclick = () => openNotePicker(turn, save);
       metaRow.append(save);
     }
-    const when = document.createElement('span');
-    when.textContent = (turn.created_at || '').slice(11, 16);
-    metaRow.append(when);
-    box.append(metaRow);
+    if (turn.status !== 'streaming') {
+      const when = document.createElement('span');
+      when.textContent = (turn.created_at || '').slice(11, 16);
+      metaRow.append(when);
+    }
+    if (metaRow.childNodes.length) box.append(metaRow);
     if (turn.context) {
       const note = document.createElement('div');
       note.className = 'contextnote';
@@ -320,7 +326,15 @@ async function saveNote(turn, button, row, extra, atSeconds) {
   for (const chip of row.querySelectorAll('button')) chip.disabled = true;
   try {
     await post('/api/jobs/' + recordingId + '/chat/note', Object.assign({turn: turn.index}, extra));
-    button.textContent = 'saved as note';
+    /* Lead 2026-12-08 (two passes): the picker closes on a successful
+       save — a dead row of disabled chips is clutter — but the answer
+       RE-ARMS as "Save another note": one answer can be bookmarked at
+       several timestamps, and the server has always allowed repeated
+       saves; the stuck disabled button was purely a UI bug. On failure
+       the row stays open (chips re-enabled below). */
+    button.textContent = 'Save another note';
+    button.disabled = false;
+    row.remove();
     noteLine.textContent = 'Answer saved as a note (bookmark at ' +
       clock(atSeconds) + ') on this recording.';
   } catch (error) {
@@ -361,7 +375,7 @@ async function streamTurn(path, body) {
   let streamed = '';
   const startBubble = () => {
     if (live) return;
-    live = renderTurn({role: 'assistant', text: '', status: 'complete',
+    live = renderTurn({role: 'assistant', text: '', status: 'streaming',
                        created_at: '', sources: [], index: -1});
     live.classList.add('streaming');
     const caret = document.createElement('span');
@@ -523,14 +537,10 @@ async function refreshConnection() {
     const config = await api('/api/assistant/config');
     if (config.reachable) {
       setPill('model: ' + trunc(config.model || config.configured_model, 34), 'ready');
-      const limit = (config.max_context_tokens / 1024).toFixed(0);
       modelLine.innerHTML = '';
       modelLine.append('Model ', document.createElement('strong'));
       modelLine.querySelector('strong').textContent = config.model || config.configured_model;
-      modelLine.append(' at ', config.base_url, ' · context limit ' + limit + 'K tokens (configured). Context sizes are estimates, not token counts; the server reports actual usage with each answer.');
-      if (config.server_n_ctx && config.server_n_ctx !== config.max_context_tokens) {
-        modelLine.append(' (server reports ' + (config.server_n_ctx / 1024).toFixed(0) + 'K).');
-      }
+      modelLine.append(' at ', config.base_url);
     } else {
       setPill('model server unreachable', 'offline');
       modelLine.textContent = 'The configured model server (' + config.base_url +

@@ -845,14 +845,15 @@ class WorkspaceHandler(Handler):
             self.reply(500, {"error": "Unable to access local recording storage"})
 
     def handle_bulk(self, parts):
-        """Multi-select operations for the library (lead ask 2026-12-07):
-        bulk Trash/Restore and bulk export. The whole id list is validated
+        """Multi-select operations for the library (lead ask 2026-12-07,
+        bulk permanent-delete added 2026-12-08):
+        bulk Trash/Restore/Purge and bulk export. The whole id list is validated
         FIRST — unknown ids, malformed ids, and (for export) trashed or
         unfinished recordings reject the request before anything is touched;
         then items are processed one by one and reported per-item honestly
         (a recording with an answer running is skipped with its reason,
         never silently)."""
-        if len(parts) != 4 or parts[3] not in ("trash", "restore", "export"):
+        if len(parts) != 4 or parts[3] not in ("trash", "restore", "export", "purge"):
             return self.reply(404, {"error": "Not found"})
         payload = self.read_json()
         if set(payload) != {"ids"}:
@@ -871,6 +872,12 @@ class WorkspaceHandler(Handler):
                 _, job = self.server.store.locate(identifier)
             except FileNotFoundError:
                 raise ValueError("Recording not found: " + identifier[:12])
+            if parts[3] == "purge":
+                if not self.server.store.annotation(identifier).get("trashed"):
+                    raise ValueError(
+                        "Only Trashed recordings can be deleted permanently: "
+                        + identifier[:12]
+                    )
             if parts[3] == "export":
                 annotation = self.server.store.annotation(identifier)
                 if annotation.get("trashed"):
@@ -893,9 +900,15 @@ class WorkspaceHandler(Handler):
                     results[identifier] = {"error": "an answer is running for it"}
                     continue
                 try:
-                    results[identifier] = self.server.store.trash(
-                        identifier, parts[3] == "restore"
-                    )
+                    if parts[3] == "purge":
+                        # store.purge re-checks trashed/processing itself and
+                        # takes the (RLock) store lock internally.
+                        self.server.store.purge(identifier)
+                        results[identifier] = {"purged": True}
+                    else:
+                        results[identifier] = self.server.store.trash(
+                            identifier, parts[3] == "restore"
+                        )
                 except (OSError, ValueError, RuntimeError) as error:
                     results[identifier] = {"error": str(error)}
         return self.reply(200, {"results": results})
