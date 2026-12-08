@@ -1,47 +1,44 @@
-/* SecureNote live capture view (M7 increment a).
-   Reads real pipeline state only: the /api/live job feed, plus one
-   /api/jobs/<id> fetch per newly completed recording. The orb never
-   animates fake listening — its states come from queue truth. */
+/* SecureNote Live AI — chat with one recorded session through the local
+   model server. Every state shown here comes from server events; nothing
+   animates "fake" progress. Switching recordings aborts the previous
+   stream and ignores its late events (the server still persists whatever
+   it had — into the recording that asked for it, never into the new one). */
 'use strict';
 
 const $ = (id) => document.getElementById(id);
-const crawl = $('crawl');
-const cards = $('cards');
-const jobRail = $('jobs');
+const chat = $('chat');
 const pill = $('pill');
 const pillText = $('pill-text');
+const contextLine = $('context-line');
+const modelLine = $('model-line');
+const turnstatus = $('turnstatus');
+const noteLine = $('note-line');
+const recSelect = $('recording');
+const meta = $('meta');
+const player = $('player');
+const askForm = $('askForm');
+const questionInput = $('question');
+const askButton = $('askButton');
+const cancelButton = $('cancelButton');
+const retryButton = $('retryButton');
+const orbCanvas = $('orb');
 const orbLabel = $('state');
-const rec = $('rec');
-const recTime = $('rec-time');
-const recMeter = $('rec-meter');
-const meterBars = recMeter.children;
-const capSeconds = $('cap-seconds');
-const btnRecord = $('btn-record');
-const btnStop = $('btn-stop');
-const capNote = $('cap-note');
-const canvas = $('orb');
-const ctx = canvas.getContext('2d');
+const ctx = orbCanvas.getContext('2d');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let csrf = '';
+let recordingId = null;   // the session the page is currently showing
+let runSeq = 0;           // guards against late events from an abandoned run
+let aborter = null;       // AbortController for the in-flight stream
+let lastQuestion = '';    // for Retry after a failed/interrupted turn
+let busy = false;
+let orbMode = 'idle';
 
 const INDIGO = [99, 102, 241];
 const CYAN = [34, 211, 238];
-
-let initialized = false;
-let firstPoll = true;
-let mode = 'idle';
-let flashUntil = 0;
-let capturing = null;     // fresh levels from ANY recorder (REC chip truth)
-let pageCapture = null;   // {"seconds","started_at"} while a page-started run is alive
-let csrf = '';            // session CSRF token; set during boot()
-let pollTimer = null;     // setTimeout handle so actions can poll immediately
-const voiceSamples = [];  // [performance.now stamp, level] pairs from /api/live
-let voice = 0;            // smoothed 0..1 loudness driving the orb
-const seen = new Set();
-const prevStatus = new Map();
-const queue = [];
+const MARKER = /\[(?:[0-9]{1,2}(?::[0-9]{1,2})+(?:\.[0-9]+)?\s+)?(s\d{1,7})\]/g;
 
 const trunc = (text, max) => (text.length > max ? text.slice(0, max - 1) + '…' : text);
-const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 function clock(seconds) {
   const total = Math.max(0, Math.floor(seconds || 0));
   const h = Math.floor(total / 3600);
@@ -51,35 +48,23 @@ function clock(seconds) {
   return h ? h + ':' + two(m) + ':' + two(s) : m + ':' + two(s);
 }
 
-async function api(path) {
-  const response = await fetch(path, {credentials: 'same-origin'});
+async function api(path, options) {
+  const response = await fetch(path, Object.assign({credentials: 'same-origin'}, options));
   if (!response.ok) throw new Error('HTTP ' + response.status);
   return response.json();
 }
 
-// Mutation POST: session cookie + CSRF header; the server's error text is
-// surfaced verbatim in the note line (start/stop messages are written to be
-// read by the person holding the microphone).
 async function post(path, body) {
   const response = await fetch(path, {
     method: 'POST',
     credentials: 'same-origin',
     headers: {'Content-Type': 'application/json', 'X-Review-CSRF': csrf},
-    body: JSON.stringify(body)
+    body: JSON.stringify(body || {})
   });
   let data = {};
-  try {
-    data = await response.json();
-  } catch (error) {
-    // empty body; fall through to the status-based message
-  }
+  try { data = await response.json(); } catch (error) { /* empty body */ }
   if (!response.ok) throw new Error(data.error || 'HTTP ' + response.status);
   return data;
-}
-
-function pollNow() {
-  if (pollTimer) clearTimeout(pollTimer);
-  pollTimer = setTimeout(poll, 250);
 }
 
 function setPill(text, state) {
@@ -87,246 +72,357 @@ function setPill(text, state) {
   pillText.textContent = text;
 }
 
-function setMode(next) {
-  if (next === mode) return;
-  mode = next;
-  orbLabel.textContent = mode === 'capturing' ? 'listening' : mode;
+function setOrb(mode) {
+  orbMode = mode;
+  orbLabel.textContent = mode;
   if (reduced) draw(performance.now() / 1000);
 }
 
-function addLine(segment, isStatic) {
-  const row = document.createElement('div');
-  row.className = 'line' + (isStatic ? ' static' : '');
-  const stamp = document.createElement('span');
-  stamp.className = 'stamp';
-  stamp.textContent = clock(segment.start);
-  row.append(stamp, document.createTextNode(segment.text));
-  crawl.prepend(row);
-  while (crawl.childElementCount > 16) crawl.lastElementChild.remove();
-}
+/* ---------------- recordings and history ---------------- */
 
-function addCard(note, label, isStatic) {
-  const card = document.createElement('div');
-  card.className = 'card' + (isStatic ? ' static' : '');
-  const cat = document.createElement('span');
-  cat.className = 'cat';
-  cat.textContent = note.category;
-  const stamp = document.createElement('span');
-  stamp.className = 'stamp';
-  stamp.textContent = clock(note.start);
-  const text = document.createElement('p');
-  text.textContent = trunc(note.text, 220);
-  const from = document.createElement('span');
-  from.className = 'from';
-  from.textContent = label;
-  card.append(cat, stamp, text, from);
-  cards.prepend(card);
-  while (cards.childElementCount > 14) cards.lastElementChild.remove();
-}
-
-// Rail is keyed by recording id: chips persist across polls, so the
-// card-in pop animation plays only when a chip genuinely arrives, and the
-// processing elapsed counter updates in place without any re-render.
-// Trashed recordings drop out of the rail entirely.
-const railChips = new Map();
-function renderJobs(list) {
-  const live = list.filter((job) => !job.trashed).slice(0, 6);
-  const shown = new Set();
-  for (const job of live) {
-    shown.add(job.recording_id);
-    let entry = railChips.get(job.recording_id);
-    if (!entry) {
-      const chip = document.createElement('div');
-      const dot = document.createElement('span');
-      dot.className = 'dot';
-      const title = document.createElement('span');
-      title.className = 'chip-title';
-      const meta = document.createElement('span');
-      meta.className = 'chip-meta';
-      chip.append(dot, title, meta);
-      entry = { chip, dot, title, meta };
-      railChips.set(job.recording_id, entry);
-    }
-    entry.chip.className = 'chip ' + job.status;
-    entry.title.textContent = job.title || trunc(job.recording_id, 8);
-    let status = job.status;
-    if (job.status === 'processing' && job.started_at) {
-      const began = Date.parse(job.started_at);
-      if (!Number.isNaN(began)) {
-        status = Math.max(0, Math.round((Date.now() - began) / 1000)) + 's';
-      }
-    }
-    entry.meta.textContent = status;
-  }
-  for (const [identifier, entry] of railChips) {
-    if (!shown.has(identifier)) {
-      entry.chip.remove();
-      railChips.delete(identifier);
-    }
-  }
-  live.forEach((job, index) => {
-    const chip = railChips.get(job.recording_id).chip;
-    const current = jobRail.children[index];
-    if (current !== chip) jobRail.insertBefore(chip, current || null);
-  });
-}
-
-const elapsed = (capture) => {
-  const began = Date.parse(capture.started_at);
-  return Number.isNaN(began) ? '0:00' : clock((Date.now() - began) / 1000);
-};
-
-// REC chip: shown only while the feed carries a fresh capture. The meter is
-// class-toggled blocks (CSP forbids inline styles); a modest gain makes quiet
-// rooms visibly alive without implying speech recognition of any kind.
-function renderCapture() {
-  rec.hidden = !capturing;
-  if (!capturing) {
-    voice = 0;
-    voiceSamples.length = 0;
-    return;
-  }
-  recTime.textContent = elapsed(capturing);
-  const recent = capturing.samples.slice(-8);
-  const level = recent.length ? Math.max.apply(null, recent) : 0;
-  const lit = Math.round(Math.min(1, level * 1.6) * meterBars.length);
-  for (let index = 0; index < meterBars.length; index += 1) {
-    meterBars[index].classList.toggle('on', index < lit);
-  }
-}
-
-// Record/Stop visibility: Record hides while anything is recording (the
-// server rejects a second page run, and a fresh CLI capture already holds
-// the microphone); Stop appears only for a run this page started.
-function renderControls() {
-  btnRecord.hidden = Boolean(pageCapture) || Boolean(capturing);
-  btnStop.hidden = !pageCapture;
-}
-
-async function captureAction(path, body) {
-  capNote.textContent = '';
+async function loadRecordings() {
+  let jobs;
   try {
-    await post(path, body);
-  } catch (error) {
-    capNote.textContent = error.message;
-  }
-  pollNow();
-}
-btnRecord.addEventListener('click', () =>
-  captureAction('/api/live/start', {seconds: Number(capSeconds.value)}));
-btnStop.addEventListener('click', () => captureAction('/api/live/stop', {}));
-
-async function openRecording(job, animate) {
-  seen.add(job.recording_id);
-  let detail;
-  try {
-    detail = await api('/api/jobs/' + job.recording_id);
-  } catch (error) {
-    return;
-  }
-  if (detail.status !== 'completed') return;
-  const label = detail.title || trunc(job.recording_id, 8);
-  const segments = detail.segments || [];
-  if (animate) {
-    for (const segment of segments) queue.push(segment);
-    flashUntil = performance.now() + 900;
-  } else {
-    for (const segment of segments.slice(-6)) addLine(segment, true);
-  }
-  const notes = (detail.notes || []).filter((note) => !note.hidden);
-  for (const note of animate ? notes.slice(0, 8) : notes.slice(0, 6)) {
-    addCard(note, label, !animate);
-  }
-}
-
-async function poll() {
-  let data;
-  try {
-    data = await api('/api/live');
+    jobs = await api('/api/jobs');
   } catch (error) {
     setPill('workspace unreachable', 'offline');
-    pollTimer = setTimeout(poll, 3000);
     return;
   }
-  const fresh = [];
-  for (const job of data.jobs) {
-    prevStatus.set(job.recording_id, job.status);
-    if (job.status === 'completed' && !seen.has(job.recording_id)) {
-      if (firstPoll) {
-        seen.add(job.recording_id);
-        if (!initialized && !job.trashed) {
-          initialized = true;
-          openRecording(job, false).then(() => {
-            // Label the seed: without this divider a freshly opened page
-            // reads as live captions of a "recorded conversation" (lead,
-            // 2026-11-18). Anything pumped after this sits below the line.
-            const note = document.createElement('div');
-            note.className = 'seednote';
-            note.textContent = 'above: last finished recording — captions only roll in live while this page stays open during a recording';
-            crawl.prepend(note);
-          });
-        }
-      } else if (job.trashed) {
-        seen.add(job.recording_id);
-      } else {
-        fresh.push(job);             // freshly completed: pump captions in
-      }
-    }
+  const ready = jobs.filter((job) => job.status === 'completed');
+  recSelect.replaceChildren(...ready.map((job) => {
+    const option = document.createElement('option');
+    option.value = job.id;
+    option.textContent = trunc(job.title || job.id.slice(0, 8), 60) +
+      ' · ' + (job.created_at || '').slice(0, 16).replace('T', ' ');
+    return option;
+  }));
+  const wanted = new URLSearchParams(location.search).get('recording');
+  if (wanted && ready.some((job) => job.id === wanted)) recSelect.value = wanted;
+  if (ready.length) selectRecording(recSelect.value || ready[0].id);
+  else {
+    recordingId = null;
+    meta.textContent = 'No completed recordings yet — import or record one in the Workspace.';
   }
-  if (fresh.length) {
-    // The feed lists jobs newest-first, but captions must pump oldest-first —
-    // rolling capture segments can finish together, and awaiting them in
-    // ascending captured_at order keeps the crawl in the order they were spoken.
-    fresh.sort((a, b) => (a.captured_at || '').localeCompare(b.captured_at || ''));
-    for (const job of fresh) {
-      await openRecording(job, true);
-    }
-  }
-  firstPoll = false;
-  renderJobs(data.jobs.slice(0, 6));
-  const active = (data.capturing || [])[0] || null;
-  if (active && capturing && active.recording_id !== capturing.recording_id) {
-    voiceSamples.length = 0;
-  }
-  capturing = active;
-  if (capturing) {
-    // Back-stamp each sample ~100 ms apart so the orb window decays between
-    // polls instead of pulsing once per fetch.
-    const stamp = performance.now();
-    const samples = capturing.samples;
-    for (let index = 0; index < samples.length; index += 1) {
-      voiceSamples.push([stamp - (samples.length - 1 - index) * 100, samples[index]]);
-    }
-    if (voiceSamples.length > 60) voiceSamples.splice(0, voiceSamples.length - 60);
-  }
-  renderCapture();
-  pageCapture = data.page_capture || null;
-  renderControls();
-  if (capturing) setMode('capturing');
-  else setMode(data.counts.processing ? 'processing' : data.counts.queued ? 'queued' : 'idle');
-  if (capturing) setPill('recording ' + elapsed(capturing), 'capturing');
-  else if (pageCapture) setPill('starting capture…', 'queued');
-  else if (data.counts.processing) setPill('transcribing ' + plural(data.counts.processing, 'clip'), 'processing');
-  else if (data.counts.queued) setPill(plural(data.counts.queued, 'clip') + ' in queue', 'queued');
-  else setPill('idle — no active job', 'idle');
-  pollTimer = setTimeout(poll, 1200);
 }
 
-/* Orb: canvas-drawn blob + halo. Idle = slow breathe. Queued = slow ring.
-   Processing = fast pulse + concentric ripples (real job state).
-   Settle flash once per recording whose captions land. */
+async function selectRecording(identifier) {
+  abandonRun();
+  recordingId = identifier;
+  chat.replaceChildren();
+  contextLine.textContent = 'Loading conversation…';
+  retryButton.hidden = true;
+  try {
+    player.src = '/api/jobs/' + identifier + '/media';
+    const chatState = await api('/api/jobs/' + identifier + '/chat');
+    for (const turn of chatState.turns) renderTurn(turn);
+    const last = chatState.turns[chatState.turns.length - 1];
+    if (last && last.role === 'assistant' && last.status !== 'complete') {
+      retryButton.hidden = false;
+    }
+    contextLine.textContent = chatState.turns.length
+      ? 'Conversation restored from this machine. Ask a follow-up any time.'
+      : 'Ask anything about this recording. Answers cite timestamps.';
+    if (chatState.busy) setPill('an answer is finishing…', 'busy');
+    chat.scrollTop = chat.scrollHeight;
+  } catch (error) {
+    contextLine.textContent = 'This recording is not ready for Live AI (' + error.message + ').';
+  }
+}
+
+recSelect.onchange = () => selectRecording(recSelect.value);
+
+/* ---------------- turn rendering ---------------- */
+
+function renderTurn(turn) {
+  const box = document.createElement('div');
+  box.className = 'turn ' + turn.role;
+  const paragraph = document.createElement('p');
+  if (turn.role === 'assistant') appendCitedText(paragraph, turn.text || '', turn);
+  else paragraph.textContent = turn.text || '';
+  box.append(paragraph);
+
+  const metaRow = document.createElement('div');
+  metaRow.className = 'turnmeta';
+  if (turn.role === 'assistant') {
+    if (turn.status === 'complete') {
+      const badge = document.createElement('span');
+      badge.className = 'badge ok';
+      badge.textContent = 'answered';
+      metaRow.append(badge);
+    } else {
+      const badge = document.createElement('span');
+      badge.className = 'badge ' + (turn.status === 'interrupted' ? 'warn' : 'bad');
+      badge.textContent = turn.status;
+      metaRow.append(badge);
+      if (turn.error) {
+        const why = document.createElement('span');
+        why.textContent = trunc(turn.error, 160);
+        metaRow.append(why);
+      }
+    }
+    for (const source of turn.sources || []) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'src';
+      chip.textContent = clock(source.start);
+      chip.title = 'Play from ' + source.id;
+      chip.onclick = () => seek(source.start);
+      metaRow.append(chip);
+    }
+    if (turn.text && turn.status === 'complete') {
+      const save = document.createElement('button');
+      save.type = 'button';
+      save.className = 'notebtn';
+      save.textContent = 'Save as note';
+      save.onclick = () => saveNote(turn, save);
+      metaRow.append(save);
+    }
+    const when = document.createElement('span');
+    when.textContent = (turn.created_at || '').slice(11, 16);
+    metaRow.append(when);
+    box.append(metaRow);
+    if (turn.context) {
+      const note = document.createElement('div');
+      note.className = 'contextnote';
+      note.textContent = turn.context.note || '';
+      box.append(note);
+    }
+    if ((turn.issues || []).length) {
+      const issues = document.createElement('div');
+      issues.className = 'contextnote';
+      issues.textContent = 'flags: ' + turn.issues.join(', ');
+      box.append(issues);
+    }
+  } else {
+    const when = document.createElement('span');
+    when.textContent = (turn.created_at || '').slice(11, 16);
+    metaRow.append(when);
+    box.append(metaRow);
+  }
+  chat.append(box);
+  chat.scrollTop = chat.scrollHeight;
+  return box;
+}
+
+/* Inline [sN] markers become clickable timestamp buttons when the id is a
+   real segment (the server validated it); unknown ids stay plain text and
+   appear under flags — hiding them would hide that the model miscited. */
+function appendCitedText(paragraph, text, turn) {
+  const known = new Set((turn.sources || []).map((source) => source.id));
+  let last = 0;
+  for (const match of text.matchAll(MARKER)) {
+    if (match.index > last) paragraph.append(text.slice(last, match.index));
+    if (known.has(match[1])) {
+      const source = turn.sources.find((row) => row.id === match[1]);
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'src';
+      chip.textContent = clock(source.start);
+      chip.onclick = () => seek(source.start);
+      paragraph.append(chip);
+    } else {
+      paragraph.append(match[0]);
+    }
+    last = match.index + match[0].length;
+  }
+  paragraph.append(text.slice(last));
+}
+
+function seek(seconds) {
+  player.currentTime = seconds;
+  player.play().catch(() => noteLine.textContent = 'Press play to hear that moment.');
+}
+
+async function saveNote(turn, button) {
+  button.disabled = true;
+  try {
+    await post('/api/jobs/' + recordingId + '/chat/note', {turn: turn.index});
+    button.textContent = 'saved as note';
+    noteLine.textContent = 'Answer saved as a note (bookmark) on this recording.';
+  } catch (error) {
+    button.disabled = false;
+    noteLine.textContent = 'Could not save the note: ' + error.message;
+  }
+  setTimeout(() => { noteLine.textContent = ''; }, 6000);
+}
+
+/* ---------------- streaming a turn ---------------- */
+
+function abandonRun() {
+  runSeq += 1;
+  if (aborter) aborter.abort();
+  aborter = null;
+  busy = false;
+  askButton.disabled = false;
+  cancelButton.hidden = true;
+  turnstatus.textContent = '';
+  setOrb('idle');
+}
+
+async function streamTurn(path, body) {
+  if (!recordingId) { noteLine.textContent = 'Pick a recording first.'; return; }
+  abandonRun();
+  const seq = runSeq;
+  const identifier = recordingId;
+  aborter = new AbortController();
+  busy = true;
+  askButton.disabled = true;
+  cancelButton.hidden = false;
+  retryButton.hidden = true;
+  noteLine.textContent = '';
+  setPill('generating locally', 'busy');
+  let live = null;   // the in-flight assistant bubble
+  let streamed = '';
+  try {
+    const response = await fetch(path, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json', 'X-Review-CSRF': csrf},
+      body: JSON.stringify(body),
+      signal: aborter.signal
+    });
+    if (!response.ok) {
+      let message = 'HTTP ' + response.status;
+      try { message = (await response.json()).error || message; } catch (error) {}
+      throw new Error(message);
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, {stream: true});
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        let event;
+        try { event = JSON.parse(line); } catch (error) { continue; }
+        if (seq !== runSeq) return;  // abandoned: never paint old runs
+        if (event.event === 'status') {
+          const labels = {
+            summarizing_history: 'summarizing earlier turns…',
+            planning_context: 'planning what to show the model…',
+            preparing_overview: 'building the session overview (' +
+              (event.done + 1) + '/' + event.total + ')…',
+            reading_evidence: 'reading more of the recording (round ' + event.round + ')…',
+            generating: 'writing the answer…'
+          };
+          turnstatus.textContent = labels[event.state] || event.state;
+          if (event.state === 'preparing_overview') setOrb('preparing');
+          else if (event.state === 'reading_evidence') setOrb('reading');
+          else if (event.state === 'generating') setOrb('generating');
+          else setOrb('planning');
+          if (event.context) showContext(event.context);
+        } else if (event.event === 'delta') {
+          if (!live) {
+            live = renderTurn({role: 'assistant', text: '', status: 'complete',
+                               created_at: '', sources: [], index: -1});
+            live.classList.add('streaming');
+          }
+          streamed += event.text;
+          live.querySelector('p').textContent = streamed;
+          chat.scrollTop = chat.scrollHeight;
+        } else if (event.event === 'final') {
+          if (live) live.remove();
+          renderTurn(event.turn);
+          showContext(event.turn.context);
+          if (event.turn.status !== 'complete') retryButton.hidden = false;
+        } else if (event.event === 'error') {
+          if (live) live.remove();
+          turnstatus.textContent = '';
+          noteLine.textContent = event.error || 'The answer failed.';
+          retryButton.hidden = false;
+          setPill('model error', 'offline');
+        }
+      }
+    }
+  } catch (error) {
+    if (error.name === 'AbortError') return;  // switch/cancel already handled
+    if (seq === runSeq) noteLine.textContent = error.message;
+  } finally {
+    if (seq === runSeq) {
+      busy = false;
+      askButton.disabled = false;
+      cancelButton.hidden = true;
+      turnstatus.textContent = '';
+      setOrb('idle');
+      if (pill.classList.contains('busy')) refreshConnection();
+    }
+  }
+}
+
+function showContext(context) {
+  if (!context) return;
+  const modes = {
+    full_transcript: 'Full transcript included.',
+    relevant_sections: 'Relevant sections + whole-session overview included.',
+  };
+  contextLine.innerHTML = '';
+  const lead = document.createElement('b');
+  lead.textContent = modes[context.mode] || context.mode;
+  contextLine.append(lead, ' ' + (context.note || ''));
+}
+
+askForm.onsubmit = (event) => {
+  event.preventDefault();
+  const question = questionInput.value.trim();
+  if (!question || busy) return;
+  lastQuestion = question;
+  const userBox = renderTurn({role: 'user', text: question, status: 'complete',
+                              created_at: new Date().toISOString(), index: -1});
+  questionInput.value = '';
+  streamTurn('/api/jobs/' + recordingId + '/chat', {question});
+};
+
+retryButton.onclick = () => streamTurn('/api/jobs/' + recordingId + '/chat/retry', {});
+
+cancelButton.onclick = async () => {
+  if (!recordingId) return;
+  try { await post('/api/jobs/' + recordingId + '/chat/cancel', {}); } catch (error) {}
+  abandonRun();
+  setPill('cancelled — partial answer kept below', 'idle');
+};
+
+/* ---------------- connection state ---------------- */
+
+async function refreshConnection() {
+  try {
+    const config = await api('/api/assistant/config');
+    if (config.reachable) {
+      setPill('model: ' + trunc(config.model || config.configured_model, 34), 'ready');
+      const limit = (config.max_context_tokens / 1024).toFixed(0);
+      modelLine.innerHTML = '';
+      modelLine.append('Model ', document.createElement('strong'));
+      modelLine.querySelector('strong').textContent = config.model || config.configured_model;
+      modelLine.append(' at ', config.base_url, ' · context limit ' + limit + 'K tokens (configured). Context sizes are estimates, not token counts; the server reports actual usage with each answer.');
+      if (config.server_n_ctx && config.server_n_ctx !== config.max_context_tokens) {
+        modelLine.append(' (server reports ' + (config.server_n_ctx / 1024).toFixed(0) + 'K).');
+      }
+    } else {
+      setPill('model server unreachable', 'offline');
+      modelLine.textContent = 'The configured model server (' + config.base_url +
+        ') is not answering. Start it; SecureNote will not retry-spam it.';
+    }
+  } catch (error) {
+    setPill('workspace unreachable', 'offline');
+  }
+}
+
+/* ---------------- orb (honest state only) ---------------- */
+
 const view = {w: 0, h: 0};
 function resize() {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  view.w = canvas.clientWidth;
-  view.h = canvas.clientHeight;
-  canvas.width = Math.round(view.w * dpr);
-  canvas.height = Math.round(view.h * dpr);
+  view.w = orbCanvas.clientWidth;
+  view.h = orbCanvas.clientHeight;
+  orbCanvas.width = Math.round(view.w * dpr);
+  orbCanvas.height = Math.round(view.h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (reduced) draw(performance.now() / 1000);
 }
 addEventListener('resize', resize);
-
 const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
 const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + Math.max(0, Math.min(1, a)) + ')';
 
@@ -336,55 +432,27 @@ function draw(t) {
   ctx.clearRect(0, 0, w, h);
   if (!w || !h) return;
   const cx = w / 2;
-  const cy = h * 0.47;
-  const base = Math.min(w, h) * 0.19;
+  const cy = h * 0.46;
+  const base = Math.min(w, h) * 0.2;
   let scale = 1 + 0.02 * Math.sin((t * 2 * Math.PI) / 3.4);
-  if (mode === 'queued') scale = 1 + 0.025 * Math.sin((t * 2 * Math.PI) / 1.8);
-  if (mode === 'processing') {
+  if (orbMode === 'preparing') scale = 1 + 0.03 * Math.sin((t * 2 * Math.PI) / 1.8);
+  if (orbMode === 'planning' || orbMode === 'reading')
+    scale = 1 + 0.045 * Math.sin((t * 2 * Math.PI) / 1.2);
+  if (orbMode === 'generating')
     scale = 1 + 0.05 * Math.sin((t * 2 * Math.PI) / 0.9) + 0.03 * Math.sin((t * 2 * Math.PI) / 0.37);
-  }
-  if (mode === 'capturing') {
-    // Voice-reactive: fast attack on the newest levels, slow release.
-    const nowMs = performance.now();
-    let peak = 0;
-    for (const [stamp, value] of voiceSamples) {
-      if (nowMs - stamp <= 1600 && value > peak) peak = value;
-    }
-    voice += (peak - voice) * (peak > voice ? 0.35 : 0.08);
-    scale = 1 + 0.06 * Math.sin((t * 2 * Math.PI) / 2.4) + 0.85 * voice;
-  }
   const r = base * scale;
-  const halo = ctx.createRadialGradient(cx, cy, r * 0.4, cx, cy, r * 2.4);
-  halo.addColorStop(0, rgba(INDIGO, mode === 'processing' || mode === 'capturing' ? 0.22 : mode === 'idle' ? 0.1 : 0.14));
+  const halo = ctx.createRadialGradient(cx, cy, r * 0.4, cx, cy, r * 2.2);
+  halo.addColorStop(0, rgba(INDIGO, orbMode === 'idle' ? 0.08 : 0.16));
   halo.addColorStop(1, rgba(CYAN, 0));
   ctx.fillStyle = halo;
   ctx.fillRect(0, 0, w, h);
-  if (!reduced && mode === 'processing') {
-    ctx.lineWidth = 1.5;
-    for (let k = 0; k < 3; k += 1) {
-      const phase = (t / 1.5 + k / 3) % 1;
-      ctx.strokeStyle = rgba(CYAN, (1 - phase) * 0.35);
+  if (!reduced && orbMode !== 'idle') {
+    ctx.lineWidth = 1.4;
+    for (let k = 0; k < 2; k += 1) {
+      const phase = (t / 1.6 + k / 2) % 1;
+      ctx.strokeStyle = rgba(CYAN, (1 - phase) * 0.28);
       ctx.beginPath();
-      ctx.arc(cx, cy, r * (1.25 + 1.9 * phase), 0, Math.PI * 2);
-      ctx.stroke();
-    }
-  }
-  if (!reduced && mode === 'queued') {
-    const phase = (t / 2.4) % 1;
-    ctx.lineWidth = 1.2;
-    ctx.strokeStyle = rgba(INDIGO, (1 - phase) * 0.16);
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * (1.2 + 1.2 * phase), 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  if (!reduced) {
-    const since = performance.now() - (flashUntil - 900);
-    if (flashUntil && since >= 0 && since < 900) {
-      const p = since / 900;
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = rgba(mix(INDIGO, CYAN, p), (1 - p) * 0.55);
-      ctx.beginPath();
-      ctx.arc(cx, cy, r * (1.2 + 2.8 * p), 0, Math.PI * 2);
+      ctx.arc(cx, cy, r * (1.2 + 1.6 * phase), 0, Math.PI * 2);
       ctx.stroke();
     }
   }
@@ -397,16 +465,12 @@ function draw(t) {
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.fill();
 }
-
 function frame(now) {
   draw(now / 1000);
   requestAnimationFrame(frame);
 }
 
-/* Caption pump: one segment per tick so a whole clip reads in over seconds. */
-setInterval(() => {
-  if (queue.length) addLine(queue.shift(), false);
-}, 850);
+/* ---------------- boot (same local-session gate as before) ---------------- */
 
 async function boot() {
   const key = new URLSearchParams(location.hash.slice(1)).get('session');
@@ -430,7 +494,8 @@ async function boot() {
   resize();
   if (reduced) draw(performance.now() / 1000);
   else requestAnimationFrame(frame);
-  poll();
+  await refreshConnection();
+  await loadRecordings();
 }
 
 boot();

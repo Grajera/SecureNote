@@ -3,54 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SecureNote · Live capture</title>
+<title>SecureNote Live AI — ask your recordings</title>
 <link rel="stylesheet" href="/live.css">
 <script src="/live.js" defer></script>
 </head>
 <body>
 <div id="gate" class="gate" hidden>
   <div class="gate-card">
-    <h1>SecureNote Live</h1>
+    <h1>SecureNote Live AI</h1>
     <p>This view rides the local review session. Open the launch link printed by the review window first, then reload this page.</p>
     <a class="quiet" href="/">Open the review workspace</a>
   </div>
 </div>
 <header class="topbar">
-  <div class="brand"><span class="mark" aria-hidden="true"></span><span class="brand-text">SecureNote<small>Live capture</small></span></div>
+  <div class="brand"><span class="mark" aria-hidden="true"></span><span class="brand-text">SecureNote<small>Live AI</small></span></div>
   <div id="pill" class="pill idle" role="status" aria-live="polite"><span class="pill-dot"></span><span id="pill-text">connecting…</span></div>
   <nav class="links"><a href="/">Workspace</a></nav>
 </header>
-<main class="stage">
-  <canvas id="orb" role="img" aria-label="Pipeline status animation"></canvas>
-  <div id="state" class="orb-state">idle</div>
-  <div class="stage-side">
-    <div id="capture" class="capture">
-      <select id="cap-seconds" class="cap-seconds" aria-label="Recording length">
-        <option value="15">0:15</option>
-        <option value="30" selected>0:30</option>
-        <option value="60">1:00</option>
-        <option value="120">2:00</option>
-      </select>
-      <button id="btn-record" class="cap-btn" type="button">Record</button>
-      <button id="btn-stop" class="cap-btn stop" type="button" hidden>Stop</button>
-      <span id="cap-note" class="cap-note" role="status" aria-live="polite"></span>
+<main class="frame">
+  <aside class="side">
+    <div class="panel">
+      <div class="panel-label">Session</div>
+      <select id="recording" class="select" aria-label="Choose a recording to chat about"></select>
+      <div id="meta" class="meta">Pick a recording.</div>
+      <audio id="player" preload="metadata" controls aria-label="Playback for source timestamps"></audio>
     </div>
-    <div id="rec" class="rec" hidden aria-label="Microphone capture in progress">
-      <span class="rec-dot" aria-hidden="true"></span>
-      <span class="rec-label">REC</span>
-      <span id="rec-time" class="rec-time">0:00</span>
-      <span id="rec-meter" class="rec-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    <div class="panel">
+      <div class="panel-label">Context</div>
+      <div id="context-line" class="context-line">Waiting for a question.</div>
     </div>
-    <aside id="jobs" class="jobs" aria-label="Pipeline jobs"></aside>
-  </div>
+    <div class="panel orb-panel">
+      <canvas id="orb" role="img" aria-label="Assistant state animation"></canvas>
+      <div id="state" class="orb-state">idle</div>
+    </div>
+    <div class="panel">
+      <div class="panel-label">Local model</div>
+      <div id="model-line" class="meta">Checking the configured endpoint…</div>
+    </div>
+  </aside>
+  <section class="chat-wrap" aria-label="Conversation">
+    <div id="chat" class="chat"></div>
+    <div id="turnstatus" class="turnstatus" role="status" aria-live="polite"></div>
+  </section>
 </main>
-<section class="highlights" aria-label="Highlights">
-  <div class="strip-label">Highlights</div>
-  <div id="cards" class="cards"></div>
-</section>
-<footer class="crawl-wrap">
-  <div id="crawl" class="crawl" aria-live="polite" aria-label="Transcript"></div>
+<footer class="composer">
+  <form id="askForm">
+    <input id="question" type="text" maxlength="4000" required autocomplete="off"
+           placeholder="What happened near the end? What did we decide? Why was it rejected?"
+           aria-label="Question about this recording">
+    <button id="askButton" class="primary" type="submit">Ask</button>
+    <button id="cancelButton" class="stop" type="button" hidden>Cancel</button>
+    <button id="retryButton" class="retry" type="button" hidden>Retry</button>
+  </form>
+  <div id="note-line" class="note-line" role="status" aria-live="polite"></div>
 </footer>
-<noscript><p class="noscript">The live view needs JavaScript enabled.</p></noscript>
+<noscript><p class="noscript">Live AI needs JavaScript enabled.</p></noscript>
 </body>
 </html>

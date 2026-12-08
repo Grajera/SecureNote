@@ -38,6 +38,7 @@ The evaluation documents include successful results, observed failures, and know
 - Import audio and video or record audio directly.
 - Generate timestamped transcripts locally using faster-whisper.
 - Review recordings, seek to specific passages, and manage personal notes in a browser.
+- **Live AI**: chat conversationally with any recorded session through your own local model server, with clickable source timestamps, streaming answers, and support for multi-hour sessions.
 - Search transcripts and ask questions about individual recordings.
 - Ask questions across multiple recordings using the Archivist and Verifier agents (currently through the CLI).
 - Optionally retrieve external information from Wikipedia, with explicit query approval.
@@ -98,9 +99,38 @@ python start.py test
 
 GPU mode accelerates Whisper transcription. The original per-recording question-answering model (FLAN-T5-small) runs on the CPU.
 
+## Live AI — chat with a recording
+
+Open the workspace and use the **Live AI →** link (it replaces the old live-capture page; microphone capture remains available through `Record-Live.cmd` and the recorder commands). Pick a completed recording and ask what happened, what was decided, what something means, or what changed — follow-up questions keep the conversation context. Answers cite source timestamps; clicking one plays that moment. **Save as note** turns an answer into a bookmark on the recording.
+
+Live AI calls your locally hosted OpenAI-compatible model server directly from the SecureNote backend. The browser never sees the endpoint or any key, and no cloud API is used. Configure it in `assistant-config.json`:
+
+```json
+{
+  "base_url": "http://127.0.0.1:8080",
+  "model": "",
+  "max_context_tokens": 262144,
+  "request_timeout_seconds": 300
+}
+```
+
+(On the development machine this is a locally hosted llama.cpp-style serve on `http://127.0.0.1:8080` running `qwen3.8-flash-next-iq3_s` with a 262144-token context — the same server the PA3 tools use.)
+
+- An empty `model` is resolved from the server's `/v1/models` at startup.
+- Configuration precedence: built-in defaults ← `assistant-config.json` ← environment variables (the environment always wins). Overrides: `SECURENOTE_ASSISTANT_URL`, `SECURENOTE_ASSISTANT_MODEL`, `SECURENOTE_ASSISTANT_CONTEXT_TOKENS`, `SECURENOTE_ASSISTANT_TIMEOUT`, `SECURENOTE_ASSISTANT_KEY_ENV` (the key itself lives only in that named environment variable). The `/api/assistant/config` route reports which source is in play for each key.
+- `max_context_tokens` is the authoritative budget shared by transcript, conversation, tool results and the response. Sizes shown in the UI are estimates, not exact token counts (with the development model they ran 6–13% *under* the server's own counts; the server-reported count is shown with each finished answer); context-limit errors from the server are handled by dropping to overview+question context and saying so — never by quietly cutting the transcript.
+
+**Long sessions.** Import and playback accept sessions up to 8 hours by default (`SECURENOTE_MAX_RECORDING_SECONDS`, 300–86400; raise the 2 GiB input size limit yourself for lossless many-hour files). When the full transcript fits the configured window it is used whole; when it does not, SecureNote builds cached per-section summaries, a whole-session overview that covers every section (gaps are stated), and pulls primary transcript passages for specific claims. The status line tells you which mode an answer used. Derived summaries and chat history are cached under `laptop-state/assistant/` and are deleted with the recording; the original transcript is never modified.
+
+To see the whole path against your model server with a synthetic 3.6-hour session and record an evidence folder (`demo-liveai-*`):
+
+```bash
+python tools/run_live_ai_demo.py
+```
+
 ## Asking questions with agents
 
-The browser workspace currently uses the original per-recording search and question-answering pipeline. The newer agent system runs separately from the command line and can search across recordings.
+The browser workspace offers two question paths: **Live AI** (above), a conversational assistant for one recording driven by your configured model server, and the original per-recording search-and-FLAN-T5 box, which still works offline. The PA3 agent system (Archivist + Verifier) runs separately from the command line and can search across recordings.
 
 The Archivist retrieves relevant information, and the Verifier determines whether that information is sufficient to answer the question. They share an evidence board, allowing the Verifier to request additional information when needed. The orchestrator handles permissions, execution limits, citations, and publication of the final answer.
 
@@ -172,9 +202,10 @@ Run the regression tests and retrieval evaluation from the repository root:
 python -m unittest discover -s tests
 python tools/run_retrieval_eval.py
 python tools/run_pa3_experiments.py --suite inj
+python tools/run_live_ai_demo.py
 ```
 
-The last recorded regression run passed all 276 tests, including a repeat in a clean checkout. The evaluation includes 20 cases covering retrieval, agent coordination, security boundaries, and failure handling. Historical results are labeled separately from submission-revision results.
+The last recorded regression run passed all 301 tests (2026-12-07), and the Live AI browser flow was verified end-to-end in Chrome on that tree (`docs/LIVE_AI_ACCEPTANCE.md`); the earlier 276-test suite was additionally verified in a clean checkout. The evaluation includes 20 cases covering retrieval, agent coordination, security boundaries, and failure handling. Historical results are labeled separately from submission-revision results.
 
 The system is still experimental. Retrieval is lexical (TF-IDF/BM25), rather than neural embeddings. Four of five retrieval evaluation gates passed; the cross-recording improvement was below the target. Some real-model runs failed to complete a feedback round or fully explain conflicting evidence. A deliberately planted false recording also produced a high-confidence answer with a valid citation, demonstrating that a citation alone cannot establish source reliability. These results are retained in the evaluation and failure-injection reports.
 
@@ -197,11 +228,11 @@ Downloaded models, virtual environments, and personal recordings are not include
 
 ## Privacy and limitations
 
-Transcription and the original question-answering pipeline run locally. For the agent system, model requests go to the server specified by `--base-url`; use a loopback address to keep inference on your own machine. External Wikipedia retrieval is disabled by default and requires an approved query term when using a real model.
+Transcription and the original question-answering pipeline run locally. Live AI sends the selected recording's transcript, conversation history, and generated summaries to the model server configured in `assistant-config.json` — keep that at a loopback address to keep inference on your own machine. For the agent system, model requests go to the server specified by `--base-url`; use a loopback address to keep inference on your own machine. External Wikipedia retrieval is disabled by default and requires an approved query term when using a real model.
 
 The browser workspace binds to loopback. Recorder transfers use a device token and checksum, and remote transfers require HTTPS. Recordings and transcripts are not encrypted by SecureNote itself, so use an encrypted volume if needed. Deleting a recording from the workspace is not secure erasure and does not remove independent copies or backups.
 
-The Raspberry Pi recorder design has not been tested on physical Pi hardware. The native Ollama provider is implemented but untested and is not available through the demo CLI. The newer agents are not yet integrated into the browser workspace.
+The Raspberry Pi recorder design has not been tested on physical Pi hardware. The native Ollama provider is implemented but untested and is not available through the demo CLI. The PA3 Archivist/Verifier agents are not yet integrated into the browser workspace (Live AI is a separate, per-session conversational path). Live AI chats and their derived summaries are stored unencrypted on disk, like all other local recording data. Live AI's browser flows were accepted end-to-end on short sessions on one Windows machine (2026-12-07); multi-hour chatting has so far run only against the synthetic 3.6-hour fixture through the demo tool, its read-tools were proven only with deterministic tests (the development model never found a reason to invoke them in real runs), and the 301-test suite has not yet been re-verified from a clean checkout without the local virtual environment.
 
 ## Documentation
 

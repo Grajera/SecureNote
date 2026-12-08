@@ -14,7 +14,7 @@ from .analysis import (
     timestamp,
     validate_segments,
 )
-from .pipeline import execute_media_tool, inspect_media
+from .pipeline import MAX_SECONDS, execute_media_tool, inspect_media
 from .transfer import atomic_json
 
 
@@ -288,6 +288,10 @@ class ReviewStore:
                 root / "inbox" / identifier,
                 self.state / "review-device" / identifier,
                 self.state / "answers" / identifier,
+                # Live AI: chat history and derived context (section
+                # summaries, overview cache) leave with the recording. The
+                # source media/transcript rule is unchanged above.
+                self.state / "assistant" / identifier,
             ):
                 if folder.exists():
                     shutil.rmtree(folder)
@@ -365,7 +369,7 @@ class ReviewStore:
                         "-sn",
                         "-dn",
                         "-t",
-                        "7201",
+                        str(MAX_SECONDS + 1),
                         "-ac",
                         "1",
                         "-ar",
@@ -398,7 +402,7 @@ class ReviewStore:
                     )
                 )
                 preview_duration = float(metadata["format"]["duration"])
-                if not math.isfinite(preview_duration) or preview_duration > 7200.1:
+                if not math.isfinite(preview_duration) or preview_duration > MAX_SECONDS + 0.1:
                     raise ValueError("Playback exceeds the recording duration limit")
                 if not self.durations.get(identifier):
                     self.durations[identifier] = preview_duration

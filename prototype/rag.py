@@ -22,7 +22,7 @@ from .analysis import (
     timestamp,
     validate_segments,
 )
-from .pipeline import RunLog, create_run, save_json
+from .pipeline import MAX_SECONDS, RunLog, create_run, save_json
 
 MODEL_REPOSITORY = "google/flan-t5-small"
 MODEL_REVISION = "0fc9ddf78a1e988dac52e2dac162b0ede4fd74ab"
@@ -208,7 +208,7 @@ def validate_chunks(chunks):
         ):
             raise ValueError("Invalid retrieval score or timestamp.")
         if (
-            not 0 <= chunk["start"] <= chunk["end"] <= 7201
+            not 0 <= chunk["start"] <= chunk["end"] <= MAX_SECONDS + 1
             or not MIN_SCORE <= chunk["score"] <= 1.000001
         ):
             raise ValueError("Retrieval value is outside its permitted range.")
@@ -319,7 +319,11 @@ def postprocess_answer(raw_answer, chunks):
     This is a conservative lexical check, not proof that an answer is correct.
     Citations are assigned by code to retrieved passages, never invented by T5.
     """
-    if not isinstance(raw_answer, str) or not 1 <= len(raw_answer.strip()) <= 2000:
+    # A non-string is a broken adapter, not an uncertain answer: fail loudly
+    # at the boundary (test_rag pins this contract).
+    if not isinstance(raw_answer, str):
+        raise ValueError("Model adapter returned a non-string answer.")
+    if not 1 <= len(raw_answer.strip()) <= 2000:
         return UNANSWERED, [], "needs_review"
     answer = " ".join(raw_answer.split())
     normalized = normalize(answer)
@@ -387,7 +391,7 @@ def answer_question(
             if (
                 type(duration) not in (float, int)
                 or not math.isfinite(duration)
-                or not 0 < duration <= 7200
+                or not 0 < duration <= MAX_SECONDS
             ):
                 raise ValueError("Invalid recording duration.")
             validate_segments(segments, duration)
@@ -482,6 +486,12 @@ def answer_question(
                             # Do not upgrade an uncertain multi-window answer.
                             answer = "Retrieved quote (review in context): " + retry_answer
                             sources = retry_sources
+                            # The quote is lexically grounded in its own window,
+                            # so the published status must follow it too — a
+                            # status that stayed needs_review while showing an
+                            # "answered" quote was the fix-RAG regression that
+                            # red-lined test_rag on 2026-11-30.
+                            status = "answered"
                             break
                 if normalize(initial) in ("yes", "no"):
                     answer = "Possible answer (not verified): " + initial.capitalize() + ". " + (

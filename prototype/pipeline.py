@@ -25,7 +25,33 @@ from .analysis import (
 )
 
 MAX_BYTES = 2 * 1024**3
-MAX_SECONDS = 7200
+# Maximum length of one imported session. Multi-hour classes and meetings are
+# a supported shape (2026-12-06 Live AI brief), so this is configurable — but
+# it stays a real limit: it bounds decode time, temp-file size and transcript
+# growth before anything runs. Override with
+# SECURENOTE_MAX_RECORDING_SECONDS (seconds); default 8 hours. Microphone
+# *capture* keeps its own smaller budget (device.py, page captures in
+# review.py) — an imported session is not a live recording.
+DEFAULT_MAX_SECONDS = 28800
+
+
+def configured_max_seconds(environ=None):
+    env = os.environ if environ is None else environ
+    raw = env.get("SECURENOTE_MAX_RECORDING_SECONDS", str(DEFAULT_MAX_SECONDS))
+    try:
+        value = int(raw)
+    except ValueError as error:
+        raise ValueError(
+            "SECURENOTE_MAX_RECORDING_SECONDS must be an integer number of seconds."
+        ) from error
+    if not 300 <= value <= 86400:
+        raise ValueError(
+            "SECURENOTE_MAX_RECORDING_SECONDS must be between 300 and 86400 seconds."
+        )
+    return value
+
+
+MAX_SECONDS = configured_max_seconds()
 # A bounded set of common self-contained media demuxers. Manifests are excluded.
 MEDIA_FORMATS = "mov,matroska,webm,wav,mp3,flac,ogg,aac,asf,avi,mpeg,mpegts,aiff,au,amr,caf,wv,ape,flv"
 
@@ -141,7 +167,12 @@ def inspect_media(path):
     # audio. Do not reject a valid local microphone recording for missing tags.
     duration_known = math.isfinite(duration)
     if duration_known and not 0 < duration <= MAX_SECONDS:
-        raise ValueError("Recording must have a known duration of at most 2 hours.")
+        raise ValueError(
+            "Recording must have a known duration of at most "
+            + str(MAX_SECONDS)
+            + " seconds (raise SECURENOTE_MAX_RECORDING_SECONDS if this is a "
+            "longer imported session)."
+        )
     return {
         "input_bytes": size,
         "duration_seconds": duration if duration_known else None,

@@ -1,4 +1,7 @@
-"""Live capture view boundaries: page assets, session gate, feed shape."""
+"""Live AI page + live-capture API boundaries: page assets, session gate,
+feed shape, capture controls. The /live page is the Live AI conversation
+view (2026-12-06); the capture endpoints below stay because device.py and
+Record-Live.cmd use them."""
 
 import http.client
 import json
@@ -148,10 +151,10 @@ class LiveTests(unittest.TestCase):
         status, headers, body = self.request("GET", "/live")
         self.assertEqual(status, 200)
         self.assertIn("text/html", headers["Content-Type"])
-        self.assertIn(b"SecureNote Live", body)
+        self.assertIn(b"SecureNote Live AI", body)
         for path, marker, kind in (
             ("/live.css", b"--indigo", "text/css"),
-            ("/live.js", b"openRecording", "text/javascript"),
+            ("/live.js", b"streamTurn", "text/javascript"),
         ):
             status, headers, body = self.request("GET", path)
             self.assertEqual(status, 200)

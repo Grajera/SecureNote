@@ -28,6 +28,14 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from device import enqueue, send_one
 from laptop import Handler, Processor
 from prototype.analysis import search_passages, sentence_passages
+from prototype.agent_llm import ProviderError
+from prototype.assistant import (
+    AssistantError,
+    AssistantStore,
+    ChatClient,
+    TurnRunner,
+    load_assistant_config,
+)
 from prototype.review import ReviewStore, parse_range, validate_identifier
 from prototype.transfer import MAX_BYTES, read_token
 
@@ -209,9 +217,39 @@ class WorkspaceServer(ThreadingHTTPServer):
         self.capture_lock = threading.Lock()
         self.page_capture = None  # Popen of device.py record, started from /live
         self.page_capture_info = None  # {"seconds", "started_at"} while alive
+        # Live AI (2026-12-06): per-recording chat, derived-context cache,
+        # and in-flight generation bookkeeping. Config comes from
+        # assistant-config.json overridden by SECURENOTE_ASSISTANT_* env
+        # vars; the client is built lazily so a workspace with no model
+        # server still serves every other route.
+        self.assistant_store = AssistantStore(processor.state)
+        self.assistant_config = load_assistant_config(
+            ROOT / "assistant-config.json"
+        )["values"]
+        self.assistant_client = None
+        self.assistant_runs = {}  # run_id -> {recording_id, cancel, done}
+        self.assistant_lock = threading.Lock()
+        self.assistant_slot = threading.Semaphore(
+            int(self.assistant_config["max_concurrent_model_calls"])
+        )
         super().__init__(address, WorkspaceHandler)
         self.origin = f"http://127.0.0.1:{self.server_port}"
         self.cookie_name = "securenote_" + str(self.server_port)
+
+    def assistant_get_client(self):
+        with self.assistant_lock:
+            if self.assistant_client is None:
+                self.assistant_client = ChatClient(self.assistant_config)
+            return self.assistant_client
+
+    def assistant_busy(self, recording_id=None):
+        with self.assistant_lock:
+            runs = [
+                run
+                for run in self.assistant_runs.values()
+                if recording_id is None or run["recording_id"] == recording_id
+            ]
+            return bool(runs)
 
     def capture_view(self):
         """Page-started capture state for the live feed; None once it exits.
@@ -377,6 +415,35 @@ class WorkspaceHandler(Handler):
                         "compute_type": self.server.processor.compute_type,
                     },
                 )
+            if parsed.path == "/api/assistant/config":
+                # Connection state for the Live AI page: what the product
+                # *configured* vs what the server *reports* — never a key.
+                config = dict(self.server.assistant_config)
+                view = {
+                    "configured_model": config["model"] or "(resolved from server)",
+                    "base_url": config["base_url"],
+                    "max_context_tokens": config["max_context_tokens"],
+                    "response_reserve_tokens": config["response_reserve_tokens"],
+                    "safety_margin_tokens": config["safety_margin_tokens"],
+                    "request_timeout_seconds": config["request_timeout_seconds"],
+                    "estimate_note": "context sizes are estimates, not token counts "
+                                     "(this model's estimates ran 6-13% under provider "
+                                     "usage on 2026-12-07; actual usage is reported "
+                                     "per answer)",
+                    "reachable": False,
+                    "model": None,
+                    "server_n_ctx": None,
+                    "error": None,
+                }
+                try:
+                    status = self.server.assistant_get_client().status()
+                    view.update(reachable=True, **status)
+                    if not config["model"]:
+                        view["configured_model"] = "(resolved: " + status["model"] + ")"
+                except Exception:
+                    # Content-free: the failure kind is enough for the UI.
+                    view["error"] = "model server unreachable"
+                return self.reply(200, view)
             if parsed.path == "/api/jobs":
                 return self.reply(
                     200,
@@ -424,6 +491,22 @@ class WorkspaceHandler(Handler):
                             self.wfile.write(chunk)
                             remaining -= len(chunk)
                 return
+            if parts[3] == "chat":
+                detail = self.server.store.detail(identifier)
+                if detail["status"] != "completed" or detail["annotation"].get(
+                    "trashed"
+                ):
+                    raise ValueError("Choose a completed recording outside Trash")
+                chat = self.server.assistant_store.load_chat(identifier)
+                return self.reply(
+                    200,
+                    {
+                        "recording_id": identifier,
+                        "turns": chat["turns"],
+                        "digest": chat.get("digest"),
+                        "busy": self.server.assistant_busy(identifier),
+                    },
+                )
             if parts[3] == "search":
                 query = parse_qs(parsed.query).get("q", [""])[0]
                 detail = self.server.store.detail(identifier)
@@ -553,7 +636,7 @@ class WorkspaceHandler(Handler):
                     )
                 return self.reply(200, {"status": "stopped"})
             parts = self.path.strip("/").split("/")
-            if len(parts) != 4 or parts[:2] != ["api", "jobs"]:
+            if len(parts) not in (4, 5) or parts[:2] != ["api", "jobs"]:
                 return self.reply(404, {"error": "Not found"})
             identifier = validate_identifier(parts[2])
             if parts[3] == "ask":
@@ -588,9 +671,80 @@ class WorkspaceHandler(Handler):
                     with self.server.store.lock:
                         self.server.rag_active.discard(identifier)
                 return self.reply(200 if summary["status"] != "failed" else 400, result)
+            if parts[3] == "chat":
+                if len(parts) == 4:
+                    payload = self.read_json()
+                    if set(payload) != {"question"}:
+                        raise ValueError("Expected exactly one field: question")
+                    return self.stream_assistant_turn(
+                        identifier, "ask", payload["question"]
+                    )
+                if parts[4] == "cancel":
+                    with self.server.assistant_lock:
+                        runs = [
+                            run
+                            for run in self.server.assistant_runs.values()
+                            if run["recording_id"] == identifier
+                        ]
+                        for run in runs:
+                            run["cancel"].set()
+                    return self.reply(200, {"cancelled": bool(runs)})
+                if parts[4] == "retry":
+                    return self.stream_assistant_turn(identifier, "retry")
+                if parts[4] == "note":
+                    payload = self.read_json()
+                    if set(payload) != {"turn"}:
+                        raise ValueError("Expected exactly one field: turn")
+                    turn_index = payload["turn"]
+                    if type(turn_index) is not int:
+                        raise ValueError("turn must be an integer index")
+                    chat = self.server.assistant_store.load_chat(identifier)
+                    turn = next(
+                        (
+                            row
+                            for row in chat["turns"]
+                            if row.get("index") == turn_index
+                            and row["role"] == "assistant"
+                        ),
+                        None,
+                    )
+                    if turn is None or not str(turn.get("text", "")).strip():
+                        raise ValueError("No such assistant turn to save")
+                    # Explicit user action -> existing note mechanism:
+                    # the turn becomes a bookmark ("Your note"), capped to
+                    # the annotation contract, timestamped from its sources.
+                    text = " ".join(str(turn["text"]).split())[:1000]
+                    start = (
+                        float(turn["sources"][0]["start"])
+                        if turn.get("sources")
+                        else 0.0
+                    )
+                    bookmark = {
+                        "id": secrets.token_hex(16),
+                        "start": start,
+                        "text": text,
+                    }
+                    with self.server.store.lock:
+                        annotation = self.server.store.annotation(identifier)
+                        updated = self.server.store.save_annotation(
+                            identifier,
+                            {
+                                "version": annotation["version"],
+                                "bookmarks": list(annotation["bookmarks"])
+                                + [bookmark],
+                            },
+                        )
+                    return self.reply(
+                        200,
+                        {"saved": True, "bookmark": bookmark["id"],
+                         "version": updated["version"]},
+                    )
+                return self.reply(404, {"error": "Not found"})
             if parts[3] in ("trash", "restore", "purge"):
                 with self.server.processor.lock, self.server.store.lock:
-                    if identifier in self.server.rag_active:
+                    if identifier in self.server.rag_active or self.server.assistant_busy(
+                        identifier
+                    ):
                         raise RuntimeError(
                             "Wait for the current answer to finish before deleting"
                         )
@@ -625,6 +779,97 @@ class WorkspaceHandler(Handler):
             self.reply(400, {"error": str(error)})
         except OSError:
             self.reply(500, {"error": "Unable to access local recording storage"})
+
+    def stream_assistant_turn(self, identifier, mode, question=None):
+        """One Live AI turn, streamed as close-delimited NDJSON.
+
+        Events: {"event":"status",...} honest pipeline state,
+        {"event":"delta","text":...} answer tokens, {"event":"final","turn":...}
+        the persisted turn, {"event":"error","kind","error"} a named failure.
+
+        Boundaries: the recording must be completed and outside Trash; one
+        run per recording; a global slot bounds concurrent local generations
+        (acquired BEFORE streaming starts so "busy" is a plain 409, not a
+        half-open stream). Cancel stops further rounds and closes the
+        provider read; whether the server finishes the current generation is
+        the server's choice — the UI says so rather than claiming a stop it
+        cannot guarantee. A browser that goes away mid-stream cancels the run;
+        the partial answer is persisted by the runner marked interrupted."""
+        with self.server.store.lock:
+            detail = self.server.store.detail(identifier)
+            if detail["status"] != "completed" or detail["annotation"].get("trashed"):
+                raise ValueError("Choose a completed recording outside Trash")
+        run_id = secrets.token_hex(8)
+        with self.server.assistant_lock:
+            if any(
+                run["recording_id"] == identifier
+                for run in self.server.assistant_runs.values()
+            ):
+                raise RuntimeError("An answer for this recording is still running")
+            if not self.server.assistant_slot.acquire(blocking=False):
+                raise RuntimeError(
+                    "Another local model call is running; try again when it finishes"
+                )
+            self.server.assistant_runs[run_id] = {
+                "recording_id": identifier,
+                "cancel": threading.Event(),
+            }
+        # HTTP/1.0 close-delimited NDJSON: no Content-Length (the answer
+        # grows), no chunked framing (protocol_version is 1.0 here); the
+        # connection closing IS the end of the stream.
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+        self.send_header("Connection", "close")
+        self.close_connection = True
+        self.end_headers()
+
+        def event(payload):
+            self.wfile.write(
+                (json.dumps(payload, ensure_ascii=False) + "\n").encode("utf-8")
+            )
+            self.wfile.flush()
+
+        runner = TurnRunner(
+            self.server.assistant_store,
+            self.server.assistant_get_client(),
+            self.server.assistant_config,
+            identifier,
+            detail,
+        )
+        # The run dict is captured now (registered under assistant_lock
+        # before this point), so cancel arrives through the same Event the
+        # cancel route sets.
+        cancel_check = self.server.assistant_runs[run_id]["cancel"].is_set
+        try:
+            if mode == "ask":
+                runner.run(question, event, cancel_check)
+            else:
+                runner.retry(event, cancel_check)
+        except AssistantError as error:
+            try:
+                event({"event": "error", "kind": error.kind, "error": error.message})
+            except OSError:
+                pass
+        except (BrokenPipeError, ConnectionResetError):
+            with self.server.assistant_lock:
+                run = self.server.assistant_runs.get(run_id)
+            if run is not None:
+                run["cancel"].set()  # browser gone: stop all further work
+        except (ValueError, KeyError, TypeError):
+            try:
+                event(
+                    {
+                        "event": "error",
+                        "kind": "input",
+                        "error": "Invalid request or incomplete recording data",
+                    }
+                )
+            except OSError:
+                pass
+        finally:
+            with self.server.assistant_lock:
+                self.server.assistant_runs.pop(run_id, None)
+            self.server.assistant_slot.release()
 
 
 def main():

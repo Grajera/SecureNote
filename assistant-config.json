@@ -1,0 +1,6 @@
+{
+  "base_url": "http://127.0.0.1:8080",
+  "model": "",
+  "max_context_tokens": 262144,
+  "request_timeout_seconds": 300
+}
