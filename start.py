@@ -158,12 +158,20 @@ def setup(device):
     from prototype.transfer import atomic_json
 
     atomic_json(SETTINGS, {"device": device})
-    print(
-        "Setup complete. Run this script again and choose Start workspace.", flush=True
-    )
+    print("Setup complete.", flush=True)
+
+
+def default_choice():
+    """A fresh clone defaults to setup; a set-up machine defaults to the workspace.
+
+    Pressing Enter on a machine without .venv used to pick option 3 and fail
+    with "Environment missing"; first-time users get the install path instead.
+    """
+    return "3" if environment_python().exists() else "1"
 
 
 def menu():
+    default = default_choice()
     print(
         "\nSecureNote - local recording workspace\n"
         "  1. Set up and start (CPU; simplest option)\n"
@@ -173,6 +181,10 @@ def menu():
         "  5. Run tests\n"
         "  6. Exit"
     )
+    if default == "1":
+        print(
+            "First run: no environment yet. Enter sets up (downloads models) and starts."
+        )
     choices = {
         "1": ("setup", "cpu"),
         "2": ("setup", "cuda"),
@@ -182,7 +194,7 @@ def menu():
         "6": ("exit", None),
     }
     while True:
-        choice = input("Choose [3]: ").strip() or "3"
+        choice = input(f"Choose [{default}]: ").strip() or default
         if choice in choices:
             return choices[choice]
         print("Enter a number from 1 to 6.")

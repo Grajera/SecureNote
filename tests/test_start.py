@@ -51,6 +51,16 @@ class LauncherTests(unittest.TestCase):
                 check=True,
             )
 
+    def test_menu_default_is_setup_until_the_environment_exists(self):
+        with tempfile.TemporaryDirectory() as folder:
+            interpreter = Path(folder) / "Scripts" / "python.exe"
+            with patch.object(start, "environment_python", return_value=interpreter):
+                self.assertEqual(start.default_choice(), "1")
+            interpreter.parent.mkdir(parents=True)
+            interpreter.touch()
+            with patch.object(start, "environment_python", return_value=interpreter):
+                self.assertEqual(start.default_choice(), "3")
+
     def test_failed_setup_does_not_save_device_or_start_workspace(self):
         with tempfile.TemporaryDirectory() as folder:
             settings = Path(folder) / "settings.json"
